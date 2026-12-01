@@ -4,7 +4,7 @@ PNPM ?= pnpm
 DASH := apps/dashboard
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: install up down migrate api worker dash dashboard lint test-fast test openapi
+.PHONY: install up down migrate api worker dash dashboard lint test-fast test e2e openapi
 
 install:
 	$(UV) sync
@@ -41,6 +41,10 @@ test-fast:
 
 test:
 	$(UV) run pytest
+
+# Needs the browser once: pnpm --dir apps/dashboard exec playwright install chromium
+e2e:
+	$(PNPM) --dir $(DASH) e2e
 
 openapi:
 	$(UV) run python -m scripts.export_openapi

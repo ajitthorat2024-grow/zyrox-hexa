@@ -61,6 +61,7 @@ make dash          # Next.js on :3000
 make lint          # ruff, mypy --strict, eslint, tsc
 make test-fast     # unit tests
 make test          # unit + integration (needs make up)
+make e2e           # Playwright tests for the dashboard, on mock data
 make openapi       # export OpenAPI and regenerate apps/dashboard/src/api/schema.ts
 ```
 

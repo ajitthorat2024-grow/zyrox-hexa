@@ -1,0 +1,21 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3100;
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: process.env.CI ? "github" : "list",
+  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // A production build with the mock backend switched on.
+  webServer: {
+    command: `pnpm exec next build && pnpm exec next start --port ${PORT}`,
+    url: `http://localhost:${PORT}/login`,
+    env: { NEXT_PUBLIC_API_MOCKING: "on", NEXT_TELEMETRY_DISABLED: "1" },
+    reuseExistingServer: false,
+    timeout: 180_000,
+  },
+});
