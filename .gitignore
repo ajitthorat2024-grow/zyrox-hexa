@@ -16,3 +16,4 @@ dist/
 .claude/settings.local.json
 .terraform/
 *.tfstate*
+next-env.d.ts
