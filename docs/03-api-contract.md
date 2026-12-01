@@ -127,3 +127,18 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | POST | `/policies/proposals/{id}/approve` [A, not the proposer] | |
 | GET | `/users` [A,S] / POST `/users/invite` [A] / PATCH `/users/{id}` [A] / DELETE `/users/{id}` [A] | |
 | GET / PUT | `/settings/data` [A] | `{retention_days, max_auto_replies_per_hour}`; read-only fields `{region, kms_key_alias, pii_masking:true}` |
+
+## Added while building the dashboard (M2)
+
+The screens needed these. The shapes are in `apps/api/schemas.py` and `openapi.json`.
+
+| Method | Path | Used by |
+| --- | --- | --- |
+| GET | `/conversations/stats` | S6 "live now" and "asking for a person" counts |
+| PUT | `/settings/data` body `{retention_days, max_auto_replies_per_hour}` | S10 |
+| POST | `/kb/documents/link` | S8 adding a web page (file upload stays `POST /kb/documents`) |
+| POST | `/customer-sources/test` | S9 testing a database before saving it |
+| DELETE | `/customer-sources/{id}` | S9 disconnect |
+
+Also: `GET /traces/{id}` returns `customer`, `topic` and `started_at`; `GET /policies/current`
+returns the `pending` proposal; audit events return `result_text` ("Approved by Neha").
