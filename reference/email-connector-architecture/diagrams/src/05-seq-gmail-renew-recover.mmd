@@ -1,0 +1,32 @@
+---
+title: "Sequence 3: Watch renewal, token refresh and safety-net reconcile"
+---
+sequenceDiagram
+  autonumber
+  participant S as Scheduler (cron)
+  participant DB as PostgreSQL
+  participant V as Secret Vault
+  participant O as Google OAuth
+  participant G as Gmail API
+  participant A as Alerting
+
+  loop daily (Google recommends calling watch at least every 7 days, daily is safe)
+    S->>DB: accounts where watch_expires_at < now()+48h
+    S->>V: load credential
+    S->>O: refresh access token (or sign JWT for DWD)
+    alt invalid_grant (password change, token revoked, app removed)
+      S->>DB: channel_account.status = 'reauth_required'
+      S->>A: page owner, show "Reconnect" in UI
+    else ok
+      S->>G: users.watch(...)  [100 units]
+      G-->>S: new expiration
+      S->>DB: update watch_expires_at
+    end
+  end
+
+  loop every 5-10 min (covers lost / late Pub/Sub pushes)
+    S->>DB: accounts with no sync in last N min
+    S->>DB: enqueue sync_request (same path as push)
+  end
+
+  Note over S,G: Push is a hint, history.list is the source of truth. Missed pushes cost latency, never data.

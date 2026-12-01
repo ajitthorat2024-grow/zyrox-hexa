@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYROX Overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#2F5FD0}a:hover{color:#1E3F99}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nav:hover{background:#EEF2F8}
+.bar:hover{background:#C2410C}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
+<nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
+<a href="Main.dc.html" class="nav" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFE9DB; color: #9A3412; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
+<a href="Inbox.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
+<a href="Review.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>Needs approval<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #C2410C; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">14</span></a>
+<a href="Spam.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"></path></svg>Spam<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #EEF2F8; color: #3B4556; font-size: 12px; font-weight: 700; text-align: center">242</span></a>
+<a href="Chats.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Chats</a>
+<a href="Audit.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Audit and traces</a>
+<p style="margin: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Setup</p>
+<a href="Knowledge.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path></svg>Knowledge</a>
+<a href="Connectors.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M6 8h12v3a6 6 0 0 1-12 0z"></path><path d="M12 17v4"></path></svg>Connectors</a>
+<a href="Settings.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Settings</a>
+<div style="margin-top: 28px; padding: 14px; border-radius: 14px; background: #DFF6EA; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14653B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #14653B"><strong>Encrypted from inbox to reply.</strong> Data stays in India (AWS Mumbai).</p>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<label for="q" class="sr">Search</label>
+<div style="flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; background: #F1F4F9; border-radius: 999px; padding: 0 16px; height: 44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6676" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="q" type="search" placeholder="Search emails, chats, customers" style="border: 0; background: transparent; font: inherit; font-size: 14px; color: #1B2433; flex: 1; min-width: 0"></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #DFF6EA; color: #14653B; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Encrypted end to end</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<button aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3E8F0; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2433" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button>
+<div style="width: 40px; height: 40px; border-radius: 999px; background: #5B8DEF; color: #FFFFFF; display: grid; place-items: center; font-weight: 700; font-size: 14px" aria-hidden="true">NS</div>
+<div style="font-size: 13px; line-height: 1.3"><div style="font-weight: 600">Neha Sharma</div><div style="color: #5B6676">Acme Retail · Admin</div></div>
+</div>
+</header>
+
+<div style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 1280px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Good afternoon, Neha</h1>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Here is everything ZYROX handled today, Tuesday 1 December.</p>
+</div>
+<div style="display: flex; gap: 6px; padding: 4px; background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 12px" role="group" aria-label="Time range">
+<sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3">
+<button onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border-radius: 18px; padding: 20px 22px; border: 1px solid #E3E8F0">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5B6676">Emails received</p>
+<p style="margin: 8px 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">{{ k.emails }}</p>
+<p style="margin: 0; font-size: 13px; color: #14653B; font-weight: 600">{{ k.emailsDelta }}</p>
+</div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 20px 22px; border: 1px solid #E3E8F0">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5B6676">Chats answered</p>
+<p style="margin: 8px 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">{{ k.chats }}</p>
+<p style="margin: 0; font-size: 13px; color: #5B6676">First words in 1.2 s on average</p>
+</div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 20px 22px; border: 1px solid #E3E8F0">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5B6676">Answered by AI</p>
+<p style="margin: 8px 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -0.02em; color: #14653B">{{ k.auto }}</p>
+<p style="margin: 0; font-size: 13px; color: #5B6676">From approved documents and customer records</p>
+</div>
+<a href="Review.dc.html" style="background: #FFF3EA; border-radius: 18px; padding: 20px 22px; border: 1px solid #FFD2B5; text-decoration: none; color: #1B2433; display: block">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #9A3412">Waiting for you</p>
+<p style="margin: 8px 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -0.02em; color: #C2410C">{{ k.review }}</p>
+<p style="margin: 0; font-size: 13px; color: #9A3412; font-weight: 600">Open approval queue →</p>
+</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 2 1 520px; min-width: 0; background: #FFFFFF; border-radius: 18px; padding: 22px; border: 1px solid #E3E8F0" aria-labelledby="h-hour">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+<h2 id="h-hour" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Messages handled by hour</h2>
+<span style="font-size: 13px; color: #5B6676">Email and chat together · peak 11:00</span>
+</div>
+<div style="margin-top: 18px; display: grid; grid-template-columns: 36px 1fr; gap: 8px">
+<div style="display: flex; flex-direction: column; justify-content: space-between; height: 200px; font-size: 11px; color: #5B6676; font-family: 'JetBrains Mono', monospace; text-align: right"><span>900</span><span>600</span><span>300</span><span>0</span></div>
+<div style="position: relative; height: 200px; border-bottom: 1px solid #C9D3E3; display: flex; align-items: flex-end; gap: 6px; background-image: linear-gradient(#EEF2F8 1px, transparent 1px); background-size: 100% 66.66px">
+<sc-for list="{{ hours }}" as="h" hint-placeholder-count="12">
+<div class="bar" title="{{ h.tip }}" style="flex: 1; height: {{ h.pct }}; background: #FF6A13; border-radius: 4px 4px 0 0"></div>
+</sc-for>
+</div>
+<span></span>
+<div style="display: flex; gap: 6px; font-size: 11px; color: #5B6676; font-family: 'JetBrains Mono', monospace">
+<sc-for list="{{ hours }}" as="h" hint-placeholder-count="12"><span style="flex: 1; text-align: center">{{ h.label }}</span></sc-for>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border-radius: 18px; padding: 22px; border: 1px solid #E3E8F0; display: flex; flex-direction: column; gap: 16px" aria-labelledby="h-out">
+<h2 id="h-out" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">What happened to them</h2>
+<sc-for list="{{ outcomes }}" as="o" hint-placeholder-count="4">
+<div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px"><span style="font-weight: 600">{{ o.label }}</span><span style="font-family: 'JetBrains Mono', monospace; color: #3B4556">{{ o.value }}</span></div>
+<div style="height: 10px; background: #EEF2F8; border-radius: 999px; overflow: hidden"><div style="height: 100%; width: {{ o.pct }}; background: {{ o.color }}; border-radius: 999px"></div></div>
+<p style="margin: 6px 0 0; font-size: 12.5px; color: #5B6676">{{ o.note }}</p>
+</div>
+</sc-for>
+</section>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 3 1 460px; min-width: 0; background: #FFFFFF; border-radius: 18px; padding: 22px; border: 1px solid #E3E8F0" aria-labelledby="h-now">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap">
+<h2 id="h-now" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Needs you now</h2>
+<a href="Review.dc.html" style="font-size: 14px; font-weight: 600">See all 14</a>
+</div>
+<div style="margin-top: 12px; display: flex; flex-direction: column">
+<sc-for list="{{ urgent }}" as="u" hint-placeholder-count="3">
+<a href="Review.dc.html" style="display: flex; gap: 14px; align-items: center; padding: 14px 4px; border-top: 1px solid #EEF2F8; text-decoration: none; color: #1B2433">
+<div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: {{ u.bg }}; color: #1B2433; display: grid; place-items: center; font-weight: 700; font-size: 13px">{{ u.initials }}</div>
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 600; font-size: 14px">{{ u.name }} <span style="font-weight: 400; color: #5B6676">· {{ u.channel }}</span></div>
+<div style="font-size: 13.5px; color: #3B4556; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ u.subject }}</div>
+</div>
+<span style="flex: none; padding: 4px 10px; border-radius: 999px; background: #FFF4D6; color: #7A4F00; font-size: 12px; font-weight: 600">{{ u.reason }}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 2 1 320px; min-width: 0; background: #FFFFFF; border-radius: 18px; padding: 22px; border: 1px solid #E3E8F0" aria-labelledby="h-ai">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap">
+<h2 id="h-ai" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">AI health</h2>
+<a href="Audit.dc.html" style="font-size: 14px; font-weight: 600">Open traces</a>
+</div>
+<dl style="margin: 14px 0 0; display: grid; grid-template-columns: 1fr auto; row-gap: 12px; column-gap: 12px; font-size: 14px">
+<dt style="color: #3B4556">Reply accuracy (test set)</dt><dd style="margin: 0; font-weight: 600">96.4%</dd>
+<dt style="color: #3B4556">Average email reply time</dt><dd style="margin: 0; font-weight: 600">38 s</dd>
+<dt style="color: #3B4556">Guardrail blocks today</dt><dd style="margin: 0; font-weight: 600">21</dd>
+<dt style="color: #3B4556">Model in use</dt><dd style="margin: 0; font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 13px">qwen-support v3.2</dd>
+<dt style="color: #3B4556">Topic drift</dt><dd style="margin: 0"><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #14653B"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Normal</span></dd>
+</dl>
+<div style="margin-top: 18px">
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #3B4556; margin-bottom: 6px"><span>GPU cost today</span><span style="font-family: 'JetBrains Mono', monospace">₹1,840 of ₹3,000</span></div>
+<div style="height: 10px; background: #EEF2F8; border-radius: 999px; overflow: hidden"><div style="width: 61%; height: 100%; background: #5B8DEF; border-radius: 999px"></div></div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { range: 'Today' }; }
+  renderVals() {
+    const data = {
+      'Today': { emails: '5,124', emailsDelta: '+6% vs yesterday', chats: '1,387', auto: '92%', review: '14' },
+      '7 days': { emails: '34,880', emailsDelta: '+4% vs last week', chats: '9,402', auto: '91%', review: '14' },
+      '30 days': { emails: '1,46,210', emailsDelta: '+11% vs last month', chats: '38,960', auto: '90%', review: '14' }
+    };
+    const ranges = ['Today', '7 days', '30 days'].map((label) => {
+      const on = this.state.range === label;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ range: label }),
+        bg: on ? '#1B2433' : 'transparent', fg: on ? '#FFFFFF' : '#3B4556' };
+    });
+    const raw = [[7,180],[8,420],[9,690],[10,820],[11,870],[12,760],[13,610],[14,700],[15,640],[16,520],[17,380],[18,240]];
+    const hours = raw.map(([h, v]) => ({ label: String(h).padStart(2, '0'), pct: (v / 900 * 100).toFixed(1) + '%', tip: String(h).padStart(2, '0') + ':00 · ' + v + ' messages' }));
+    const outcomes = [
+      { label: 'Answered by AI', value: '4,714', pct: '92%', color: '#2FA66F', note: 'Facts checked against the customer record before sending' },
+      { label: 'Sent to a person', value: '168', pct: '3.3%', color: '#FF6A13', note: 'Low confidence, big refund, legal words or angry tone' },
+      { label: 'Spam and auto-mail blocked', value: '242', pct: '4.7%', color: '#8A94A6', note: 'Never reached the AI' }
+    ];
+    const urgent = [
+      { initials: 'AK', bg: '#FFE9DB', name: 'Aisha Khan', channel: 'Email', subject: 'Third time asking, I want to talk to your lawyer about this', reason: 'Legal words' },
+      { initials: 'VR', bg: '#E4ECFD', name: 'Vikram Rao', channel: 'Email', subject: 'Refund for TV order #8812, ₹42,990', reason: 'Refund above ₹10,000' },
+      { initials: 'SL', bg: '#DFF6EA', name: 'Sofia Lobo', channel: 'Chat', subject: 'Can I change the delivery address after dispatch?', reason: 'Low confidence 0.61' }
+    ];
+    return { ranges, k: data[this.state.range], hours, outcomes, urgent };
+  }
+}
+</script>
+</body>
+</html>

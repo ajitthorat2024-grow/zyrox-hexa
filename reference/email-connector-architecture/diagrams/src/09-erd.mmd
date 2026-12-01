@@ -1,0 +1,90 @@
+---
+title: "Data model: connector, cursor, message, effect tables"
+---
+erDiagram
+  TENANT ||--o{ CHANNEL_ACCOUNT : owns
+  CHANNEL_ACCOUNT ||--|| SYNC_CURSOR : "has one"
+  CHANNEL_ACCOUNT ||--o{ INBOUND_MESSAGE : receives
+  CHANNEL_ACCOUNT ||--o{ WEBHOOK_EVENT_LOG : "logs pushes"
+  INBOUND_MESSAGE ||--o{ ATTACHMENT : has
+  INBOUND_MESSAGE ||--o{ JOB_QUEUE : triggers
+  INBOUND_MESSAGE ||--o{ EFFECT_OUTBOX : "causes actions"
+  CHANNEL_ACCOUNT ||--o{ EFFECT_OUTBOX : "executes via"
+
+  TENANT {
+    uuid id PK
+    text name
+    text plan
+  }
+  CHANNEL_ACCOUNT {
+    uuid id PK
+    uuid tenant_id FK
+    text connector_type "gmail | smtp_imap | ses | sendgrid | mailgun | rest"
+    text address "support@client.com"
+    text auth_mode "oauth_internal | dwd | imap_password | api_key"
+    text secret_ref "vault path, never the secret"
+    jsonb config "labels, topic, filters"
+    jsonb capabilities "push, send, labels, threads"
+    text status "active | reauth_required | paused"
+    int daily_send_cap
+    timestamptz created_at
+  }
+  SYNC_CURSOR {
+    uuid channel_account_id PK, FK
+    text cursor_kind "gmail_history | imap_uid | none"
+    text cursor_value "historyId or UIDVALIDITY:UIDNEXT"
+    timestamptz watch_expires_at
+    timestamptz last_synced_at
+    int consecutive_errors
+    bigint version "optimistic lock"
+  }
+  WEBHOOK_EVENT_LOG {
+    bigint id PK
+    uuid channel_account_id FK
+    text provider_event_id UK
+    jsonb payload
+    timestamptz received_at
+  }
+  INBOUND_MESSAGE {
+    uuid id PK
+    uuid channel_account_id FK
+    text external_id "gmail id / queue-id / event id"
+    text rfc822_message_id
+    text thread_key "gmail threadId or References root"
+    text from_addr
+    text subject
+    text auth_results "spf, dkim, dmarc"
+    text raw_ref "s3://raw/sha256.eml"
+    char sha256
+    int size_bytes
+    timestamptz received_at
+    text state "new | classified | ticketed | ignored"
+  }
+  ATTACHMENT {
+    uuid id PK
+    uuid message_id FK
+    text filename
+    text mime_type
+    text blob_ref
+    int size_bytes
+  }
+  JOB_QUEUE {
+    bigint id PK
+    uuid message_id FK
+    text kind "classify | extract | draft"
+    text status
+    int attempts
+    timestamptz run_after
+  }
+  EFFECT_OUTBOX {
+    bigint id PK
+    uuid message_id FK
+    uuid channel_account_id FK
+    text effect_type "label | archive | send_ack | reply | forward"
+    text idempotency_key UK
+    jsonb payload
+    text status "pending | done | failed | dead"
+    int attempts
+    timestamptz next_attempt_at
+    text provider_ref
+  }

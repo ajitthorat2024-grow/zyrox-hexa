@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYROX Audit and traces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#2F5FD0}a:hover{color:#1E3F99}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nav:hover{background:#EEF2F8}
+.trow:hover{background:#F7F9FC}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
+<nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
+<a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
+<a href="Inbox.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
+<a href="Review.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>Needs approval<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #C2410C; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">14</span></a>
+<a href="Spam.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"></path></svg>Spam<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #EEF2F8; color: #3B4556; font-size: 12px; font-weight: 700; text-align: center">242</span></a>
+<a href="Chats.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Chats</a>
+<a href="Audit.dc.html" class="nav" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFE9DB; color: #9A3412; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Audit and traces</a>
+<p style="margin: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Setup</p>
+<a href="Knowledge.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path></svg>Knowledge</a>
+<a href="Connectors.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M6 8h12v3a6 6 0 0 1-12 0z"></path><path d="M12 17v4"></path></svg>Connectors</a>
+<a href="Settings.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Settings</a>
+<div style="margin-top: 28px; padding: 14px; border-radius: 14px; background: #DFF6EA; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14653B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #14653B"><strong>Encrypted from inbox to reply.</strong> Data stays in India (AWS Mumbai).</p>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<label for="q" class="sr">Search</label>
+<div style="flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; background: #F1F4F9; border-radius: 999px; padding: 0 16px; height: 44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6676" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="q" type="search" placeholder="Search emails, chats, customers" style="border: 0; background: transparent; font: inherit; font-size: 14px; color: #1B2433; flex: 1; min-width: 0"></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #DFF6EA; color: #14653B; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Encrypted end to end</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<button aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3E8F0; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2433" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button>
+<div style="width: 40px; height: 40px; border-radius: 999px; background: #5B8DEF; color: #FFFFFF; display: grid; place-items: center; font-weight: 700; font-size: 14px" aria-hidden="true">NS</div>
+<div style="font-size: 13px; line-height: 1.3"><div style="font-weight: 600">Neha Sharma</div><div style="color: #5B6676">Acme Retail · Admin</div></div>
+</div>
+</header>
+
+<div style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1280px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Every email and chat, <span style="color: #C2410C">on record</span></h1>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Click any row to see each step the AI took, how long it took and what it read.</p>
+</div>
+<button style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #C9D3E3; background: #FFFFFF; font: inherit; font-weight: 600; font-size: 14px; color: #1B2433; cursor: pointer; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export CSV</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="f1" style="font-size: 12px; font-weight: 600; color: #3B4556">Channel</label><select id="f1" style="min-height: 42px; padding: 0 12px; border: 1px solid #C9D3E3; border-radius: 10px; font: inherit; font-size: 14px; background: #FFFFFF; color: #1B2433"><option>Email and chat</option><option>Email</option><option>Chat</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="f2" style="font-size: 12px; font-weight: 600; color: #3B4556">Result</label><select id="f2" style="min-height: 42px; padding: 0 12px; border: 1px solid #C9D3E3; border-radius: 10px; font: inherit; font-size: 14px; background: #FFFFFF; color: #1B2433"><option>All results</option><option>Auto-replied</option><option>Approved by a person</option><option>Blocked</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="f3" style="font-size: 12px; font-weight: 600; color: #3B4556">Date</label><select id="f3" style="min-height: 42px; padding: 0 12px; border: 1px solid #C9D3E3; border-radius: 10px; font: inherit; font-size: 14px; background: #FFFFFF; color: #1B2433"><option>Today</option><option>Last 7 days</option><option>Last 30 days</option></select></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 3 1 520px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; overflow-x: auto" aria-label="Audit log">
+<table style="width: 100%; min-width: 600px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: #5B6676; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase"><th style="padding: 14px 18px; font-weight: 600">Time</th><th style="padding: 14px 8px; font-weight: 600">Channel</th><th style="padding: 14px 8px; font-weight: 600">Customer</th><th style="padding: 14px 8px; font-weight: 600">Topic</th><th style="padding: 14px 18px; font-weight: 600">Result</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+<tr class="trow" style="border-top: 1px solid #EEF2F8; background: {{ r.bg }}">
+<td style="padding: 0 0 0 14px; border-left: 4px solid {{ r.mark }}"><button onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="min-height: 48px; padding: 0 4px; border: 0; background: transparent; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #1B2433; cursor: pointer; text-decoration: underline; text-decoration-color: #C9D3E3">{{ r.time }}</button></td>
+<td style="padding: 12px 8px">{{ r.channel }}</td>
+<td style="padding: 12px 8px; font-weight: 500">{{ r.customer }}</td>
+<td style="padding: 12px 8px">{{ r.topic }}</td>
+<td style="padding: 12px 18px; font-weight: 600; color: {{ r.fg }}">{{ r.result }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; padding: 22px" aria-label="Trace">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Trace <span style="font-family: Inter, sans-serif; font-size: 14px; font-weight: 500; color: #5B6676">· {{ s.customer }} · {{ s.topic }}</span></h2>
+<p style="margin: 4px 0 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5B6676">trace {{ s.trace }} · total {{ s.total }}</p>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{ steps }}" as="t" hint-placeholder-count="7">
+<li style="display: grid; grid-template-columns: 22px 1fr; column-gap: 12px">
+<div style="display: flex; flex-direction: column; align-items: center"><span style="width: 12px; height: 12px; margin-top: 4px; border-radius: 999px; background: {{ t.dot }}"></span><span style="flex: 1; width: 2px; background: #E3E8F0; min-height: 18px"></span></div>
+<div style="padding-bottom: 14px">
+<div style="font-weight: 600; font-size: 14.5px">{{ t.title }}</div>
+<div style="font-size: 13px; color: #3B4556; margin-top: 2px">{{ t.detail }}</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5B6676; margin-top: 2px">{{ t.at }}</div>
+</div>
+</li>
+</sc-for>
+</ol>
+<div style="margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: #F7F9FC; font-size: 13px; line-height: 1.6; color: #3B4556">Model <strong style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px">qwen-support v3.2</strong> · policy rules v18 · stored encrypted with key <span style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px">acme-kms-07</span></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 'a1' }; }
+  renderVals() {
+    const G = '#2FA66F', B = '#5B8DEF', O = '#FF6A13', R = '#D9483B', Y = '#E8A800';
+    const data = [
+      { id: 'a1', time: '14:32:08', channel: 'Email', customer: 'Rahul Mehta', topic: 'Refund', result: 'Auto-replied', fg: '#14653B', trace: 'tr_8f21c4', total: '1.9 s',
+        steps: [[B, 'Received', 'Gmail push · stored encrypted', '14:32:06.1'], [G, 'Spam check passed', 'score 0.4 · no auto-mail headers', '+0.2 s'], [Y, 'Understood: refund status', 'confidence 0.97 · order #4471 found', '+0.6 s'], [G, 'Customer record read', 'orders DB · refund ₹2,499 issued 28 Nov', '+0.9 s'], [B, 'Approved document used', 'Refund policy v4 · section 2.3', '+1.1 s'], [G, 'Reply checked', 'every amount and date matches the record', '+1.5 s'], [O, 'Reply sent, encrypted', 'Gmail API · outbox id 99812', '+1.9 s']] },
+      { id: 'a2', time: '14:31:55', channel: 'Chat', customer: 'Kenji Tanaka', topic: 'Refund', result: 'Auto-replied', fg: '#14653B', trace: 'tr_8f21a9', total: '1.1 s',
+        steps: [[B, 'Message received', 'website widget · signed in by email code', '14:31:54.8'], [Y, 'Understood: refund status', 'confidence 0.95', '+0.3 s'], [G, 'Customer record read', 'refund #R-2291 · ₹3,299', '+0.5 s'], [G, 'Answer checked', 'facts match the record', '+0.8 s'], [O, 'Answer streamed', 'first words at 0.9 s', '+1.1 s']] },
+      { id: 'a3', time: '14:31:40', channel: 'Email', customer: 'Aisha Khan', topic: 'Complaint', result: 'Approved by Neha', fg: '#9A3412', trace: 'tr_8f2177', total: '18 min',
+        steps: [[B, 'Received', 'Gmail push', '14:13:10.0'], [G, 'Spam check passed', 'score 0.2', '+0.2 s'], [Y, 'Understood: complaint, escalation', 'legal words found', '+0.7 s'], [R, 'Stopped for a person', 'rule: legal words always need approval', '+0.8 s'], [B, 'Draft edited by Neha', '2 sentences changed', '+17 min'], [O, 'Reply sent, encrypted', 'approved by Neha Sharma', '+18 min']] },
+      { id: 'a4', time: '14:31:12', channel: 'Email', customer: 'unknown@spam.biz', topic: 'Spam', result: 'Blocked', fg: '#A3271D', trace: 'tr_8f2140', total: '0.2 s',
+        steps: [[B, 'Received', 'SES inbound', '14:31:12.0'], [R, 'Blocked as spam', 'Rspamd score 16.3 · bad link', '+0.2 s'], [B, 'Never sent to the AI', 'kept 30 days, then deleted', '']] },
+      { id: 'a5', time: '14:30:47', channel: 'Chat', customer: 'Arjun Reddy', topic: 'Product question', result: 'Auto-replied', fg: '#14653B', trace: 'tr_8f2101', total: '1.3 s',
+        steps: [[B, 'Message received', 'website widget', '14:30:46.2'], [Y, 'Understood: product question', 'confidence 0.93', '+0.3 s'], [B, 'Approved document used', 'Product sheet Aero 2', '+0.7 s'], [O, 'Answer streamed', 'first words at 1.0 s', '+1.3 s']] },
+      { id: 'a6', time: '14:29:30', channel: 'Email', customer: 'Gopal Shetty', topic: 'Billing', result: 'Auto-replied', fg: '#14653B', trace: 'tr_8f20de', total: '2.4 s',
+        steps: [[B, 'Received', 'own mail server (SMTP)', '14:29:27.6'], [G, 'Spam check passed', 'score 0.1', '+0.2 s'], [Y, 'Understood: invoice copy', 'confidence 0.91', '+0.6 s'], [G, 'Customer record read', '4 invoices for Nov', '+1.0 s'], [O, 'Reply sent with 4 PDFs', 'encrypted', '+2.4 s']] }
+    ];
+    const rows = data.map((r) => { const on = r.id === this.state.sel; return { ...r, on: on ? 'true' : 'false', bg: on ? '#FFF7F1' : '#FFFFFF', mark: on ? '#FF6A13' : 'transparent', pick: () => this.setState({ sel: r.id }) }; });
+    const s = data.find((r) => r.id === this.state.sel);
+    const steps = s.steps.map(([dot, title, detail, at]) => ({ dot, title, detail, at }));
+    return { rows, s, steps };
+  }
+}
+</script>
+</body>
+</html>

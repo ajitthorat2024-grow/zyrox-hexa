@@ -1,0 +1,38 @@
+---
+title: "Sequence 6: API-based ingestion (ESP inbound webhook + generic REST API)"
+---
+sequenceDiagram
+  autonumber
+  participant Snd as Sender
+  participant ESP as Inbound ESP (SES / SendGrid / Mailgun)
+  participant S3 as ESP storage (SES → S3)
+  participant EP as /hooks/inbound/{provider}
+  participant Sys as External system (CRM / web form)
+  participant API as /api/v1/messages
+  participant DB as PostgreSQL
+  participant OS as Object store
+
+  rect rgb(240,248,240)
+  Note over Snd,EP: Path A: provider receives mail for MX support.example.com
+  Snd->>ESP: SMTP to MX of provider
+  alt Amazon SES receipt rule
+    ESP->>S3: store full message (S3 action)
+    ESP->>EP: SNS HTTPS notification (bucket/key, content only if small)
+    EP->>S3: GET object
+  else SendGrid Inbound Parse / Mailgun Route
+    ESP->>EP: POST multipart (raw MIME or parsed fields + SPF/DKIM)
+  end
+  EP->>EP: Verify signature (SNS cert / Mailgun HMAC / basic auth + IP allowlist)
+  EP->>OS: PUT raw .eml
+  EP->>DB: idempotent insert (provider event id / Message-ID), enqueue classify
+  EP-->>ESP: 200 fast (else provider retries)
+  end
+
+  rect rgb(245,240,255)
+  Note over Sys,API: Path B: generic ingest API for non-email sources
+  Sys->>API: POST /api/v1/messages  Idempotency-Key, JSON {source, external_id, from, subject, body} or raw RFC 822
+  API->>API: AuthN (OAuth2 client credentials / API key), schema validate, size ≤ 25 MB
+  API->>DB: insert ON CONFLICT (source, external_id) DO NOTHING, enqueue
+  API-->>Sys: 202 Accepted {message_id, status_url}
+  API-->>Sys: later: outbound webhook ticket.created / ticket.updated (HMAC signed)
+  end

@@ -1,0 +1,39 @@
+---
+title: "Sequence 1: Google Workspace onboarding (Internal OAuth app or domain-wide delegation)"
+---
+sequenceDiagram
+  autonumber
+  actor Admin as Workspace Admin
+  participant GC as Google Cloud Console
+  participant AC as Admin Console
+  participant API as Connector API
+  participant V as Secret Vault
+  participant G as Gmail API
+  participant PS as Pub/Sub
+
+  rect rgb(235,242,255)
+  Note over Admin,PS: One-time project setup (in the client's own GCP project or ours)
+  Admin->>GC: Create project, enable Gmail API + Pub/Sub
+  Admin->>GC: Create topic gmail-inbound, grant roles/pubsub.publisher to gmail-api-push@system.gserviceaccount.com
+  Admin->>GC: Create PUSH subscription → https://api.example.com/hooks/gmail/pubsub (OIDC auth, ack deadline 60s)
+  end
+
+  alt Option A: Internal OAuth app (user-by-user consent, recommended for 1-5 mailboxes)
+    Admin->>GC: OAuth consent screen = Internal (no Google verification needed)
+    Admin->>API: Click "Connect mailbox"
+    API->>Admin: Redirect to accounts.google.com (scopes gmail.modify, access_type=offline, PKCE)
+    Admin->>API: Auth code
+    API->>G: Exchange code → access + refresh token
+    API->>V: Store refresh token (encrypted, per channel_account)
+  else Option B: Service account + domain-wide delegation (many mailboxes, no per-user consent)
+    Admin->>GC: Create service account (key or Workload Identity Federation)
+    Admin->>AC: Security → API controls → DWD: add client ID + scope gmail.modify only
+    API->>V: Store SA credential, mint tokens with sub=support@client.com
+  end
+
+  API->>G: users.getProfile → emailAddress, historyId
+  API->>G: users.labels.create "AI/Triage", "AI/Acked", "AI/Needs-Human"...
+  API->>G: users.watch(topicName, labelIds=[INBOX], labelFilterBehavior=INCLUDE)
+  G-->>API: { historyId, expiration (≈7 days) }
+  API->>API: INSERT channel_account, sync_cursor(history_id, watch_expires_at)
+  API->>G: Optional backfill: messages.list q="newer_than:7d" → enqueue fetch jobs

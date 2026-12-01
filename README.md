@@ -1,0 +1,31 @@
+# ZYROX build pack: start building with Claude Code
+
+Everything Claude Code needs to build the ZYROX Email + AI ChatBot app, in one folder. Copy it into the root of a new, empty repository and start.
+
+## What is inside
+
+| Path | What it is | Read it when |
+| --- | --- | --- |
+| `CLAUDE.md` | Rules and context Claude Code reads in every session | Always (Claude Code loads it by itself) |
+| `docs/01-product-spec.md` | Roles, v1 scope, features and acceptance tests for each of the 10 screens | Before building any screen |
+| `docs/02-ui-spec.md` | Colours, fonts, spacing, layout, components, routes | Building the dashboard |
+| `docs/03-api-contract.md` | Every dashboard and chat API endpoint | Building API or screens |
+| `docs/04-data-model.md` | Screen to table map, new tables needed (with SQL) | Writing migrations |
+| `docs/05-build-plan.md` | 10 milestones, each with a ready-to-paste Claude Code prompt and "done when" checks | Every time you start a milestone |
+| `docs/adr/` | Template for design-change records | When the frozen design must change |
+| `design/tokens.css`, `tokens.json`, `logo.svg` | Design tokens and the ZYROX logo | Dashboard setup (M2) |
+| `design/screens/*.dc.html` | The 10 screen designs as HTML (exact sizes, copy, sample data) | Matching the look |
+| `reference/` | Frozen HLD, executive summary, Developer Guide, connector design and diagrams | Backend work |
+
+## How to start (about 15 minutes)
+
+1. Create a new private GitHub repository, for example `zyrox-platform`.
+2. Copy everything in this folder into the repository root and commit: `git add . && git commit -m "docs: build pack"`.
+3. Open the folder in Claude Code (terminal, desktop app or claude.ai/code).
+4. First message to Claude Code:
+   > Read CLAUDE.md and every file in docs/. Summarise the product in five lines and list anything unclear. Then start milestone M0 from docs/05-build-plan.md: make a plan first and wait for my OK.
+5. After each milestone, open the running dashboard next to the design canvas and compare.
+
+## Before you start, decide
+
+The four open questions at the end of `docs/01-product-spec.md` (money limits, who sees AI Ops cost, product name on screens, Hindi in v1). Claude Code will ask if they are still open.

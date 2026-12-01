@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYROX Approval queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#2F5FD0}a:hover{color:#1E3F99}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nav:hover{background:#EEF2F8}
+.row:hover{background:#F7F9FC}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
+<nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
+<a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
+<a href="Inbox.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
+<a href="Review.dc.html" class="nav" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFE9DB; color: #9A3412; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>Needs approval<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #C2410C; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{ left }}</span></a>
+<a href="Spam.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"></path></svg>Spam<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #EEF2F8; color: #3B4556; font-size: 12px; font-weight: 700; text-align: center">242</span></a>
+<a href="Chats.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Chats</a>
+<a href="Audit.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Audit and traces</a>
+<p style="margin: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Setup</p>
+<a href="Knowledge.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path></svg>Knowledge</a>
+<a href="Connectors.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M6 8h12v3a6 6 0 0 1-12 0z"></path><path d="M12 17v4"></path></svg>Connectors</a>
+<a href="Settings.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Settings</a>
+<div style="margin-top: 28px; padding: 14px; border-radius: 14px; background: #DFF6EA; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14653B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #14653B"><strong>Encrypted from inbox to reply.</strong> Data stays in India (AWS Mumbai).</p>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<label for="q" class="sr">Search</label>
+<div style="flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; background: #F1F4F9; border-radius: 999px; padding: 0 16px; height: 44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6676" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="q" type="search" placeholder="Search emails, chats, customers" style="border: 0; background: transparent; font: inherit; font-size: 14px; color: #1B2433; flex: 1; min-width: 0"></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #DFF6EA; color: #14653B; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Encrypted end to end</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<button aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3E8F0; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2433" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button>
+<div style="width: 40px; height: 40px; border-radius: 999px; background: #5B8DEF; color: #FFFFFF; display: grid; place-items: center; font-weight: 700; font-size: 14px" aria-hidden="true">NS</div>
+<div style="font-size: 13px; line-height: 1.3"><div style="font-weight: 600">Neha Sharma</div><div style="color: #5B6676">Acme Retail · Admin</div></div>
+</div>
+</header>
+
+<div style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1280px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Needs your approval</h1>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Only these messages wait for a person. The AI wrote a draft for each and says why it stopped.</p>
+</div>
+<span style="padding: 8px 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E3E8F0; font-size: 14px; font-weight: 600">{{ left }} waiting · oldest 42 min</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; overflow: hidden" aria-label="Queue">
+<sc-for list="{{ queue }}" as="r" hint-placeholder-count="6">
+<button class="row" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 0; border-bottom: 1px solid #EEF2F8; border-left: 4px solid {{ r.mark }}; background: {{ r.bg }}; font: inherit; color: #1B2433; cursor: pointer; opacity: {{ r.fade }}">
+<div style="display: flex; gap: 8px; align-items: baseline"><span style="font-weight: 600; font-size: 14px">{{ r.name }}</span><span style="font-size: 12px; color: #5B6676">{{ r.channel }}</span><span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5B6676">{{ r.age }}</span></div>
+<div style="font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.subject }}</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><span style="padding: 3px 9px; border-radius: 999px; background: #FFF4D6; color: #7A4F00; font-size: 12px; font-weight: 600">{{ r.reason }}</span><sc-if value="{{ r.isDone }}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 9px; border-radius: 999px; background: {{ r.dBg }}; color: {{ r.dFg }}; font-size: 12px; font-weight: 600">{{ r.done }}</span></sc-if></div>
+</button>
+</sc-for>
+</section>
+
+<section style="flex: 3 1 480px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; padding: 22px; display: flex; flex-direction: column; gap: 18px" aria-label="Selected message">
+<div style="display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap">
+<div style="flex: 1; min-width: 220px">
+<p style="margin: 0; font-size: 13px; color: #5B6676">{{ s.name }} · {{ s.email }} · {{ s.channel }}</p>
+<h2 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; line-height: 1.25">{{ s.subject }}</h2>
+</div>
+<span style="padding: 6px 12px; border-radius: 999px; background: #FFF4D6; color: #7A4F00; font-size: 13px; font-weight: 600">Stopped: {{ s.reason }}</span>
+</div>
+<p style="margin: 0; font-size: 14.5px; line-height: 1.6; color: #3B4556; background: #F7F9FC; border-radius: 12px; padding: 14px">{{ s.body }}</p>
+
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px"><h3 style="margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #5B6676">AI draft reply</h3><span style="font-size: 12px; color: #5B6676">You can edit before sending</span></div>
+<div style="border: 2px solid #FFD2B5; border-radius: 12px; padding: 14px; font-size: 14.5px; line-height: 1.6; white-space: pre-line; background: #FFFDFB">{{ s.draft }}</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 220px; background: #F7F9FC; border-radius: 12px; padding: 14px">
+<h3 style="margin: 0 0 8px; font-size: 13px; color: #3B4556">Facts used from customer records</h3>
+<ul style="margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7">
+<sc-for list="{{ s.facts }}" as="f" hint-placeholder-count="3"><li>{{ f }}</li></sc-for>
+</ul>
+</div>
+<div style="flex: 1 1 220px; background: #F7F9FC; border-radius: 12px; padding: 14px">
+<h3 style="margin: 0 0 8px; font-size: 13px; color: #3B4556">Approved documents quoted</h3>
+<ul style="margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7">
+<sc-for list="{{ s.docs }}" as="d" hint-placeholder-count="2"><li>{{ d }}</li></sc-for>
+</ul>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="4">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #DFF6EA; color: #14653B; font-size: 12.5px; font-weight: 600"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{ c }}</span>
+</sc-for>
+</div>
+
+<sc-if value="{{ s.isDone }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: {{ s.dBg }}; color: {{ s.dFg }}; font-weight: 600; font-size: 14px">{{ s.doneMsg }}</p>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button onClick="{{ approve }}" style="min-height: 46px; padding: 0 20px; border-radius: 12px; border: 0; background: #1B2433; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Approve and send</button>
+<button style="min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid #C9D3E3; background: #FFFFFF; color: #1B2433; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Edit draft</button>
+<button style="min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid #C9D3E3; background: #FFFFFF; color: #1B2433; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Assign to team</button>
+<button onClick="{{ reject }}" style="min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid #F3B8B2; background: #FFFFFF; color: #A3271D; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Reject draft</button>
+</div>
+<p style="margin: 0; font-size: 12.5px; color: #5B6676">Your choice is saved to the audit log and teaches the AI for next time.</p>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 'r1', done: {} }; }
+  renderVals() {
+    const items = [
+      { id: 'r1', name: 'Vikram Rao', email: 'vikram.rao@yahoo.in', channel: 'Email', age: '42 min', reason: 'Refund above ₹10,000', subject: 'Refund for TV order #8812',
+        body: 'The TV arrived with a cracked screen. Photos attached. I want a full refund of ₹42,990.',
+        draft: 'Hi Vikram,\nWe are sorry the TV arrived damaged. We have started a full refund of ₹42,990 for order #8812, and a pickup is booked for 3 Dec between 10 am and 2 pm.\nThe money will reach your original payment method within 5 to 7 working days after pickup.\nTeam Acme Retail',
+        facts: ['Order #8812 · Sony 55" TV · ₹42,990', 'Delivered 29 Nov · damage photos in invoice.pdf', 'Paid by UPI · no earlier refunds'], docs: ['Refund policy v4 · section 2.1 (damaged items)', 'Pickup policy v2'] },
+      { id: 'r2', name: 'Aisha Khan', email: 'aisha.k@gmail.com', channel: 'Email', age: '35 min', reason: 'Legal words', subject: 'Third time asking, I want to talk to your lawyer',
+        body: 'This is the third time I am writing. Nobody fixes my account. I will take legal action.',
+        draft: 'Hi Aisha,\nI am sorry we have let you down three times. A senior member of our team now owns your case and will call you today before 6 pm.\nTeam Acme Retail',
+        facts: ['3 open tickets since 12 Nov', 'Account locked after password resets', 'Priority customer since 2023'], docs: ['Complaint handling guide v1'] },
+      { id: 'r3', name: 'Sofia Lobo', email: 'sofia.lobo@gmail.com', channel: 'Chat', age: '18 min', reason: 'Low confidence 0.61', subject: 'Can I change the delivery address after dispatch?',
+        body: 'I ordered a sofa but I am moving next week. Can you send it to my new address in Bandra?',
+        draft: 'Hi Sofia,\nYes, we can change the address once before delivery. Please share the full new address and pincode, and we will confirm the new delivery date.\nTeam Acme Retail',
+        facts: ['Order #4610 · 3-seater sofa', 'Dispatched 30 Nov · not out for delivery yet'], docs: ['Delivery FAQ v5 · address change'] },
+      { id: 'r4', name: 'Deepak Nair', email: 'deepak.nair@gmail.com', channel: 'Email', age: '12 min', reason: 'Missing parcel', subject: 'Parcel shows delivered but I did not get it',
+        body: 'Tracking for #4390 says delivered yesterday but nothing came. Please help.',
+        draft: 'Hi Deepak,\nSorry about this. We have raised a trace with the courier for order #4390 and will update you within 24 hours. If it is not found, we will send a replacement free of cost.\nTeam Acme Retail',
+        facts: ['Order #4390 · marked delivered 30 Nov 18:40', 'No delivery photo from courier'], docs: ['Lost parcel policy v2'] },
+      { id: 'r5', name: 'Kenji Tanaka', email: 'kenji.t@protonmail.com', channel: 'Email', age: '6 min', reason: 'New sender, no record', subject: 'Bulk order for 40 office chairs',
+        body: 'We want 40 ergonomic chairs for our Pune office. Do you offer business pricing?',
+        draft: 'Hi Kenji,\nThank you for your interest. Our business team will send a quote for 40 chairs within one working day.\nTeam Acme Retail',
+        facts: ['No customer record found (new sender)'], docs: ['Business orders guide v1'] }
+    ];
+    const done = this.state.done;
+    const tone = { Approved: ['#DFF6EA', '#14653B', 'Approved and sent. Reply is encrypted and on its way.'], Rejected: ['#FDE7E5', '#A3271D', 'Draft rejected. Moved to the team queue for a manual reply.'] };
+    const queue = items.map((r) => {
+      const on = r.id === this.state.sel; const d = done[r.id];
+      return { ...r, on: on ? 'true' : 'false', bg: on ? '#FFF7F1' : '#FFFFFF', mark: on ? '#FF6A13' : 'transparent', fade: d && !on ? '0.6' : '1',
+        isDone: !!d, done: d || '', dBg: d ? tone[d][0] : '', dFg: d ? tone[d][1] : '', pick: () => this.setState({ sel: r.id }) };
+    });
+    const cur = items.find((r) => r.id === this.state.sel);
+    const d = done[cur.id];
+    const s = { ...cur, isDone: !!d, dBg: d ? tone[d][0] : '', dFg: d ? tone[d][1] : '', doneMsg: d ? tone[d][2] : '' };
+    const next = () => { const n = items.find((r) => r.id !== cur.id && !this.state.done[r.id]); return n ? n.id : cur.id; };
+    const mark = (v) => () => this.setState({ done: { ...this.state.done, [cur.id]: v } });
+    const left = 14 - Object.keys(done).length;
+    return { queue, s, left, approve: mark('Approved'), reject: mark('Rejected'),
+      checks: ['Sender owns this record', 'Every number matches the record', 'Personal data masked for the AI', 'Tone check passed'] };
+  }
+}
+</script>
+</body>
+</html>

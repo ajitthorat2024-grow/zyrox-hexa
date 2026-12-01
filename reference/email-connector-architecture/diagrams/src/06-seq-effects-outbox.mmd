@@ -1,0 +1,29 @@
+---
+title: "Sequence 4: Actions via transactional outbox (label, archive, auto-ack, reply)"
+---
+sequenceDiagram
+  autonumber
+  participant AI as AI pipeline worker
+  participant DB as PostgreSQL
+  participant D as Effect dispatcher
+  participant RL as Rate limiter
+  participant G as Gmail API
+  participant E as ESP (SES/SendGrid) or own SMTP
+
+  AI->>DB: BEGIN, UPDATE ticket(category, priority), INSERT effect_outbox(type=label, key=msg:label:v1), INSERT effect_outbox(type=send_ack, key=msg:ack:v1), COMMIT
+  D->>DB: SELECT ... WHERE status='pending' AND next_attempt_at<=now() FOR UPDATE SKIP LOCKED LIMIT 50
+  D->>RL: take tokens (account units/min, daily send cap)
+  alt type = label / archive
+    D->>G: messages.modify / batchModify(addLabelIds, removeLabelIds=[INBOX])  [5 / 50 units]
+  else type = send_ack via Gmail (low volume, keeps thread in the mailbox)
+    D->>G: messages.send(raw with In-Reply-To, References, threadId)  [100 units]
+  else type = send_ack via ESP (high volume, preferred beyond Workspace daily caps)
+    D->>E: POST /send (Idempotency key, Reply-To: support@client.com)
+  end
+  alt 2xx
+    D->>DB: status='done', provider_ref=response id
+  else 429 / 5xx / rateLimitExceeded
+    D->>DB: attempts+=1, next_attempt_at = now()+exp backoff+jitter
+  else 4xx permanent / attempts > max
+    D->>DB: status='dead' → review queue
+  end

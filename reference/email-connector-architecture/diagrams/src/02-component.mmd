@@ -1,0 +1,60 @@
+---
+title: "L2 Component: Channel Connector Layer"
+---
+flowchart LR
+  subgraph edge["1 · Ingress edge (HTTPS behind WAF)"]
+    direction TB
+    pushEp["/hooks/gmail/pubsub<br/>OIDC JWT verify"]
+    whEp["/hooks/inbound/{provider}<br/>signature verify"]
+    apiEp["/api/v1/messages<br/>OAuth client creds / API key"]
+    lmtp["LMTP sink<br/>(own MX path)"]
+  end
+
+  subgraph adapters["2 · Connector adapters (registry: type → class)"]
+    direction TB
+    gmail["GmailConnector<br/>watch · history · get"]
+    wh["WebhookConnector<br/>SES · SendGrid · Mailgun"]
+    rest["RestApiConnector<br/>JSON / raw RFC 822"]
+    smtp["SmtpImapConnector<br/>LMTP · IMAP IDLE"]
+  end
+
+  subgraph ingest["3 · Ingest pipeline"]
+    direction TB
+    norm["Normalizer<br/>MIME → CanonicalMessage<br/>auth results · thread key"]
+    dedup["Idempotent ingest<br/>UNIQUE(account, external_id)"]
+  end
+
+  subgraph data["4 · State"]
+    direction TB
+    t3[("inbound_message<br/>+ job_queue<br/>(same txn)")]
+    s3[("raw .eml store")]
+    t2[("sync_cursor<br/>channel_account")]
+    t5[("effect_outbox")]
+  end
+
+  pipe["AI pipeline workers<br/>classify · extract · draft"]
+
+  subgraph out["5 · Outbound"]
+    direction TB
+    eff["Effect dispatcher<br/>SKIP LOCKED · backoff · DLQ"]
+    rl["Rate limiter<br/>units/min · sends/day"]
+    tgt["Gmail modify/send · SES send<br/>own SMTP · outbound webhooks"]
+  end
+
+  sched["Scheduler<br/>watch renewal · reconcile<br/>token refresh (vault)"]
+
+  pushEp --> gmail
+  whEp --> wh
+  apiEp --> rest
+  lmtp --> smtp
+  gmail & wh & rest & smtp --> norm --> dedup --> t3
+  norm --> s3
+  gmail <-.-> t2
+  sched -.-> gmail
+  sched -.-> t2
+  t3 --> pipe --> t5 --> eff --> rl --> tgt
+
+  classDef box fill:#eef4ff,stroke:#2f6fd6,color:#0c2350
+  classDef st fill:#dff3e4,stroke:#2e8b4f,color:#0d3a1e
+  class pushEp,whEp,apiEp,lmtp,gmail,wh,rest,smtp,norm,dedup,eff,rl,tgt,sched,pipe box
+  class t3,s3,t2,t5 st

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYROX Connectors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#2F5FD0}a:hover{color:#1E3F99}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nav:hover{background:#EEF2F8}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
+<nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
+<a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
+<a href="Inbox.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
+<a href="Review.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>Needs approval<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #C2410C; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">14</span></a>
+<a href="Spam.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"></path></svg>Spam<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #EEF2F8; color: #3B4556; font-size: 12px; font-weight: 700; text-align: center">242</span></a>
+<a href="Chats.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Chats</a>
+<a href="Audit.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Audit and traces</a>
+<p style="margin: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Setup</p>
+<a href="Knowledge.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path></svg>Knowledge</a>
+<a href="Connectors.dc.html" class="nav" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFE9DB; color: #9A3412; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M6 8h12v3a6 6 0 0 1-12 0z"></path><path d="M12 17v4"></path></svg>Connectors</a>
+<a href="Settings.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Settings</a>
+<div style="margin-top: 28px; padding: 14px; border-radius: 14px; background: #DFF6EA; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14653B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #14653B"><strong>Encrypted from inbox to reply.</strong> Data stays in India (AWS Mumbai).</p>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<label for="q" class="sr">Search</label>
+<div style="flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; background: #F1F4F9; border-radius: 999px; padding: 0 16px; height: 44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6676" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="q" type="search" placeholder="Search emails, chats, customers" style="border: 0; background: transparent; font: inherit; font-size: 14px; color: #1B2433; flex: 1; min-width: 0"></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #DFF6EA; color: #14653B; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Encrypted end to end</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<button aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3E8F0; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2433" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button>
+<div style="width: 40px; height: 40px; border-radius: 999px; background: #5B8DEF; color: #FFFFFF; display: grid; place-items: center; font-weight: 700; font-size: 14px" aria-hidden="true">NS</div>
+<div style="font-size: 13px; line-height: 1.3"><div style="font-weight: 600">Neha Sharma</div><div style="color: #5B6676">Acme Retail · Admin</div></div>
+</div>
+</header>
+
+<div style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 26px; max-width: 1280px; width: 100%; box-sizing: border-box">
+<div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Connectors</h1>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Plug ZYROX into your mailboxes, your chat and your customer database. Every link is encrypted, and databases are read-only.</p>
+</div>
+
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 19px">{{ g.title }}</h2><p style="margin: 2px 0 0; font-size: 13.5px; color: #5B6676">{{ g.sub }}</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px">
+<sc-for list="{{ g.items }}" as="c" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border: 1px solid {{ c.border }}; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 12px; align-items: center">
+<span style="width: 44px; height: 44px; flex: none; border-radius: 12px; background: {{ c.tile }}; display: grid; place-items: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; color: #1B2433">{{ c.abbr }}</span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 700; font-size: 15px">{{ c.name }}</div><span style="display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 999px; background: {{ c.sBg }}; color: {{ c.sFg }}; font-size: 11.5px; font-weight: 600">{{ c.status }}</span></div>
+</div>
+<p style="margin: 0; font-size: 13.5px; line-height: 1.5; color: #3B4556; flex: 1">{{ c.desc }}</p>
+<sc-if value="{{ c.hasDetail }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12.5px; color: #5B6676; font-family: 'JetBrains Mono', monospace">{{ c.detail }}</p></sc-if>
+<sc-if value="{{ c.canConnect }}" hint-placeholder-val="{{ true }}"><button onClick="{{ c.connect }}" style="min-height: 42px; border-radius: 10px; border: 0; background: #1B2433; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Connect</button></sc-if>
+<sc-if value="{{ c.isOn }}" hint-placeholder-val="{{ false }}"><button style="min-height: 42px; border-radius: 10px; border: 1px solid #C9D3E3; background: #FFFFFF; color: #1B2433; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Manage</button></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { on: {} }; }
+  renderVals() {
+    const raw = [
+      { title: 'Email', sub: 'Where customer emails come in and replies go out.', items: [
+        { id: 'gw', abbr: 'GW', tile: '#E4ECFD', name: 'Google Workspace', state: 'on', desc: 'Read and reply from your Gmail mailboxes with instant push updates.', detail: '3 mailboxes · support@, billing@, orders@' },
+        { id: 'smtp', abbr: 'SM', tile: '#FFE9DB', name: 'Your own mail server', state: 'off', desc: 'Any IMAP or SMTP server. Good for companies that host their own mail.', detail: '' },
+        { id: 'ses', abbr: 'SES', tile: '#EEF2F8', name: 'Amazon SES', state: 'off', desc: 'Receive and send through AWS email, kept in the Mumbai region.', detail: '' } ] },
+      { title: 'Chat', sub: 'Answer customers live on your website or inside your own bot.', items: [
+        { id: 'zw', abbr: 'ZX', tile: '#FFE9DB', name: 'ZYROX chat widget', state: 'on', desc: 'Add one line of code to your site. Same knowledge and rules as email.', detail: '<script src="zyrox.chat/w.js">' },
+        { id: 'own', abbr: 'API', tile: '#DFF6EA', name: 'Your own chatbot', state: 'off', desc: 'Already have a bot? Send its messages to ZYROX by API and get answers back.', detail: '' },
+        { id: 'wa', abbr: 'WA', tile: '#EEF2F8', name: 'WhatsApp', state: 'soon', desc: 'WhatsApp Business messages. Planned for phase 2.', detail: '' } ] },
+      { title: 'Customer data', sub: 'Read-only. ZYROX looks up orders, refunds and accounts to answer with real facts.', items: [
+        { id: 'pg', abbr: 'PG', tile: '#E4ECFD', name: 'PostgreSQL', state: 'on', desc: 'Orders and refunds database. New customers are picked up automatically.', detail: '1,82,430 customers · synced 4 min ago' },
+        { id: 'my', abbr: 'MY', tile: '#FFF4D6', name: 'MySQL', state: 'off', desc: 'Connect a read-only user or a replica.', detail: '' },
+        { id: 'ms2', abbr: 'SQL', tile: '#EEF2F8', name: 'SQL Server', state: 'off', desc: 'Connect a read-only user or a replica.', detail: '' },
+        { id: 'rest', abbr: 'API', tile: '#DFF6EA', name: 'REST API', state: 'off', desc: 'Point ZYROX at your own customer API, for example a CRM.', detail: '' },
+        { id: 'csv', abbr: 'CSV', tile: '#FFE9DB', name: 'File upload', state: 'off', desc: 'Upload a CSV or Excel file daily if you have no database link.', detail: '' } ] },
+      { title: 'Team alerts', sub: 'Tell your team when something needs a person.', items: [
+        { id: 'sl', abbr: 'SL', tile: '#E4ECFD', name: 'Slack', state: 'off', desc: 'Post to a channel when a message waits more than 30 minutes.', detail: '' },
+        { id: 'em', abbr: '@', tile: '#DFF6EA', name: 'Email alerts', state: 'on', desc: 'Daily summary and urgent alerts to the team inbox.', detail: 'team@acmeretail.in' } ] }
+    ];
+    const groups = raw.map((g) => ({ ...g, items: g.items.map((c) => {
+      const st = this.state.on[c.id] ? 'on' : c.state;
+      const look = { on: ['Connected', '#DFF6EA', '#14653B', '#CDEFDD'], off: ['Not connected', '#EEF2F8', '#3B4556', '#E3E8F0'], soon: ['Coming soon', '#FFF4D6', '#7A4F00', '#E3E8F0'] }[st];
+      return { ...c, status: look[0], sBg: look[1], sFg: look[2], border: look[3], isOn: st === 'on', canConnect: st === 'off', hasDetail: st === 'on' && !!c.detail,
+        detail: c.detail || 'Connected just now', connect: () => this.setState({ on: { ...this.state.on, [c.id]: true } }) };
+    }) }));
+    return { groups };
+  }
+}
+</script>
+</body>
+</html>

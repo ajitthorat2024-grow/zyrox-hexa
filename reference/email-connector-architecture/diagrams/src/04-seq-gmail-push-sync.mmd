@@ -1,0 +1,38 @@
+---
+title: "Sequence 2: Gmail new mail → Pub/Sub push → history.list incremental sync"
+---
+sequenceDiagram
+  autonumber
+  participant Snd as Sender MTA
+  participant GM as Gmail mailbox
+  participant PS as Pub/Sub (push sub)
+  participant EP as /hooks/gmail/pubsub
+  participant DB as PostgreSQL
+  participant W as Gmail sync worker
+  participant G as Gmail API
+  participant OS as Object store
+
+  Snd->>GM: SMTP delivery (SPF/DKIM/DMARC checked by Google)
+  GM->>PS: publish {emailAddress, historyId} (≤ ~1 event/sec/user, may coalesce)
+  PS->>EP: HTTPS POST + OIDC bearer
+  EP->>EP: Verify JWT (aud, email of push SA)
+  EP->>DB: INSERT webhook_event_log, UPSERT sync_request(account) [debounce]
+  EP-->>PS: 204 (ack fast, never do Gmail calls inline)
+
+  W->>DB: SELECT ... FOR UPDATE SKIP LOCKED (one sync per account)
+  W->>DB: read sync_cursor.history_id
+  loop pages until no nextPageToken
+    W->>G: history.list(startHistoryId, historyTypes=messageAdded, labelId=INBOX)  [2 units]
+    G-->>W: history[].messagesAdded[].message.id, historyId
+  end
+  alt startHistoryId too old → HTTP 404
+    W->>G: messages.list(q="newer_than:2d in:inbox") full resync  [5 units/page]
+    W->>DB: mark cursor resynced
+  end
+  loop each new message id (HTTP batch, keep under per-user 6,000 units/min)
+    W->>G: messages.get(id, format=RAW)  [60 units]
+    G-->>W: base64url RFC 822, threadId, labelIds, internalDate
+    W->>OS: PUT raw/{sha256}.eml
+    W->>DB: BEGIN, INSERT inbound_message ON CONFLICT (account, external_id) DO NOTHING, INSERT job_queue(classify), COMMIT
+  end
+  W->>DB: UPDATE sync_cursor SET history_id = max seen (only after commit)

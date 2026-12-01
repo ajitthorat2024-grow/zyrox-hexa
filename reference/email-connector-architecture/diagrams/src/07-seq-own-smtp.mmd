@@ -1,0 +1,32 @@
+---
+title: "Sequence 5: Own domain & mail server (SMTP inbound, IMAP fallback, outbound)"
+---
+sequenceDiagram
+  autonumber
+  participant Snd as Sender MTA
+  participant DNS as DNS (MX, SPF, DKIM, DMARC, MTA-STS)
+  participant MX as Edge MTA (Postfix+Rspamd or Stalwart)
+  participant L as LMTP / webhook bridge
+  participant C as SmtpImapConnector
+  participant DB as PostgreSQL
+  participant IM as IMAP store (mail archive)
+  participant OUT as Outbound (own MTA or ESP smart host)
+  participant Rcp as Customer inbox
+
+  Snd->>DNS: MX lookup support.example.com
+  Snd->>MX: SMTP (STARTTLS) MAIL FROM / RCPT TO
+  MX->>MX: SPF + DKIM + DMARC + ARC verify, Rspamd score, size limit (e.g. 35 MB)
+  alt rejected (spam / unknown rcpt)
+    MX-->>Snd: 5xx at SMTP time (no backscatter)
+  else accepted
+    MX->>IM: deliver copy (Maildir / Stalwart store) for humans + audit
+    MX->>L: LMTP or pipe to bridge with Authentication-Results header
+    L->>C: POST raw RFC 822 (mTLS on private network)
+    C->>DB: idempotent insert by Message-ID + queue-id, enqueue classify
+    MX-->>Snd: 250 OK (only after bridge persisted, otherwise 4xx tempfail → sender retries)
+  end
+
+  Note over C,IM: Fallback / third-party mailbox: IMAP IDLE + UIDVALIDITY/UIDNEXT cursor (one connection per mailbox)
+
+  C->>OUT: SMTP submission 587 (DKIM-signed d=example.com)
+  OUT->>Rcp: delivery, bounces → VERP / ESP event webhook → effect_outbox status

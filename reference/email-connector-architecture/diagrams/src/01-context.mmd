@@ -1,0 +1,41 @@
+---
+title: "L0 System Context: AI Customer Operations Platform (email channel)"
+---
+flowchart LR
+  cust(["👤 Customers / clients<br/>send email"]):::person
+  agent(["👤 Support agents<br/>review tickets"]):::person
+  admin(["👤 Workspace admin<br/>grants access"]):::person
+
+  subgraph ext["External mail systems"]
+    gws["Google Workspace<br/>Gmail API + Pub/Sub"]:::ext
+    own["Own mail domain<br/>MX → Postfix / Stalwart"]:::ext
+    esp["Inbound/outbound ESP<br/>SES · SendGrid · Mailgun"]:::ext
+    sys["Other systems<br/>CRM · web forms · ERP"]:::ext
+  end
+
+  subgraph plat["AI Customer Operations Platform (self-hosted)"]
+    conn["Channel Connector Layer<br/>FastAPI · connector workers"]:::core
+    pipe["AI Pipeline<br/>classify · extract · draft ack"]:::core
+    tick["Ticketing + Review UI"]:::core
+    db[("PostgreSQL<br/>inbox · jobs · outbox")]:::store
+    blob[("Object store<br/>raw .eml + attachments")]:::store
+  end
+
+  llm["LLM inference<br/>Ollama (POC) / vLLM on RunPod"]:::ext
+
+  cust -->|SMTP| gws & own & esp
+  admin -->|OAuth consent / DWD| gws
+  gws <-->|push + history sync / labels, replies| conn
+  own <-->|LMTP, IMAP / SMTP submit| conn
+  esp <-->|inbound webhook / send acks| conn
+  sys -->|REST ingest API| conn
+  conn --> db & blob
+  db --> pipe --> llm
+  pipe --> tick
+  agent --> tick
+  esp -->|acks delivered| cust
+
+  classDef person fill:#fde7c8,stroke:#b8741a,color:#3b2405
+  classDef ext fill:#e6e9ef,stroke:#5b6475,color:#1d2330
+  classDef core fill:#d7e8ff,stroke:#2f6fd6,color:#0c2350
+  classDef store fill:#dff3e4,stroke:#2e8b4f,color:#0d3a1e

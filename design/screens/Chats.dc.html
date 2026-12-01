@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYROX Chats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#2F5FD0}a:hover{color:#1E3F99}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nav:hover{background:#EEF2F8}
+.row:hover{background:#F7F9FC}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
+<nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
+<a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
+<a href="Inbox.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
+<a href="Review.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>Needs approval<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #C2410C; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">14</span></a>
+<a href="Spam.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"></path></svg>Spam<span style="margin-left: auto; min-width: 22px; padding: 2px 8px; box-sizing: border-box; border-radius: 999px; background: #EEF2F8; color: #3B4556; font-size: 12px; font-weight: 700; text-align: center">242</span></a>
+<a href="Chats.dc.html" class="nav" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFE9DB; color: #9A3412; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Chats</a>
+<a href="Audit.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Audit and traces</a>
+<p style="margin: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Setup</p>
+<a href="Knowledge.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path></svg>Knowledge</a>
+<a href="Connectors.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M6 8h12v3a6 6 0 0 1-12 0z"></path><path d="M12 17v4"></path></svg>Connectors</a>
+<a href="Settings.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Settings</a>
+<div style="margin-top: 28px; padding: 14px; border-radius: 14px; background: #DFF6EA; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14653B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #14653B"><strong>Encrypted from inbox to reply.</strong> Data stays in India (AWS Mumbai).</p>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 32px; background: #FFFFFF; border-bottom: 1px solid #E3E8F0">
+<label for="q" class="sr">Search</label>
+<div style="flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; background: #F1F4F9; border-radius: 999px; padding: 0 16px; height: 44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6676" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="q" type="search" placeholder="Search emails, chats, customers" style="border: 0; background: transparent; font: inherit; font-size: 14px; color: #1B2433; flex: 1; min-width: 0"></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #DFF6EA; color: #14653B; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Encrypted end to end</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<button aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E3E8F0; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2433" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button>
+<div style="width: 40px; height: 40px; border-radius: 999px; background: #5B8DEF; color: #FFFFFF; display: grid; place-items: center; font-weight: 700; font-size: 14px" aria-hidden="true">NS</div>
+<div style="font-size: 13px; line-height: 1.3"><div style="font-weight: 600">Neha Sharma</div><div style="color: #5B6676">Acme Retail · Admin</div></div>
+</div>
+</header>
+
+<div style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1280px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Chats</h1>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Live and past chats from your website widget. The AI answers in seconds; you can step in any time.</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="padding: 8px 14px; border-radius: 999px; background: #E4ECFD; color: #23479E; font-size: 13px; font-weight: 600">38 live now</span>
+<span style="padding: 8px 14px; border-radius: 999px; background: #FFF4D6; color: #7A4F00; font-size: 13px; font-weight: 600">2 asking for a person</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<section style="flex: 1 1 280px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; overflow: hidden" aria-label="Chat sessions">
+<sc-for list="{{ list }}" as="c" hint-placeholder-count="6">
+<button class="row" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 0; border-bottom: 1px solid #EEF2F8; border-left: 4px solid {{ c.mark }}; background: {{ c.bg }}; font: inherit; color: #1B2433; cursor: pointer">
+<div style="width: 36px; height: 36px; flex: none; border-radius: 999px; background: {{ c.avatar }}; display: grid; place-items: center; font-weight: 700; font-size: 12px">{{ c.initials }}</div>
+<div style="flex: 1; min-width: 0">
+<div style="display: flex; gap: 6px; align-items: baseline"><span style="font-weight: 600; font-size: 14px">{{ c.name }}</span><span style="margin-left: auto; font-size: 12px; color: #5B6676; font-family: 'JetBrains Mono', monospace">{{ c.time }}</span></div>
+<div style="font-size: 13px; color: #3B4556; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 6px">{{ c.last }}</div>
+<span style="padding: 2px 8px; border-radius: 999px; background: {{ c.sBg }}; color: {{ c.sFg }}; font-size: 11.5px; font-weight: 600">{{ c.status }}</span>
+</div>
+</button>
+</sc-for>
+</section>
+
+<section style="flex: 2 1 440px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; display: flex; flex-direction: column" aria-label="Conversation">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 16px 20px; border-bottom: 1px solid #EEF2F8">
+<div style="flex: 1; min-width: 180px"><div style="font-weight: 700; font-size: 16px">{{ s.name }}</div><div style="font-size: 13px; color: #5B6676">Website chat · signed in with email code</div></div>
+<sc-if value="{{ canTake }}" hint-placeholder-val="{{ true }}"><button onClick="{{ take }}" style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #1B2433; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer">Take over chat</button></sc-if>
+<sc-if value="{{ taken }}" hint-placeholder-val="{{ false }}"><span style="padding: 8px 12px; border-radius: 999px; background: #FFE9DB; color: #9A3412; font-size: 13px; font-weight: 600">You are in this chat</span></sc-if>
+</div>
+<div style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #FAFBFD">
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: {{ m.align }}; gap: 4px">
+<span style="font-size: 11.5px; color: #5B6676">{{ m.who }} · {{ m.t }}</span>
+<div style="max-width: 78%; padding: 10px 14px; border-radius: 16px; background: {{ m.bg }}; color: {{ m.fg }}; font-size: 14px; line-height: 1.5; white-space: pre-line">{{ m.text }}</div>
+<sc-if value="{{ m.hasSrc }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11.5px; color: #23479E; font-weight: 600">{{ m.src }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #EEF2F8">
+<label for="msg" class="sr">Message</label>
+<input id="msg" type="text" placeholder="{{ placeholder }}" style="flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid #C9D3E3; border-radius: 12px; font: inherit; font-size: 14px">
+<button style="min-height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: #C2410C; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Send</button>
+</div>
+</section>
+
+<aside style="flex: 1 1 240px; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid #E3E8F0; padding: 18px; display: flex; flex-direction: column; gap: 14px" aria-label="Customer">
+<h2 style="margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #5B6676">Customer record</h2>
+<div><div style="font-weight: 700; font-size: 16px">{{ s.name }}</div><div style="font-size: 13px; color: #5B6676">{{ s.email }}</div></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; font-size: 13.5px">
+<dt style="color: #5B6676">Customer since</dt><dd style="margin: 0; font-weight: 600">{{ s.since }}</dd>
+<dt style="color: #5B6676">Orders</dt><dd style="margin: 0; font-weight: 600">{{ s.orders }}</dd>
+<dt style="color: #5B6676">Open order</dt><dd style="margin: 0; font-weight: 600; font-family: 'JetBrains Mono', monospace">{{ s.open }}</dd>
+<dt style="color: #5B6676">Mood</dt><dd style="margin: 0; font-weight: 600">{{ s.mood }}</dd>
+</dl>
+<p style="margin: 0; font-size: 12.5px; color: #5B6676; line-height: 1.5">Read-only from your customer database. ZYROX never changes it.</p>
+<a href="Audit.dc.html" style="font-size: 14px; font-weight: 600">See trace for this chat</a>
+</aside>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 'c1', taken: {} }; }
+  renderVals() {
+    const chats = [
+      { id: 'c1', initials: 'KT', avatar: '#E4ECFD', name: 'Kenji Tanaka', email: 'kenji.t@protonmail.com', time: '14:30', last: 'Got it, thanks!', status: 'AI answering', since: 'Mar 2024', orders: '4', open: '#4588', mood: 'Calm',
+        msgs: [['c', 'Hi, where is my refund for the headphones?', '14:29:40'], ['a', 'Hi Kenji. Your refund of ₹3,299 for order #4588 was issued on 29 Nov. It should reach your ICICI card by 4 Dec.', '14:29:41', 'From: refunds record #R-2291'], ['c', 'Got it, thanks!', '14:30:02']] },
+      { id: 'c2', initials: 'SL', avatar: '#DFF6EA', name: 'Sofia Lobo', email: 'sofia.lobo@gmail.com', time: '14:27', last: 'Can I talk to a person please?', status: 'Asking for a person', since: 'Jan 2025', orders: '2', open: '#4610', mood: 'A bit worried',
+        msgs: [['c', 'I am moving next week. Can my sofa go to the new address?', '14:25:10'], ['a', 'Yes, you can change the address once before delivery. Your order #4610 has not left the hub yet. Please share the new address and pincode.', '14:25:12', 'From: Delivery FAQ v5'], ['c', 'Can I talk to a person please?', '14:27:03'], ['a', 'Of course. I am connecting you to our team now. A person will join in about 2 minutes.', '14:27:04']] },
+      { id: 'c3', initials: 'AR', avatar: '#FFE9DB', name: 'Arjun Reddy', email: 'arjun.r@gmail.com', time: '14:12', last: 'Which colour is in stock?', status: 'AI answering', since: 'New today', orders: '0', open: 'none', mood: 'Curious',
+        msgs: [['c', 'Is the Aero 2 backpack waterproof?', '14:11:20'], ['a', 'The Aero 2 is water resistant (IPX4), so it handles rain, but it should not go under water.', '14:11:21', 'From: Product sheet Aero 2'], ['c', 'Which colour is in stock?', '14:12:00']] },
+      { id: 'c4', initials: 'NB', avatar: '#FFF4D6', name: 'Nisha Bhat', email: 'nisha.bhat@gmail.com', time: '13:48', last: 'Resolved by Rahul (agent)', status: 'Resolved', since: 'Aug 2023', orders: '11', open: 'none', mood: 'Happy',
+        msgs: [['c', 'My coupon WINTER10 is not working.', '13:44:02'], ['a', 'Sorry about that. WINTER10 works on orders above ₹1,999. Your cart is ₹1,750 right now.', '13:44:03', 'From: Offers page v12'], ['c', 'Oh ok, thanks.', '13:48:10']] }
+    ];
+    const st = { 'AI answering': ['#E4ECFD', '#23479E'], 'Asking for a person': ['#FFF4D6', '#7A4F00'], 'Resolved': ['#DFF6EA', '#14653B'] };
+    const list = chats.map((c) => {
+      const on = c.id === this.state.sel;
+      return { ...c, on: on ? 'true' : 'false', bg: on ? '#FFF7F1' : '#FFFFFF', mark: on ? '#FF6A13' : 'transparent', sBg: st[c.status][0], sFg: st[c.status][1], pick: () => this.setState({ sel: c.id }) };
+    });
+    const s = chats.find((c) => c.id === this.state.sel);
+    const taken = !!this.state.taken[s.id];
+    const msgs = s.msgs.map(([who, text, t, src]) => ({ text, t, src: src || '', hasSrc: !!src,
+      who: who === 'c' ? s.name : 'ZYROX AI', align: who === 'c' ? 'flex-start' : 'flex-end',
+      bg: who === 'c' ? '#FFFFFF' : '#1B2433', fg: who === 'c' ? '#1B2433' : '#FFFFFF' }));
+    if (taken) msgs.push({ text: 'Hi, this is Neha from Acme Retail. I am here to help.', t: 'now', who: 'Neha (you)', align: 'flex-end', bg: '#C2410C', fg: '#FFFFFF', hasSrc: false, src: '' });
+    return { list, s, msgs, taken, canTake: !taken && s.status !== 'Resolved',
+      take: () => this.setState({ taken: { ...this.state.taken, [s.id]: true } }),
+      placeholder: taken ? 'Type your reply to ' + s.name : 'Take over the chat to reply yourself' };
+  }
+}
+</script>
+</body>
+</html>

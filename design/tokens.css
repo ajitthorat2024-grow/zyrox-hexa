@@ -1,0 +1,17 @@
+/* ZYROX design tokens. Source: docs/02-ui-spec.md */
+:root {
+  --ink: #1B2433; --ink-2: #3B4556; --muted: #5B6676;
+  --page: #F4F6FA; --surface: #FFFFFF; --surface-2: #F7F9FC;
+  --line: #E3E8F0; --line-soft: #EEF2F8; --line-strong: #C9D3E3;
+  --orange: #FF6A13; --orange-text: #C2410C; --orange-deep: #9A3412; --orange-pale: #FFE9DB; --orange-wash: #FFF7F1; --orange-border: #FFD2B5;
+  --blue: #5B8DEF; --blue-text: #23479E; --blue-link: #2F5FD0; --blue-pale: #E4ECFD;
+  --green: #2FA66F; --green-text: #14653B; --green-pale: #DFF6EA;
+  --amber-text: #7A4F00; --amber-pale: #FFF4D6;
+  --red: #D9483B; --red-text: #A3271D; --red-pale: #FDE7E5;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 18px; --radius-box: 12px; --radius-btn: 12px; --radius-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --sidebar-w: 232px; --content-max: 1280px; --tap: 44px;
+}

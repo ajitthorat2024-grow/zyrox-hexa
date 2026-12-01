@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYROX Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#2F5FD0}a:hover{color:#1E3F99}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
+<section style="flex: 1 1 460px; box-sizing: border-box; padding: 56px 64px; background: #FFF3EA; display: flex; flex-direction: column; gap: 40px; position: relative; overflow: hidden">
+<div style="position: absolute; right: -120px; bottom: -120px; width: 360px; height: 360px; border-radius: 999px; background: #DFF6EA" aria-hidden="true"></div>
+<div style="display: flex; align-items: center; gap: 12px; position: relative"><svg width="44" height="44" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="#FFFFFF" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.03em">ZYROX</span></div>
+<div style="position: relative; max-width: 520px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 48px; line-height: 1.05; letter-spacing: -0.025em">AI answers every customer. <span style="color: #C2410C">You approve only what matters.</span></h1>
+<p style="margin: 18px 0 0; font-size: 17px; line-height: 1.55; color: #3B4556">ZYROX reads every email and chat, answers from your approved documents and each customer's own records, and sends you only the messages that need a human.</p>
+</div>
+<ul style="position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 520px">
+<li style="display: flex; gap: 14px; align-items: center; background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><span style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #DFF6EA; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14653B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span><span style="font-size: 15px"><strong>Encrypted from inbox to reply.</strong> Data stays in India.</span></li>
+<li style="display: flex; gap: 14px; align-items: center; background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><span style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #E4ECFD; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F5FD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path></svg></span><span style="font-size: 15px"><strong>Facts, not guesses.</strong> Every reply is checked against your records.</span></li>
+<li style="display: flex; gap: 14px; align-items: center; background: #FFFFFF; border-radius: 14px; padding: 14px 16px"><span style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #FFE9DB; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></span><span style="font-size: 15px"><strong>Full audit trail.</strong> See why the AI said every word.</span></li>
+</ul>
+</section>
+<section style="flex: 1 1 420px; box-sizing: border-box; padding: 56px 32px; display: flex; align-items: center; justify-content: center">
+<form style="width: 100%; max-width: 420px; background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 22px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div>
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px">Sign in</h2>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 14px">Welcome back to your support workspace.</p>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1px solid #C9D3E3; border-radius: 12px; text-decoration: none; color: #1B2433; font-weight: 600; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#5B8DEF" stroke-width="3"></circle><path d="M12 12h9" stroke="#5B8DEF" stroke-width="3"></path></svg>Continue with Google Workspace</a>
+<div style="display: flex; align-items: center; gap: 12px; color: #5B6676; font-size: 13px"><span style="flex: 1; height: 1px; background: #E3E8F0"></span>or with your work email<span style="flex: 1; height: 1px; background: #E3E8F0"></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="em" style="font-size: 13px; font-weight: 600">Work email</label>
+<input id="em" type="email" value="neha@acmeretail.in" style="min-height: 46px; padding: 0 14px; border: 1px solid #C9D3E3; border-radius: 12px; font: inherit; font-size: 15px; color: #1B2433">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><label for="pw" style="font-size: 13px; font-weight: 600">Password</label><a href="#" style="font-size: 13px">Forgot password?</a></div>
+<input id="pw" type="password" value="password123" style="min-height: 46px; padding: 0 14px; border: 1px solid #C9D3E3; border-radius: 12px; font: inherit; font-size: 15px; color: #1B2433">
+</div>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #3B4556"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #C2410C">Keep me signed in on this device</label>
+<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: #1B2433; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px">Sign in</a>
+<p style="margin: 0; text-align: center; font-size: 12.5px; color: #5B6676">Two-step code is sent to your phone after sign in.</p>
+</form>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

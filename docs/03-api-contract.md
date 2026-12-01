@@ -1,0 +1,129 @@
+# 03 API contract: dashboard and chat
+
+The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema generated from the code is the final truth; this file is the agreed starting shape. Webhook and ingest endpoints for connectors are in `reference/email-connector-architecture/`.
+
+## Conventions
+
+- Base path `/api/v1`. JSON, `snake_case` fields. Times ISO-8601 UTC. Money `{ "amount": "2499.00", "currency": "INR" }` (string decimal).
+- Auth: session cookie (httpOnly, Secure, SameSite=Lax) + CSRF header `X-CSRF-Token` on mutations. Tenant comes from the session, never from the URL or body.
+- Lists: `?limit=50&cursor=…` → `{ "items": [...], "next_cursor": "…" | null }`.
+- Errors: RFC 9457 problem JSON `{ "type", "title", "status", "detail", "code" }`. Codes used by the UI: `already_handled`, `grounding_failed`, `needs_second_approval`, `forbidden_role`, `connector_test_failed`.
+- Every mutation writes an `audit_events` row and returns `trace_id` in the `X-Trace-Id` header.
+- Roles in brackets: [A] admin, [S] supervisor, [G] agent, [R] reviewer. No bracket = any signed-in user.
+
+## Auth (S1)
+
+| Method | Path | Body / query | Returns |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | `{email, password, remember}` | `{mfa_required: true}` or session |
+| GET | `/auth/google/start` | | 302 to Google |
+| GET | `/auth/google/callback` | `code, state` | 302 to `/` or `/login?error=` |
+| POST | `/auth/mfa/verify` | `{code}` | session |
+| POST | `/auth/logout` | | 204 |
+| POST | `/auth/password/forgot` | `{email}` | 202 |
+| GET | `/me` | | `{user:{id,name,email,role}, tenant:{id,name}, permissions:[...]}` |
+
+## Overview (S2)
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/stats/overview?range=today|7d|30d` | `{emails_received, emails_delta_pct, chats_answered, chat_first_words_ms_avg, ai_answered_pct, waiting_for_approval}` |
+| GET | `/stats/hourly?date=YYYY-MM-DD` | `{hours:[{hour, messages}]}` (IST hours) |
+| GET | `/stats/outcomes?range=` | `{ai_answered, sent_to_person, blocked}` |
+| GET | `/aiops/health` | `{gold_accuracy_pct, avg_email_reply_s, guardrail_blocks_today, model_version, drift:"normal|warning|alert", gpu_cost_today, gpu_budget_today}` |
+
+## Inbox (S3)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/messages?topic=&status=&q=&cursor=` | items: `{id, from_name, from_email, subject, received_at, topic, status:"auto_replied|waiting_approval|with_person", has_attachments}` |
+| GET | `/messages/topic-counts?range=` | `{All: n, Refund: n, …}` |
+| GET | `/messages/{id}` | `{…list fields, body_text, attachments:[{id,name,mime,scan:"clean|infected|pending"}], classification:{topic,intent,entities:[{type,value}],confidence,method}, customer:{id,display,match_method,summary}, reply:{state:"sent|draft|none", body, sent_at}, trace_id}` |
+| GET | `/attachments/{id}/url` | short-lived signed URL; 403 if not clean |
+| POST | `/messages/{id}/corrections` [R,G,A] | `{field:"topic|intent", new_value, reason}` |
+| POST | `/messages/{id}/escalate` [G,A] | `{reason}` → creates review item |
+
+## Needs approval (S4)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/review-items?status=pending&cursor=` | `{id, customer_name, channel, subject, reason_code, reason_text, age_s, version}` |
+| GET | `/review-items/{id}` | `{…, message:{body_text}, draft:{body}, facts:[{label,value,source}], documents:[{doc,version,section}], checks:[{gate,name,passed}]}` |
+| POST | `/review-items/{id}/approve` [G,A] | `{body?, version}` → 200, or 409 `already_handled`, or 422 `grounding_failed` with `{unmatched:[…]}` |
+| POST | `/review-items/{id}/reject` [G,A] | `{reason, version}` |
+| POST | `/review-items/{id}/assign` [G,S,A] | `{team_id | user_id, version}` |
+| GET | `/review-items/count` | `{pending}` (also pushed on agent WebSocket) |
+
+## Spam (S5)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/spam?reason=&cursor=` | `{id, from_email, subject, reason:"spam|phishing|virus|auto_reply|bounce|newsletter", score, received_at}` |
+| GET | `/spam/stats` | `{stopped_today, released_7d, viruses_today}` |
+| POST | `/spam/{id}/release` [G,A] | 409 if `virus` |
+| POST | `/spam/{id}/block-sender` [A] | `{scope:"address|domain"}` |
+
+## Chats (S6)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/conversations?status=&cursor=` | `{id, customer_name, last_text, last_at, status:"ai|waiting_person|agent|resolved"}` |
+| GET | `/conversations/{id}` | `{…, messages:[{id, role:"customer|ai|agent", author, text, sources:[…], at}], customer:{…}, assigned_agent}` |
+| POST | `/conversations/{id}/takeover` [G,A] | 409 `already_handled` if another agent has it |
+| POST | `/conversations/{id}/messages` [G,A] | `{text}` (only after takeover) |
+| POST | `/conversations/{id}/release` [G,A] | hand back to AI |
+| POST | `/conversations/{id}/resolve` [G,A] | |
+| WS | `/ws/agent` | server events: `review.count`, `chat.created`, `chat.message`, `chat.status`, `chat.handoff_requested`, `connector.status` |
+| WS | `/ws/chat?widget_key=` | customer widget: `hello`, `auth.email_code`, `message`, `typing`, server `delta` (streamed tokens), `done`, `agent_joined` |
+
+## Own chatbot API (S9 "Your own chatbot")
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/public/chat/messages` | header `Authorization: Bearer <tenant api key>`; `{conversation_ref, customer:{email?,phone?}, text}` → `{reply, sources, handoff:bool}`; optional SSE with `Accept: text/event-stream` |
+
+## Audit (S7)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/audit-events?channel=&result=&from=&to=&q=&cursor=` [S,A] | `{id, at, channel, customer, topic, result, trace_id}` |
+| GET | `/traces/{trace_id}` [S,A,G] | `{trace_id, total_ms, steps:[{name, detail, offset_ms, status, gate?}], model_version, policy_version, manifest_id, kms_key_alias}` |
+| GET | `/audit-events/export.csv?…` [S,A] | streamed CSV, audited |
+
+## Knowledge (S8)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/kb/documents` | `{id, name, kind, version, owner, used_30d, status:"indexing|waiting_approval|approved|retired|failed"}` |
+| POST | `/kb/documents` [A,S] | multipart `file` or `{url}`; starts indexing job |
+| POST | `/kb/documents/{id}/approve` [A] | retires previous version of same doc |
+| POST | `/kb/documents/{id}/retire` [A] | |
+| POST | `/kb/test-query` | `{question}` → `{answer | null, sources:[{doc,version,section,score}]}` |
+
+## Connectors (S9)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/connectors/catalog` | static list with `type, group, status:"available|soon"` |
+| GET | `/channel-accounts` | connected mailboxes/chat sites `{id,type,display,status,detail,last_sync_at}` |
+| GET | `/connectors/google/start` [A] | OAuth start |
+| POST | `/channel-accounts` [A] | `{type:"imap_smtp|ses|chat_widget|own_bot", config}`; secrets go to Secrets Manager, only `secret_ref` stored |
+| POST | `/channel-accounts/{id}/test` [A] | |
+| DELETE | `/channel-accounts/{id}` [A] | |
+| POST | `/channel-accounts/{id}/api-key` [A] | returns the key once |
+| GET | `/customer-sources` | `{id,type,display,status,customer_count,last_sync_at}` |
+| POST | `/customer-sources` [A] | `{type:"postgres|mysql|sqlserver|rest|csv", config, mapping:{email,phone,order_id,…}}` |
+| POST | `/customer-sources/{id}/test` [A] | checks connect, read-only proof, sample lookup |
+| PUT | `/customer-sources/{id}/mapping` [A] | |
+| POST | `/alerts/slack` [A] | webhook URL → secret |
+
+## Settings (S10)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET / PUT | `/settings/kill-switch` [A] | `{paused:bool}`; effective within 5 s |
+| GET | `/policies/current` | per-topic `{topic, mode:"auto_send|draft|person", min_confidence, max_amount?}` + version |
+| POST | `/policies/proposals` [A] | new version; returns `needs_second_approval` when risky |
+| POST | `/policies/proposals/{id}/approve` [A, not the proposer] | |
+| GET | `/users` [A,S] / POST `/users/invite` [A] / PATCH `/users/{id}` [A] / DELETE `/users/{id}` [A] | |
+| GET / PUT | `/settings/data` [A] | `{retention_days, max_auto_replies_per_hour}`; read-only fields `{region, kms_key_alias, pii_masking:true}` |
