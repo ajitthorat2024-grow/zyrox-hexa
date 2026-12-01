@@ -1,0 +1,365 @@
+"use client";
+
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { api, unwrap, type Schemas } from "@/api/client";
+import {
+  Avatar,
+  Button,
+  buttonClass,
+  CapsHeading,
+  Card,
+  Chip,
+  EmptyState,
+  Field,
+  FilterChips,
+  inputClass,
+  ListRow,
+  Loadable,
+  PageHeader,
+  type Tone,
+} from "@/components/ui/basics";
+import { Modal, ModalActions, useToast } from "@/components/ui/overlays";
+import { formatNumber, formatPreciseTime, formatTime, initials } from "@/lib/format";
+import { useAction } from "@/lib/query";
+import { useSession } from "@/lib/session";
+import { useUrlState } from "@/lib/url";
+
+const STATUS: Record<Schemas["MessageSummary"]["status"], { label: string; tone: Tone }> = {
+  auto_replied: { label: "Auto-replied", tone: "success" },
+  waiting_approval: { label: "Waiting for approval", tone: "waiting" },
+  with_person: { label: "Sent to a person", tone: "danger" },
+};
+
+const confidenceWord = (value: number) => (value >= 0.9 ? "high" : value >= 0.7 ? "medium" : "low");
+
+function CorrectTopic({
+  id,
+  current,
+  topics,
+  onClose,
+}: {
+  id: string;
+  current: string;
+  topics: string[];
+  onClose: () => void;
+}) {
+  const [topic, setTopic] = useState(current);
+  const [reason, setReason] = useState("");
+  const correct = useAction(
+    () =>
+      unwrap(
+        api.POST("/api/v1/messages/{id}/corrections", {
+          params: { path: { id } },
+          body: { field: "topic", new_value: topic, reason: reason.trim() },
+        }),
+      ),
+    {
+      success: "Topic corrected. Thank you, this trains the AI.",
+      refresh: [["messages"], ["message", id]],
+      onSuccess: onClose,
+    },
+  );
+  return (
+    <Modal open onClose={onClose} title="Correct the topic">
+      <Field label="Topic">
+        <select className={inputClass} value={topic} onChange={(e) => setTopic(e.target.value)}>
+          {topics.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Why is it wrong? (required)">
+        <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Field>
+      <ModalActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="primary"
+          disabled={!reason.trim() || topic === current || correct.isPending}
+          onClick={() => correct.mutate()}
+        >
+          Save correction
+        </Button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+function Escalate({ id, onClose }: { id: string; onClose: () => void }) {
+  const [reason, setReason] = useState("");
+  const escalate = useAction(
+    () =>
+      unwrap(
+        api.POST("/api/v1/messages/{id}/escalate", {
+          params: { path: { id } },
+          body: { reason: reason.trim() },
+        }),
+      ),
+    {
+      success: "Sent to a person. It is now in Needs approval.",
+      refresh: [["messages"], ["message", id], ["reviews"], ["review-count"]],
+      onSuccess: onClose,
+    },
+  );
+  return (
+    <Modal open onClose={onClose} title="Send to a person">
+      <Field label="Why does a person need to look?">
+        <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Field>
+      <ModalActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button
+          variant="primary"
+          disabled={!reason.trim() || escalate.isPending}
+          onClick={() => escalate.mutate()}
+        >
+          Send to a person
+        </Button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+function Attachments({ items }: { items: Schemas["Attachment"][] }) {
+  const toast = useToast();
+  const open = async (id: string) => {
+    try {
+      const link = await unwrap(
+        api.GET("/api/v1/attachments/{id}/url", { params: { path: { id } } }),
+      );
+      window.open(link.url, "_blank", "noopener");
+    } catch (error) {
+      toast((error as Error).message, "error");
+    }
+  };
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Attachments">
+      {items.map((file) => (
+        <li key={file.id}>
+          <Button small disabled={file.scan !== "clean"} onClick={() => void open(file.id)}>
+            {file.name}
+            {file.scan === "pending" && " (virus scan running)"}
+            {file.scan === "infected" && " (blocked: virus)"}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Detail({ id, topics }: { id: string; topics: string[] }) {
+  const { can } = useSession();
+  const [dialog, setDialog] = useState<"topic" | "escalate" | null>(null);
+  const message = useQuery({
+    queryKey: ["message", id],
+    queryFn: () => unwrap(api.GET("/api/v1/messages/{id}", { params: { path: { id } } })),
+  });
+
+  return (
+    <Loadable query={message} rows={8}>
+      {(m) => (
+        <div className="flex flex-col gap-4 p-[22px]">
+          <div>
+            <p className="text-[13px] text-muted">
+              {m.from_email} · {formatTime(m.received_at)}
+            </p>
+            <h2 className="mt-1 font-display text-xl leading-snug font-bold">{m.subject}</h2>
+          </div>
+          <p className="rounded-box bg-surface-2 p-3.5 text-[14.5px] leading-relaxed text-ink-2">
+            {m.body_text}
+          </p>
+          {m.attachments.length > 0 && <Attachments items={m.attachments} />}
+          <div>
+            <CapsHeading>What the AI understood</CapsHeading>
+            <dl className="grid grid-cols-[110px_1fr] gap-2">
+              <dt className="text-muted">Topic</dt>
+              <dd className="font-semibold">
+                {m.classification.topic} · {m.classification.intent}
+                {can("messages:correct") && (
+                  <button
+                    type="button"
+                    className="ml-2 min-h-6 text-[13px] font-semibold text-blue-link underline"
+                    onClick={() => setDialog("topic")}
+                  >
+                    Change topic
+                  </button>
+                )}
+              </dd>
+              <dt className="text-muted">Found in email</dt>
+              <dd className="font-mono text-[13px]">
+                {m.classification.entities.map((e) => `${e.type} ${e.value}`).join(" · ")}
+              </dd>
+              <dt className="text-muted">Confidence</dt>
+              <dd className="font-semibold">
+                {m.classification.confidence.toFixed(2)} (
+                {confidenceWord(m.classification.confidence)})
+              </dd>
+              <dt className="text-muted">Customer</dt>
+              <dd>
+                {m.customer.display} · {m.customer.summary}
+              </dd>
+            </dl>
+          </div>
+          <div className="rounded-box border border-green-border bg-green-wash p-3.5">
+            <p className="mb-1.5 text-[13px] font-bold text-green-text">
+              {m.reply.state === "sent" &&
+                `Reply sent automatically${m.reply.sent_at ? ` · ${formatPreciseTime(m.reply.sent_at)}` : ""}`}
+              {m.reply.state === "draft" && "Draft ready · waiting for your approval"}
+              {m.reply.state === "none" && "No auto-reply · a person will answer"}
+            </p>
+            <p className="leading-relaxed whitespace-pre-line">{m.reply.body}</p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link href={`/audit?trace=${m.trace_id}`} className={buttonClass("primary")}>
+              See full trace
+            </Link>
+            {can("messages:escalate") && m.status !== "with_person" && (
+              <Button onClick={() => setDialog("escalate")}>Send to a person</Button>
+            )}
+          </div>
+          {dialog === "topic" && (
+            <CorrectTopic
+              id={id}
+              current={m.classification.topic}
+              topics={topics}
+              onClose={() => setDialog(null)}
+            />
+          )}
+          {dialog === "escalate" && <Escalate id={id} onClose={() => setDialog(null)} />}
+        </div>
+      )}
+    </Loadable>
+  );
+}
+
+export default function InboxPage() {
+  const { params, set } = useUrlState();
+  const topic = params.get("topic") ?? "All";
+  const q = params.get("q") ?? "";
+
+  const counts = useQuery({
+    queryKey: ["messages", "counts"],
+    queryFn: () => unwrap(api.GET("/api/v1/messages/topic-counts", { params: { query: {} } })),
+  });
+  const list = useInfiniteQuery({
+    queryKey: ["messages", "list", topic, q],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/api/v1/messages", {
+          params: {
+            query: {
+              topic: topic === "All" ? undefined : topic,
+              q: q || undefined,
+              cursor: pageParam,
+              limit: 50,
+            },
+          },
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+
+  // Load the next page when the end of the list scrolls into view.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node || !hasNextPage) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const selected = params.get("msg") ?? items[0]?.id;
+  const topics = Object.keys(counts.data ?? {}).filter((name) => name !== "All");
+
+  return (
+    <>
+      <PageHeader
+        title="Inbox"
+        intro="Every email, sorted by AI into a topic. Most are already answered; you only open the ones you want to check."
+      />
+      <FilterChips
+        label="Filter by AI topic"
+        value={topic}
+        onChange={(value) => set({ topic: value === "All" ? null : value, msg: null })}
+        options={Object.entries(counts.data ?? { All: 0 }).map(([name, count]) => ({
+          value: name,
+          label: name,
+          count: formatNumber(count),
+        }))}
+      />
+      {q && (
+        <p className="flex flex-wrap items-center gap-2">
+          Showing results for <strong>{q}</strong>
+          <Button small onClick={() => set({ q: null, msg: null })}>
+            Clear search
+          </Button>
+        </p>
+      )}
+      <div className="flex flex-wrap items-start gap-4">
+        <Card className="flex-[3_1_480px] overflow-hidden" aria-label="Emails">
+          <Loadable
+            query={list}
+            rows={7}
+            isEmpty={() => items.length === 0}
+            empty={<EmptyState title="No emails here">Try another topic or search.</EmptyState>}
+          >
+            {() => (
+              <>
+                {items.map((m) => (
+                  <ListRow
+                    key={m.id}
+                    selected={m.id === selected}
+                    onSelect={() => set({ msg: m.id })}
+                  >
+                    <Avatar name={m.from_name} text={initials(m.from_name)} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="flex items-baseline gap-2">
+                        <span className="font-semibold">{m.from_name}</span>
+                        <span className="ml-auto font-mono text-xs text-muted">
+                          {formatTime(m.received_at)}
+                        </span>
+                      </span>
+                      <span className="truncate font-medium">{m.subject}</span>
+                      <span className="flex flex-wrap gap-1.5">
+                        <Chip tone="topic">{m.topic}</Chip>
+                        <Chip tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Chip>
+                        {m.has_attachments && <Chip>Attachment</Chip>}
+                      </span>
+                    </span>
+                  </ListRow>
+                ))}
+                {hasNextPage && (
+                  <div ref={sentinel} className="p-3 text-center">
+                    <Button
+                      small
+                      disabled={isFetchingNextPage}
+                      onClick={() => void fetchNextPage()}
+                    >
+                      Load more
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </Loadable>
+        </Card>
+        <Card className="flex-[2_1_360px]" aria-label="Selected email">
+          {selected ? (
+            <Detail key={selected} id={selected} topics={topics} />
+          ) : (
+            <EmptyState title="Choose an email to see it here" />
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
