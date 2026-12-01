@@ -8,6 +8,8 @@
   --green: #2FA66F; --green-text: #14653B; --green-pale: #DFF6EA;
   --amber-text: #7A4F00; --amber-pale: #FFF4D6;
   --red: #D9483B; --red-text: #A3271D; --red-pale: #FDE7E5;
+  /* Used in the screen designs; added in M2 */
+  --orange-tint: #FFF3EA; --green-wash: #F2FBF6; --green-border: #CDEFDD; --surface-3: #FAFBFD; --field: #F1F4F9; --red-border: #F3B8B2; --yellow: #E8A800; --neutral-dot: #8A94A6;
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;

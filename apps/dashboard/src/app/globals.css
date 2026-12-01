@@ -1,1 +1,81 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+/* design/tokens.css is the one source of colours. */
+@import "../../../../design/tokens.css";
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-orange: var(--orange);
+  --color-orange-text: var(--orange-text);
+  --color-orange-deep: var(--orange-deep);
+  --color-orange-pale: var(--orange-pale);
+  --color-orange-wash: var(--orange-wash);
+  --color-orange-tint: var(--orange-tint);
+  --color-orange-border: var(--orange-border);
+  --color-blue: var(--blue);
+  --color-blue-text: var(--blue-text);
+  --color-blue-link: var(--blue-link);
+  --color-blue-pale: var(--blue-pale);
+  --color-green: var(--green);
+  --color-green-text: var(--green-text);
+  --color-green-pale: var(--green-pale);
+  --color-green-wash: var(--green-wash);
+  --color-green-border: var(--green-border);
+  --color-amber-text: var(--amber-text);
+  --color-amber-pale: var(--amber-pale);
+  --color-yellow: var(--yellow);
+  --color-neutral-dot: var(--neutral-dot);
+  --color-red: var(--red);
+  --color-red-text: var(--red-text);
+  --color-red-pale: var(--red-pale);
+  --color-red-border: var(--red-border);
+  --font-display: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-card: 18px;
+  --radius-box: 12px;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Inter Variable", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a {
+    color: var(--blue-link);
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -118,3 +118,13 @@ Simple 24 px stroke icons, 1.8 px stroke, round caps. Use `lucide-react` equival
 | S10 | Settings | `/settings` | `Settings.dc.html` |
 
 The `.dc.html` files are readable HTML with inline styles: open one to copy exact spacing, sizes and sample copy. The sample data inside them (Acme Retail, Neha Sharma, amounts) is fake and is good seed data for MSW mocks and Storybook.
+
+## 11. As built (M2)
+
+- Tailwind 4 is configured in CSS (`apps/dashboard/src/app/globals.css`), which imports
+  `design/tokens.css`. There is no `tailwind.config.ts`.
+- Added tokens for colours the designs used without a name: `--orange-tint`, `--green-wash`,
+  `--green-border`, `--surface-3`, `--field`, `--red-border`, `--yellow`, `--neutral-dot`.
+- For 4.5:1 contrast, the header avatar is blue text on pale blue (the design has white on blue).
+- Radix Dialog is used directly and styled with the tokens; no generated shadcn/ui files.
+- Money limits show ₹4,999 (product decision); the design files still show ₹10,000.
