@@ -2008,6 +2008,10 @@
             "title": "Checks",
             "type": "array"
           },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
@@ -2048,6 +2052,10 @@
             "title": "Subject",
             "type": "string"
           },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -2062,6 +2070,8 @@
           "reason_text",
           "age_s",
           "version",
+          "confidence",
+          "trace_id",
           "message",
           "draft",
           "facts",
@@ -2149,6 +2159,10 @@
           "subject": {
             "title": "Subject",
             "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
           }
         },
         "required": [
@@ -2157,7 +2171,8 @@
           "subject",
           "reason",
           "score",
-          "received_at"
+          "received_at",
+          "trace_id"
         ],
         "title": "SpamItem",
         "type": "object"
@@ -3652,6 +3667,25 @@
       },
       "post": {
         "operationId": "post_kb_documents",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

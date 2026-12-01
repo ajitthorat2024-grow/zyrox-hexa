@@ -227,6 +227,8 @@ class GuardrailCheck(BaseModel):
 
 
 class ReviewItemDetail(ReviewItem):
+    confidence: float
+    trace_id: str
     message: ReviewMessage
     draft: Draft
     facts: list[Fact]
@@ -264,6 +266,7 @@ class SpamItem(BaseModel):
     reason: SpamReason
     score: float | None
     received_at: datetime
+    trace_id: str
 
 
 class SpamStats(BaseModel):

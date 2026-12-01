@@ -46,6 +46,7 @@ def _stub(
     body: Any = None,
     status: int = 200,
     query: dict[str, Any] | None = None,
+    openapi_extra: dict[str, Any] | None = None,
 ) -> None:
     """Register one route. `response=None` means no response body."""
     slug = path.strip("/").translate(str.maketrans("/-.", "___", "{}"))
@@ -67,6 +68,7 @@ def _stub(
         operation_id=name,
         tags=[path.split("/")[1]],
         responses={"4XX": {"model": s.Problem}},
+        openapi_extra=openapi_extra,
     )
 
 
@@ -110,7 +112,22 @@ _AUDIT_FILTERS: dict[str, Any] = {
 }
 _stub("GET", "/audit-events", s.Page[s.AuditEvent], query={**_AUDIT_FILTERS, **_PAGING})
 _stub("GET", "/audit-events/export.csv", query=_AUDIT_FILTERS, status=200)
-_stub("POST", "/kb/documents", s.KbDocument)
+# A file upload, declared by hand until the real route parses it.
+_UPLOAD = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file"],
+                    "properties": {"file": {"type": "string", "format": "binary"}},
+                }
+            }
+        },
+    }
+}
+_stub("POST", "/kb/documents", s.KbDocument, openapi_extra=_UPLOAD)
 
 # Auth
 _stub("POST", "/auth/login", s.LoginResponse, s.LoginRequest)
