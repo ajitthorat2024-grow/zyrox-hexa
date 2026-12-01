@@ -34,7 +34,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "S", "DTZ", "RUF"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["src", "apps/api", "apps/worker", "tests"]
+files = ["src", "apps/api", "apps/worker", "tests", "scripts", "migrations"]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]

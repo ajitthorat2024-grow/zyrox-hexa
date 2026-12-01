@@ -1,0 +1,47 @@
+# Short commands. Needs make, uv, Node 22+, pnpm and Docker (WSL2 on Windows).
+UV ?= uv
+PNPM ?= pnpm
+DASH := apps/dashboard
+export NEXT_TELEMETRY_DISABLED := 1
+
+.PHONY: install up down migrate api worker dash dashboard lint test-fast test openapi
+
+install:
+	$(UV) sync
+	$(PNPM) --dir $(DASH) install --frozen-lockfile
+
+up:
+	docker compose up -d --wait
+
+down:
+	docker compose down
+
+migrate:
+	$(UV) run alembic upgrade head
+
+api:
+	$(UV) run uvicorn apps.api.main:app --reload --port 8000
+
+worker:
+	$(UV) run python -m apps.worker
+
+dash dashboard:
+	$(PNPM) --dir $(DASH) dev
+
+lint:
+	$(UV) run ruff format --check .
+	$(UV) run ruff check .
+	$(UV) run mypy
+	$(PNPM) --dir $(DASH) lint
+	$(PNPM) --dir $(DASH) typecheck
+	$(PNPM) --dir $(DASH) format:check
+
+test-fast:
+	$(UV) run pytest tests/unit
+
+test:
+	$(UV) run pytest
+
+openapi:
+	$(UV) run python -m scripts.export_openapi
+	$(PNPM) --dir $(DASH) openapi
