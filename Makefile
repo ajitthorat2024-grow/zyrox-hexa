@@ -4,7 +4,7 @@ PNPM ?= pnpm
 DASH := apps/dashboard
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: install up down migrate api worker dash dashboard lint test-fast test e2e openapi
+.PHONY: install up down migrate migrate-roundtrip api worker dash dashboard lint test-fast test e2e openapi
 
 install:
 	$(UV) sync
@@ -17,6 +17,12 @@ down:
 	docker compose down
 
 migrate:
+	$(UV) run alembic upgrade head
+
+# Every migration must apply, undo and apply again, on an empty database.
+migrate-roundtrip:
+	$(UV) run alembic upgrade head
+	$(UV) run alembic downgrade base
 	$(UV) run alembic upgrade head
 
 api:
