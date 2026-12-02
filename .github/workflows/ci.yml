@@ -79,3 +79,12 @@ jobs:
         run: >
           uvx semgrep@1.187.0 scan --config p/default --error --metrics=off
           --exclude reference --exclude design
+      - name: Known-vulnerability scan, Python packages (pip-audit)
+        run: |
+          uv export --locked --no-hashes --no-emit-project > requirements-audit.txt
+          uvx pip-audit@2.9.0 -r requirements-audit.txt --no-deps --disable-pip
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/dashboard/package.json
+      - name: Known-vulnerability scan, dashboard packages (pnpm audit)
+        run: pnpm --dir apps/dashboard audit --prod --audit-level high
