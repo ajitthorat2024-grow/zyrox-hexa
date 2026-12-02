@@ -24,14 +24,14 @@ Sizes assume one developer working with Claude Code; treat them as a guide, not 
 ## M0 Repo bootstrap
 
 **Starter prompt**
-> Read CLAUDE.md and docs/. Create the monorepo skeleton from the layout in CLAUDE.md: pyproject.toml with uv, ruff, mypy strict, pytest; src/platform with empty layer packages and common/config.py (pydantic-settings); apps/api FastAPI app with /healthz; apps/worker entry point; apps/dashboard Next.js App Router with TypeScript strict, Tailwind, ESLint, Prettier; docker-compose.yml with Postgres 16 + pgvector, MinIO, Valkey, Mailpit; Makefile with the commands in CLAUDE.md; .env.example; pre-commit with ruff, mypy, gitleaks; GitHub Actions pipeline 1 (lint, type check, tests). Keep each step a separate commit.
+> Read CLAUDE.md and docs/. Create the monorepo skeleton from the layout in CLAUDE.md: pyproject.toml with uv, ruff, mypy strict, pytest; src/zyrox with empty layer packages and common/config.py (pydantic-settings); apps/api FastAPI app with /healthz; apps/worker entry point; apps/dashboard Next.js App Router with TypeScript strict, Tailwind, ESLint, Prettier; docker-compose.yml with Postgres 16 + pgvector, MinIO, Valkey, Mailpit; Makefile with the commands in CLAUDE.md; .env.example; pre-commit with ruff, mypy, gitleaks; GitHub Actions pipeline 1 (lint, type check, tests). Keep each step a separate commit.
 
 **Done when**: `make up && make api && make dash` runs; CI is green on an empty PR.
 
 ## M1 Database, tenancy, auth
 
 **Starter prompt**
-> Implement migrations for tenants, users, user_sessions, audit_events, tenant_settings (see docs/04-data-model.md and the Developer Guide chapter 10). Turn on RLS with the tenant_isolation policy and build platform.common.db that sets app.tenant_id per transaction. Add tests/isolation that prove tenant A cannot read tenant B. Then build auth from docs/03-api-contract.md: email+password (argon2), Google OIDC, TOTP MFA, session cookies with CSRF, lockout after 5 failures, /me. Build the S1 Sign in screen to match design/screens/Login.dc.html. Write an ADR for the new tables first.
+> Implement migrations for tenants, users, user_sessions, audit_events, tenant_settings (see docs/04-data-model.md and the Developer Guide chapter 10). Turn on RLS with the tenant_isolation policy and build zyrox.common.db that sets app.tenant_id per transaction. Add tests/isolation that prove tenant A cannot read tenant B. Then build auth from docs/03-api-contract.md: email+password (argon2), Google OIDC, TOTP MFA, session cookies with CSRF, lockout after 5 failures, /me. Build the S1 Sign in screen to match design/screens/Login.dc.html. Write an ADR for the new tables first.
 
 **Done when**: you can sign in as the seeded admin with MFA; isolation tests pass; every sign-in shows in audit_events.
 
@@ -52,7 +52,7 @@ Sizes assume one developer working with Claude Code; treat them as a guide, not 
 ## M4 Understand
 
 **Starter prompt**
-> Build layers 3b, 4, 5 and 5b from the Developer Guide: attachment extraction (ClamAV, Docling, OCR), the classifier (rules, then fast ML, then LLM via platform.llm with JSON schema output and guardrails G3/G4), the identity resolver and read-only customer context connector using customer_sources, and RAG over kb_documents with pgvector. Build the S8 Knowledge screen against the real API, including upload, indexing job, approve, retire and test-query. Fill the S3 detail panel (classification, entities, customer match) from the real API. Add the topic correction flow.
+> Build layers 3b, 4, 5 and 5b from the Developer Guide: attachment extraction (ClamAV, Docling, OCR), the classifier (rules, then fast ML, then LLM via zyrox.llm with JSON schema output and guardrails G3/G4), the identity resolver and read-only customer context connector using customer_sources, and RAG over kb_documents with pgvector. Build the S8 Knowledge screen against the real API, including upload, indexing job, approve, retire and test-query. Fill the S3 detail panel (classification, entities, customer match) from the real API. Add the topic correction flow.
 
 **Done when**: a refund email shows topic, order ID, matched customer and refund record; a test question in Knowledge cites the right section; a retired document is never used.
 

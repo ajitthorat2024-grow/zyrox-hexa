@@ -1,0 +1,4 @@
+# Dependency install scripts that are allowed to run, and ones we skip on purpose.
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver

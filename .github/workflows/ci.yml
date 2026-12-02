@@ -1,0 +1,78 @@
+# Pipeline 1: App CI (Developer Guide chapter 17).
+name: app-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+  dashboard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/dashboard/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/dashboard/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - run: pnpm --dir apps/dashboard install --frozen-lockfile
+      - run: make openapi
+      - name: The committed API client must match the API
+        run: git diff --exit-code -- openapi.json apps/dashboard/src/api/schema.ts
+      - run: pnpm --dir apps/dashboard lint
+      - run: pnpm --dir apps/dashboard typecheck
+      - run: pnpm --dir apps/dashboard format:check
+      - run: pnpm --dir apps/dashboard build
+
+  stack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - run: uv sync --locked
+      - run: make up
+      - run: make migrate
+      - name: The app role is not a superuser and cannot bypass RLS
+        run: |
+          result=$(docker compose exec -T -e PGPASSWORD=app postgres \
+            psql -h 127.0.0.1 -U app -d platform -tAc \
+            "select rolsuper or rolbypassrls from pg_roles where rolname = current_user")
+          test "$result" = "f"
+      - if: always()
+        run: docker compose down --volumes
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Code security scan (Semgrep)
+        run: >
+          uvx semgrep@1.187.0 scan --config p/default --error --metrics=off
+          --exclude reference --exclude design

@@ -1,0 +1,49 @@
+# Local development only. Fake data only; every port is bound to this machine.
+name: zyrox
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    environment:
+      # Bootstrap superuser. Application code never uses it: superusers bypass Row-Level Security.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: platform
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/local/postgres-init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      # Over TCP, so it stays unhealthy until the init scripts have finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8.1-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  # Off by default until ADR-0002 picks an image: MINIO_IMAGE=... docker compose --profile s3 up -d
+  minio:
+    profiles: ["s3"]
+    image: ${MINIO_IMAGE:-minio-image-not-chosen-see-adr-0002}
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [miniodata:/data]
+
+volumes:
+  pgdata: {}
+  miniodata: {}

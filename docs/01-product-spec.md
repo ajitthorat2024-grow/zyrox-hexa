@@ -40,7 +40,7 @@ Each screen lists its features (F), important rules (R), and acceptance criteria
 - AC: changing the topic writes a `corrections` row and an audit event; the list updates in place; infinite scroll with cursor pagination.
 
 ### S4 Needs approval (approval queue)
-- F: queue sorted by oldest first, with reason chip (e.g. Refund above ₹10,000, Legal words, Low confidence 0.61, New sender, Missing parcel) and age; detail with customer message, AI draft, facts used from customer records, approved documents quoted, guardrail checks passed; buttons Approve and send, Edit draft (inline editor), Assign to team, Reject draft (reason required); count in the side menu.
+- F: queue sorted by oldest first, with reason chip (e.g. Refund above ₹4,999, Legal words, Low confidence 0.61, New sender, Missing parcel) and age; detail with customer message, AI draft, facts used from customer records, approved documents quoted, guardrail checks passed; buttons Approve and send, Edit draft (inline editor), Assign to team, Reject draft (reason required); count in the side menu.
 - R: approve re-runs the grounding check on the edited text; if it fails the user sees which facts don't match. Sending goes through the outbox. Two people cannot act on the same item (optimistic lock: second user sees "already handled by X").
 - AC: keyboard shortcuts A/E/R/J/K work; target under 30 s per item; every action writes an audit event and, for edits, a correction.
 
@@ -81,7 +81,7 @@ Email routed under 60 s; chat first words P95 1.5 s, full answer 4 s; 99.5% mont
 
 ## 5. Open questions for Ajit
 
-1. Exact refund limit and other money thresholds per tenant default (designs use ₹4999). 
-2. Do clients see AI Ops (GPU cost) or only our team? yes
+1. Exact refund limit and other money thresholds per tenant default **Answer (2026-12-01):** default refund limit ₹4,999 (the screen designs still show ₹10,000). Open: do other money thresholds use the same value?
+2. Do clients see AI Ops (GPU cost) or only our team? **Answer (2026-12-01):** clients see it. Open: which client roles?
 3. Product name on the screens: ZYROX alone, or "ZYROX Support"? 
-4. Is Hindi needed in v1 replies? no
+4. Is Hindi needed in v1 replies? **Answer (2026-12-01):** no.

@@ -29,3 +29,24 @@ Everything Claude Code needs to build the ZYROX Email + AI ChatBot app, in one f
 ## Before you start, decide
 
 The four open questions at the end of `docs/01-product-spec.md` (money limits, who sees AI Ops cost, product name on screens, Hindi in v1). Claude Code will ask if they are still open.
+
+## Run it on your laptop
+
+Needs Git, [uv](https://docs.astral.sh/uv/), Node 22+, pnpm 10, make and Docker. On Windows use WSL2
+and keep the repository inside the Linux file system (Developer Guide chapter 5).
+
+```
+cp .env.example .env
+make install          # Python and dashboard packages
+uv run pre-commit install
+make up               # Postgres + pgvector, Valkey, Mailpit
+make migrate
+make api              # http://localhost:8000/healthz
+make worker           # in a second terminal
+make dash             # http://localhost:3000, in a third terminal
+make lint test-fast   # before you say a task is done
+```
+
+MinIO is not started yet: see `docs/adr/0002-local-s3-image.md`.
+The database roles are created only when the volume is first made. To recreate them, run
+`docker compose down --volumes` (this deletes local data).

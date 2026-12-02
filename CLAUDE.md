@@ -31,7 +31,7 @@ The system design is **frozen**. If a change is needed (new table, new service, 
 ## Stack
 
 - **Backend**: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic, PostgreSQL 16 + pgvector (data, job queue with SKIP LOCKED, outbox, vectors), Valkey (chat sessions), S3/MinIO (raw mail, files). `uv` for dependencies.
-- **AI**: Qwen on vLLM (Ollama on laptops) behind one client in `src/platform/llm/`; bge-m3 embeddings + reranker; scikit-learn fast classifier. Langfuse + OpenTelemetry tracing.
+- **AI**: Qwen on vLLM (Ollama on laptops) behind one client in `src/zyrox/llm/`; bge-m3 embeddings + reranker; scikit-learn fast classifier. Langfuse + OpenTelemetry tracing.
 - **Dashboard**: Next.js (App Router) + TypeScript strict, Tailwind CSS with our tokens, shadcn/ui (Radix) primitives restyled to our tokens, TanStack Query, typed client generated from the FastAPI OpenAPI schema (`openapi-typescript`). MSW mocks for building screens before the backend is ready.
 - **Chat widget**: small Preact script, `apps/chat-widget/`.
 - **Infra**: Docker Compose locally; Terraform + ECS on AWS Mumbai; GPUs on RunPod Secure Cloud; GitHub Actions.
@@ -39,7 +39,7 @@ The system design is **frozen**. If a change is needed (new table, new service, 
 ## Repository layout
 
 ```
-src/platform/      Python logic, one folder per layer (connectors, ingest, queue, preprocess, spam,
+src/zyrox/      Python logic, one folder per layer (connectors, ingest, queue, preprocess, spam,
                    extract, classify, customer, rag, compose, guardrails, policy, cases, effects,
                    chat, llm, aiops, common)
 apps/api/          FastAPI app (dashboard API, webhooks, chat WebSocket)
@@ -68,7 +68,7 @@ If a command does not exist yet, create it in the Makefile rather than running l
 
 ## Rules you must never break
 
-1. **Tenant isolation.** Every business row has `tenant_id`, Row-Level Security is on, and every DB session comes from `platform.common.db` which sets `app.tenant_id`. Never use a superuser connection in app code. Every new table gets an isolation test in `tests/isolation/`.
+1. **Tenant isolation.** Every business row has `tenant_id`, Row-Level Security is on, and every DB session comes from `zyrox.common.db` which sets `app.tenant_id`. Never use a superuser connection in app code. Every new table gets an isolation test in `tests/isolation/`.
 2. **Facts only from records.** A reply may only state numbers, dates, names and amounts that exist in the customer record or an approved knowledge document. The grounding check (G6b) blocks anything else and sends it to a person.
 3. **Every outgoing action goes through the outbox** (`effect_outbox`) with an idempotency key, in the same transaction as the decision. Never call Gmail/SES/SMTP send directly from request code.
 4. **Customer databases are read-only.** Use a read-only user or replica. Never write to a client's system.
