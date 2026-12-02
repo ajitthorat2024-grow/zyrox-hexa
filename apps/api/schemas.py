@@ -1,0 +1,502 @@
+"""Request and response shapes of the dashboard API (docs/03-api-contract.md)."""
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel
+
+Role = Literal["admin", "supervisor", "agent", "reviewer", "ml_lead"]
+Range = Literal["today", "7d", "30d"]
+Channel = Literal["email", "chat"]
+MessageStatus = Literal["auto_replied", "waiting_approval", "with_person"]
+SpamReason = Literal["spam", "phishing", "virus", "auto_reply", "bounce", "newsletter"]
+ChatStatus = Literal["ai", "waiting_person", "agent", "resolved"]
+AuditResult = Literal["auto_replied", "approved", "blocked"]
+DocStatus = Literal["indexing", "waiting_approval", "approved", "retired", "failed"]
+ConnectorGroup = Literal["email", "chat", "customer_data", "alerts"]
+PolicyMode = Literal["auto_send", "draft", "person"]
+
+
+class Money(BaseModel):
+    amount: str
+    currency: str = "INR"
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    next_cursor: str | None = None
+
+
+class Problem(BaseModel):
+    """RFC 9457 problem details."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    code: str
+    unmatched: list[str] | None = None
+
+
+# --- Auth ---------------------------------------------------------------
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+    remember: bool = False
+
+
+class LoginResponse(BaseModel):
+    mfa_required: bool
+
+
+class MfaRequest(BaseModel):
+    code: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class User(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: Role
+
+
+class Tenant(BaseModel):
+    id: str
+    name: str
+
+
+class Me(BaseModel):
+    user: User
+    tenant: Tenant
+    permissions: list[str]
+
+
+# --- Overview -----------------------------------------------------------
+
+
+class OverviewStats(BaseModel):
+    emails_received: int
+    emails_delta_pct: float
+    chats_answered: int
+    chat_first_words_ms_avg: int
+    ai_answered_pct: float
+    waiting_for_approval: int
+
+
+class HourCount(BaseModel):
+    hour: int
+    messages: int
+
+
+class HourlyStats(BaseModel):
+    hours: list[HourCount]
+
+
+class OutcomeStats(BaseModel):
+    ai_answered: int
+    sent_to_person: int
+    blocked: int
+
+
+class AiHealth(BaseModel):
+    gold_accuracy_pct: float
+    avg_email_reply_s: float
+    guardrail_blocks_today: int
+    model_version: str
+    drift: Literal["normal", "warning", "alert"]
+    gpu_cost_today: Money
+    gpu_budget_today: Money
+
+
+# --- Inbox --------------------------------------------------------------
+
+
+class MessageSummary(BaseModel):
+    id: str
+    from_name: str
+    from_email: str
+    subject: str
+    received_at: datetime
+    topic: str
+    status: MessageStatus
+    has_attachments: bool
+
+
+class Attachment(BaseModel):
+    id: str
+    name: str
+    mime: str
+    scan: Literal["clean", "infected", "pending"]
+
+
+class Entity(BaseModel):
+    type: str
+    value: str
+
+
+class Classification(BaseModel):
+    topic: str
+    intent: str
+    entities: list[Entity]
+    confidence: float
+    method: Literal["rule", "ml", "llm"]
+
+
+class CustomerMatch(BaseModel):
+    id: str | None
+    display: str
+    match_method: str
+    summary: str
+
+
+class Reply(BaseModel):
+    state: Literal["sent", "draft", "none"]
+    body: str
+    sent_at: datetime | None = None
+
+
+class MessageDetail(MessageSummary):
+    body_text: str
+    attachments: list[Attachment]
+    classification: Classification
+    customer: CustomerMatch
+    reply: Reply
+    trace_id: str
+
+
+class SignedUrl(BaseModel):
+    url: str
+    expires_at: datetime
+
+
+class CorrectionRequest(BaseModel):
+    field: Literal["topic", "intent"]
+    new_value: str
+    reason: str
+
+
+class ReasonRequest(BaseModel):
+    reason: str
+
+
+# --- Needs approval -----------------------------------------------------
+
+
+class ReviewItem(BaseModel):
+    id: str
+    customer_name: str
+    channel: Channel
+    subject: str
+    reason_code: str
+    reason_text: str
+    age_s: int
+    version: int
+
+
+class ReviewMessage(BaseModel):
+    from_email: str
+    body_text: str
+
+
+class Draft(BaseModel):
+    body: str
+
+
+class Fact(BaseModel):
+    label: str
+    value: str
+    source: str
+
+
+class QuotedDocument(BaseModel):
+    doc: str
+    version: str
+    section: str
+
+
+class GuardrailCheck(BaseModel):
+    gate: str
+    name: str
+    passed: bool
+
+
+class ReviewItemDetail(ReviewItem):
+    confidence: float
+    trace_id: str
+    message: ReviewMessage
+    draft: Draft
+    facts: list[Fact]
+    documents: list[QuotedDocument]
+    checks: list[GuardrailCheck]
+
+
+class ApproveRequest(BaseModel):
+    body: str | None = None
+    version: int
+
+
+class RejectRequest(BaseModel):
+    reason: str
+    version: int
+
+
+class AssignRequest(BaseModel):
+    user_id: str | None = None
+    team_id: str | None = None
+    version: int
+
+
+class PendingCount(BaseModel):
+    pending: int
+
+
+# --- Spam ---------------------------------------------------------------
+
+
+class SpamItem(BaseModel):
+    id: str
+    from_email: str
+    subject: str
+    reason: SpamReason
+    score: float | None
+    received_at: datetime
+    trace_id: str
+
+
+class SpamStats(BaseModel):
+    stopped_today: int
+    released_7d: int
+    viruses_today: int
+
+
+class BlockSenderRequest(BaseModel):
+    scope: Literal["address", "domain"]
+
+
+# --- Chats --------------------------------------------------------------
+
+
+class Conversation(BaseModel):
+    id: str
+    customer_name: str
+    last_text: str
+    last_at: datetime
+    status: ChatStatus
+
+
+class ConversationStats(BaseModel):
+    live: int
+    waiting_person: int
+
+
+class ChatMessage(BaseModel):
+    id: str
+    role: Literal["customer", "ai", "agent"]
+    author: str
+    text: str
+    sources: list[str]
+    at: datetime
+
+
+class ChatCustomer(BaseModel):
+    email: str
+    customer_since: str
+    orders: int
+    open_order: str | None
+    mood: str
+
+
+class ConversationDetail(Conversation):
+    messages: list[ChatMessage]
+    customer: ChatCustomer
+    assigned_agent: str | None
+    trace_id: str
+
+
+class ChatReplyRequest(BaseModel):
+    text: str
+
+
+# --- Audit --------------------------------------------------------------
+
+
+class AuditEvent(BaseModel):
+    id: str
+    at: datetime
+    channel: Channel
+    customer: str
+    topic: str
+    result: AuditResult
+    result_text: str
+    trace_id: str
+
+
+class TraceStep(BaseModel):
+    name: str
+    detail: str
+    offset_ms: int
+    status: Literal["info", "ok", "ai", "blocked", "sent"]
+    gate: str | None = None
+
+
+class Trace(BaseModel):
+    trace_id: str
+    customer: str
+    topic: str
+    started_at: datetime
+    total_ms: int
+    steps: list[TraceStep]
+    model_version: str
+    policy_version: str
+    manifest_id: str
+    kms_key_alias: str
+
+
+# --- Knowledge ----------------------------------------------------------
+
+
+class KbDocument(BaseModel):
+    id: str
+    name: str
+    kind: str
+    note: str
+    version: str
+    owner: str
+    used_30d: int
+    status: DocStatus
+
+
+class AddLinkRequest(BaseModel):
+    url: str
+
+
+class TestQueryRequest(BaseModel):
+    question: str
+
+
+class AnswerSource(BaseModel):
+    doc: str
+    version: str
+    section: str
+    score: float
+
+
+class TestQueryResponse(BaseModel):
+    answer: str | None
+    sources: list[AnswerSource]
+
+
+# --- Connectors ---------------------------------------------------------
+
+
+class CatalogEntry(BaseModel):
+    type: str
+    group: ConnectorGroup
+    name: str
+    description: str
+    status: Literal["available", "soon"]
+
+
+class ChannelAccount(BaseModel):
+    id: str
+    type: str
+    display: str
+    status: Literal["connected", "failing"]
+    detail: str
+    last_sync_at: datetime | None
+
+
+class CustomerSource(BaseModel):
+    id: str
+    type: str
+    display: str
+    status: Literal["connected", "failing"]
+    detail: str
+    customer_count: int | None
+    last_sync_at: datetime | None
+
+
+class NewChannelAccount(BaseModel):
+    type: Literal["google", "imap_smtp", "ses", "chat_widget", "own_bot", "slack", "email_alerts"]
+    config: dict[str, str]
+
+
+class NewCustomerSource(BaseModel):
+    type: Literal["postgres", "mysql", "sqlserver", "rest", "csv"]
+    config: dict[str, str]
+    mapping: dict[str, str]
+
+
+class ConnectorTest(BaseModel):
+    ok: bool
+    detail: str
+
+
+class ApiKey(BaseModel):
+    api_key: str
+
+
+# --- Settings -----------------------------------------------------------
+
+
+class KillSwitch(BaseModel):
+    paused: bool
+
+
+class TopicRule(BaseModel):
+    topic: str
+    mode: PolicyMode
+    min_confidence: float
+    max_amount: Money | None = None
+
+
+class PolicyProposal(BaseModel):
+    id: str
+    proposed_by: str
+    proposed_by_id: str
+    created_on: date
+    topics: list[TopicRule]
+
+
+class Policy(BaseModel):
+    version: int
+    topics: list[TopicRule]
+    pending: PolicyProposal | None = None
+
+
+class NewPolicyProposal(BaseModel):
+    topics: list[TopicRule]
+
+
+class ProposalResult(BaseModel):
+    version: int
+    needs_second_approval: bool
+
+
+class InviteRequest(BaseModel):
+    name: str
+    email: str
+    role: Role
+
+
+class UserPatch(BaseModel):
+    role: Role
+
+
+class DataSettings(BaseModel):
+    retention_days: int
+    max_auto_replies_per_hour: int
+    region: str
+    kms_key_alias: str
+    pii_masking: bool
+
+
+class DataSettingsPatch(BaseModel):
+    retention_days: int
+    max_auto_replies_per_hour: int

@@ -17,3 +17,6 @@ dist/
 .terraform/
 *.tfstate*
 next-env.d.ts
+!apps/dashboard/.env.development
+test-results/
+playwright-report/

@@ -50,3 +50,20 @@ make lint test-fast   # before you say a task is done
 MinIO is not started yet: see `docs/adr/0002-local-s3-image.md`.
 The database roles are created only when the volume is first made. To recreate them, run
 `docker compose down --volumes` (this deletes local data).
+
+## The dashboard on its own (demo mode)
+
+The screens run without Docker or the backend, on sample data served in the browser:
+
+```
+cd apps/dashboard
+pnpm install
+pnpm dev              # http://localhost:3000
+```
+
+Sign in with `neha@acmeretail.in` (admin), `rahul@` (agent), `priya@` (reviewer) or `amit@`
+(supervisor), any password and any 6-digit code. Changes reset when you reload the page.
+
+`pnpm dev` turns demo mode on (`apps/dashboard/.env.development`). A production build calls the real
+API unless `NEXT_PUBLIC_API_MOCKING=on`. Browser tests: `pnpm exec playwright install chromium`
+once, then `pnpm e2e`.

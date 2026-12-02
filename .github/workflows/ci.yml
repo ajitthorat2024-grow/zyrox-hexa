@@ -45,6 +45,9 @@ jobs:
       - run: pnpm --dir apps/dashboard typecheck
       - run: pnpm --dir apps/dashboard format:check
       - run: pnpm --dir apps/dashboard build
+      - run: pnpm --dir apps/dashboard exec playwright install --with-deps chromium
+      - name: Screen tests on mock data
+        run: make e2e
 
   stack:
     runs-on: ubuntu-24.04
