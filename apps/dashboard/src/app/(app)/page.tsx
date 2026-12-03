@@ -197,7 +197,7 @@ export default function OverviewPage() {
   const header = (
     <PageHeader
       title={`${greeting(now)}, ${user.name.split(" ")[0]}`}
-      intro={`Here is everything ZYROX handled ${range.value === "today" ? "today" : `in the last ${range.label}`}, ${formatLongDay(now)}.`}
+      intro={`Here is everything Zyrox Hexa handled ${range.value === "today" ? "today" : `in the last ${range.label}`}, ${formatLongDay(now)}.`}
     >
       <Segmented
         label="Time range"

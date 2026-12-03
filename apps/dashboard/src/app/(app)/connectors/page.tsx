@@ -24,7 +24,7 @@ const GROUPS: { id: Entry["group"]; title: string; sub: string }[] = [
   {
     id: "customer_data",
     title: "Customer data",
-    sub: "Read-only. ZYROX looks up orders, refunds and accounts to answer with real facts.",
+    sub: "Read-only. Zyrox Hexa looks up orders, refunds and accounts to answer with real facts.",
   },
   { id: "alerts", title: "Team alerts", sub: "Tell your team when something needs a person." },
 ];
@@ -180,7 +180,8 @@ function Connect({ entry, onClose }: { entry: Entry; onClose: () => void }) {
         {(FORMS[entry.type] ?? []).map((input) => field(input, values, setValues))}
         {entry.type === "google" && (
           <p>
-            You will be asked by Google to allow ZYROX to read and send mail for your mailboxes.
+            You will be asked by Google to allow Zyrox Hexa to read and send mail for your
+            mailboxes.
           </p>
         )}
         {entry.type === "chat_widget" && (
@@ -371,7 +372,7 @@ export default function ConnectorsPage() {
     <>
       <PageHeader
         title="Connectors"
-        intro="Plug ZYROX into your mailboxes, your chat and your customer database. Every link is encrypted, and databases are read-only."
+        intro="Plug Zyrox Hexa into your mailboxes, your chat and your customer database. Every link is encrypted, and databases are read-only."
       />
       {!can("connectors:manage") && (
         <p className="text-muted">Only an admin can add or remove connectors.</p>

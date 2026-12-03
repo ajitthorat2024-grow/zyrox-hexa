@@ -36,6 +36,18 @@ def csrf_valid_value(expected: str, supplied: str) -> bool:
     return hmac.compare_digest(expected, supplied)
 
 
+def sign(value: str) -> str:
+    """`value.signature`, so a cookie we set cannot be changed by the browser."""
+    mac = hmac.new(_key("signed-cookie"), value.encode(), hashlib.sha256).hexdigest()
+    return f"{value}.{mac}"
+
+
+def unsign(signed: str) -> str | None:
+    value, _, mac = signed.rpartition(".")
+    expected = hmac.new(_key("signed-cookie"), value.encode(), hashlib.sha256).hexdigest()
+    return value if value and hmac.compare_digest(mac, expected) else None
+
+
 def _fernet() -> Fernet:
     return Fernet(base64.urlsafe_b64encode(_key("secrets")))
 

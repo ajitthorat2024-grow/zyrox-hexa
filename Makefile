@@ -4,7 +4,7 @@ PNPM ?= pnpm
 DASH := apps/dashboard
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: install up down migrate migrate-roundtrip seed api worker dash dashboard lint test-fast test e2e openapi
+.PHONY: install up down migrate migrate-roundtrip seed api worker dash dashboard lint test-fast test e2e e2e-real openapi
 
 install:
 	$(UV) sync
@@ -55,6 +55,10 @@ test:
 # Needs the browser once: pnpm --dir apps/dashboard exec playwright install chromium
 e2e:
 	$(PNPM) --dir $(DASH) e2e
+
+# Real sign in against the API and database. Needs `make up migrate` first.
+e2e-real:
+	$(PNPM) --dir $(DASH) e2e:real
 
 openapi:
 	$(UV) run python -m scripts.export_openapi

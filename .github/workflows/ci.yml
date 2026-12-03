@@ -63,6 +63,18 @@ jobs:
         env:
           REQUIRE_DB: "1"
         run: uv run pytest tests/isolation/test_rls.py tests/integration -v
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/dashboard/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/dashboard/pnpm-lock.yaml
+      - run: pnpm --dir apps/dashboard install --frozen-lockfile
+      - run: pnpm --dir apps/dashboard exec playwright install --with-deps chromium
+      - name: Real sign in in a browser (API and database)
+        run: make e2e-real
       - name: The app role is not a superuser and cannot bypass RLS
         run: |
           result=$(docker compose exec -T -e PGPASSWORD=app postgres \

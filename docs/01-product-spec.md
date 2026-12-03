@@ -83,5 +83,11 @@ Email routed under 60 s; chat first words P95 1.5 s, full answer 4 s; 99.5% mont
 
 1. Exact refund limit and other money thresholds per tenant default **Answer (2026-12-01):** default refund limit ₹4,999 (the screen designs still show ₹10,000). Open: do other money thresholds use the same value?
 2. Do clients see AI Ops (GPU cost) or only our team? **Answer (2026-12-01):** clients see it. Open: which client roles?
-3. Product name on the screens: ZYROX alone, or "ZYROX Support"? 
+3. Product name on the screens: ZYROX alone, or "ZYROX Support"? **Answer (2026-12-04):** "Zyrox Hexa". Code, package and repository names do not change.
 4. Is Hindi needed in v1 replies? **Answer (2026-12-01):** no.
+
+## 6. Decisions after the questions
+
+- **Raw mail is kept 90 days** (2026-12-04), not the 365-day default. Audit events keep their own, longer retention. The `retention_days` default in `tenant_settings` is now 90 (migration 0003).
+- **Admins must set up an authenticator app** (2026-12-04) before they get a session. Other roles may sign in with a password alone until a later decision.
+- **Google sign-in is built but switched off** until a Google client ID and secret are set.

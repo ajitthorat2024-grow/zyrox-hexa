@@ -30,7 +30,7 @@ test("no screen is reachable without the two-step code", async ({ page }) => {
 test("a wrong tenant domain is refused with a clear message", async ({ page }) => {
   await page.goto("/login");
   await submit(page, "someone@other.example", "demo-password");
-  await expect(page.getByText("does not belong to any ZYROX workspace")).toBeVisible();
+  await expect(page.getByText("does not belong to any Zyrox Hexa workspace")).toBeVisible();
 });
 
 test("the account locks after 5 wrong passwords", async ({ page }) => {

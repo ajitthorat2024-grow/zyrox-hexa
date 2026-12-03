@@ -62,7 +62,12 @@ const db = {
 
 const newId = (prefix: string) => `${prefix}${db.nextId++}`;
 const scenario = () => localStorage.getItem(SCENARIO_KEY);
-const currentUser = () => db.users.find((user) => user.email === localStorage.getItem(SESSION_KEY));
+/** In "auth" mode the server decides who is signed in, so the sample data uses a fixed admin. */
+const REAL_AUTH = process.env.NEXT_PUBLIC_API_MOCKING === "auth";
+const currentUser = () =>
+  REAL_AUTH
+    ? db.users[0]
+    : db.users.find((user) => user.email === localStorage.getItem(SESSION_KEY));
 const me = (user: Schemas["User"]): Schemas["Me"] => ({
   user,
   tenant: seed.tenant,
@@ -239,7 +244,7 @@ export const handlers = [
         return problem(
           403,
           "wrong_tenant",
-          "That email domain does not belong to any ZYROX workspace.",
+          "That email domain does not belong to any Zyrox Hexa workspace.",
         );
       }
       if (!db.users.some((user) => user.email === email) || password === "wrong") {

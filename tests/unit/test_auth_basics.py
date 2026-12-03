@@ -65,7 +65,7 @@ def test_totp_secret_and_provisioning_uri() -> None:
     secret = totp.new_secret()
     assert len(secret) == 32 and secret != totp.new_secret()
     uri = totp.provisioning_uri(secret, "neha@acmeretail.in")
-    assert uri.startswith("otpauth://totp/ZYROX%3Aneha%40acmeretail.in?secret=")
+    assert uri.startswith("otpauth://totp/Zyrox%20Hexa%3Aneha%40acmeretail.in?secret=")
 
 
 def test_stored_secrets_round_trip_and_are_not_plain() -> None:

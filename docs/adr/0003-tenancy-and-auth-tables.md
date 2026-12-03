@@ -49,3 +49,10 @@ lookup needs no second cross-tenant function. After a code is accepted the sessi
 a new one (a fixed pre-login cookie is useless), and a used code cannot be used again.
 Password reset: M1 records the request in `audit_events` and answers 202. Sending the email waits
 for the email sender (M5), so there is no reset token table yet.
+
+Addendum (2026-12-04, migration 0003): `auth_find_user` also returns `google_sub`, so a Google
+sign-in can check that the address belongs to the Google account it was first linked to. Google
+only proves identity: the person must already have a user here, and the authenticator rules apply
+as for a password. Admins cannot get a session without an enrolled authenticator app; enrollment
+runs on the unfinished session (`/auth/mfa/enroll/start` then `/confirm`), and a secret that was
+never confirmed is not usable at the code step. `tenant_settings.retention_days` now defaults to 90.

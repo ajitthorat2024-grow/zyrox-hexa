@@ -131,7 +131,7 @@ const messageSeeds: MessageSeed[] = [
     0.88,
     "Matched by email",
     "3 open tickets",
-    "ZYROX sent a short holding note and moved this to the Complaints team with high priority.",
+    "Zyrox Hexa sent a short holding note and moved this to the Complaints team with high priority.",
     "tr_8f2177",
   ],
   [
@@ -438,7 +438,7 @@ function chat(
   const messages = lines.map(([role, text, clock, source], index) => ({
     id: `${id}-${index}`,
     role,
-    author: role === "customer" ? name : "ZYROX AI",
+    author: role === "customer" ? name : "Zyrox Hexa AI",
     text,
     sources: source ? [source] : [],
     at: at(clock),
@@ -760,14 +760,14 @@ export const catalog: Schemas["CatalogEntry"][] = (
     [
       "chat_widget",
       "chat",
-      "ZYROX chat widget",
+      "Zyrox Hexa chat widget",
       "Add one line of code to your site. Same knowledge and rules as email.",
     ],
     [
       "own_bot",
       "chat",
       "Your own chatbot",
-      "Already have a bot? Send its messages to ZYROX by API and get answers back.",
+      "Already have a bot? Send its messages to Zyrox Hexa by API and get answers back.",
     ],
     ["whatsapp", "chat", "WhatsApp", "WhatsApp Business messages. Planned for phase 2.", "soon"],
     [
@@ -782,7 +782,7 @@ export const catalog: Schemas["CatalogEntry"][] = (
       "rest",
       "customer_data",
       "REST API",
-      "Point ZYROX at your own customer API, for example a CRM.",
+      "Point Zyrox Hexa at your own customer API, for example a CRM.",
     ],
     [
       "csv",
@@ -819,7 +819,7 @@ export function seedChannelAccounts(): Schemas["ChannelAccount"][] {
     {
       id: "ca2",
       type: "chat_widget",
-      display: "ZYROX chat widget",
+      display: "Zyrox Hexa chat widget",
       status: "connected",
       detail: '<script src="zyrox.chat/w.js">',
       last_sync_at: at("14:30"),
@@ -876,7 +876,7 @@ export function seedPolicy(): Schemas["Policy"] {
 }
 
 export const dataSettings: Schemas["DataSettings"] = {
-  retention_days: 365,
+  retention_days: 90,
   max_auto_replies_per_hour: 600,
   region: "ap-south-1",
   kms_key_alias: "acme-kms-07",

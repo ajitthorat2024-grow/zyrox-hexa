@@ -49,10 +49,22 @@ class LoginRequest(BaseModel):
 
 class LoginResponse(BaseModel):
     mfa_required: bool
+    # True for an admin who has not set up an authenticator app yet: the next step is enrolling.
+    enrollment_required: bool = False
 
 
 class MfaRequest(BaseModel):
     code: str
+
+
+class EnrollmentStart(BaseModel):
+    secret: str
+    uri: str
+    qr_data_uri: str
+
+
+class AuthProviders(BaseModel):
+    google: bool
 
 
 class ForgotPasswordRequest(BaseModel):

@@ -1,108 +1,25 @@
 """Sign-in against the real database: password, authenticator code, session, CSRF, audit trail."""
 
 import time
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
-from uuid import UUID, uuid4
+from collections.abc import Callable
+from uuid import uuid4
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from apps.api.deps import get_engine
 from apps.api.main import app
-from zyrox.auth import passwords, tokens, totp
+from tests.integration.helpers import (
+    API,
+    PASSWORD,
+    Person,
+    code,
+    csrf,
+    events,
+    login,
+    sign_in_fully,
+)
+from zyrox.auth import totp
 from zyrox.auth.seed import seed_admin
-
-PASSWORD = "a-long-test-password"  # noqa: S105
-API = "/api/v1"
-
-
-@dataclass(frozen=True)
-class Person:
-    email: str
-    password: str
-    secret: str
-    tenant_id: UUID
-
-
-@pytest.fixture
-def client(app_engine: Engine) -> Iterator[TestClient]:
-    app.dependency_overrides[get_engine] = lambda: app_engine
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def make_person(owner_engine: Engine) -> Iterator[Callable[..., Person]]:
-    """Create sign-in users in their own tenants, and remove everything afterwards."""
-    tenants: list[UUID] = []
-
-    def make(*, mfa: bool = True, status: str = "active") -> Person:
-        email = f"p-{uuid4().hex[:10]}@example.test"
-        secret = totp.new_secret()
-        with owner_engine.begin() as connection:
-            tenant = connection.execute(
-                text("insert into tenants (name) values ('Test Co') returning id")
-            ).scalar_one()
-            tenants.append(tenant)
-            connection.execute(
-                text(
-                    "insert into users (tenant_id, email, name, role, status, password_hash,"
-                    " mfa_secret_enc, mfa_enabled) values (:t, :e, 'Test Person', 'supervisor',"
-                    " :s, :p, :m, :f)"
-                ),
-                {
-                    "t": tenant,
-                    "e": email,
-                    "s": status,
-                    "p": passwords.hash_password(PASSWORD),
-                    "m": tokens.encrypt_secret(secret),
-                    "f": mfa,
-                },
-            )
-        return Person(email, PASSWORD, secret, tenant)
-
-    yield make
-    with owner_engine.begin() as connection:
-        for tenant in tenants:
-            for table in ("audit_events", "user_sessions", "tenant_settings", "users"):
-                connection.execute(
-                    text(f"delete from {table} where tenant_id = :t"),  # noqa: S608
-                    {"t": tenant},
-                )
-            connection.execute(text("delete from tenants where id = :t"), {"t": tenant})
-
-
-def events(owner_engine: Engine, tenant_id: UUID) -> list[tuple[str, str]]:
-    with owner_engine.connect() as connection:
-        rows = connection.execute(
-            text("select action, result from audit_events where tenant_id = :t order by id"),
-            {"t": tenant_id},
-        )
-        return [(row.action, row.result) for row in rows]
-
-
-def code(person: Person, seconds_ahead: int = 0) -> str:
-    return totp.code_at(person.secret, time.time() + seconds_ahead)
-
-
-def login(client: TestClient, person: Person, password: str | None = None) -> int:
-    body = {"email": person.email, "password": password or person.password, "remember": False}
-    status: int = client.post(f"{API}/auth/login", json=body).status_code
-    return status
-
-
-def csrf(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies.get("csrf_token") or ""}
-
-
-def sign_in_fully(client: TestClient, person: Person, seconds_ahead: int = 0) -> None:
-    assert login(client, person) == 200
-    response = client.post(
-        f"{API}/auth/mfa/verify", json={"code": code(person, seconds_ahead)}, headers=csrf(client)
-    )
-    assert response.status_code == 200, response.text
 
 
 def test_full_sign_in_with_a_code_gives_a_session_and_me(
@@ -113,7 +30,7 @@ def test_full_sign_in_with_a_code_gives_a_session_and_me(
         f"{API}/auth/login", json={"email": person.email.upper(), "password": PASSWORD}
     )
     assert response.status_code == 200
-    assert response.json() == {"mfa_required": True}
+    assert response.json() == {"mfa_required": True, "enrollment_required": False}
     assert client.get(f"{API}/me").status_code == 401  # the password alone is not enough
 
     verified = client.post(
@@ -252,7 +169,7 @@ def test_someone_without_an_authenticator_signs_in_with_the_password_only(
 ) -> None:
     person = make_person(mfa=False)
     response = client.post(f"{API}/auth/login", json={"email": person.email, "password": PASSWORD})
-    assert response.json() == {"mfa_required": False}
+    assert response.json() == {"mfa_required": False, "enrollment_required": False}
     assert client.get(f"{API}/me").status_code == 200
     assert events(owner_engine, person.tenant_id)[-1] == ("auth.login", "ok")
 
@@ -275,7 +192,7 @@ def test_the_seeded_admin_can_sign_in_with_the_printed_secret(
         person_login = client.post(
             f"{API}/auth/login", json={"email": email, "password": result.password}
         )
-        assert person_login.json() == {"mfa_required": True}
+        assert person_login.json() == {"mfa_required": True, "enrollment_required": False}
         verified = client.post(
             f"{API}/auth/mfa/verify",
             json={"code": totp.code_at(result.totp_secret, time.time())},
