@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +11,12 @@ class Settings(BaseSettings):
     """Platform settings. The defaults are safe for a local laptop only."""
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    environment: Literal["local", "staging", "production"] = "local"
+    # Encrypts authenticator secrets and signs CSRF tokens. Outside `local` it must be set.
+    app_secret_key: SecretStr = SecretStr("local-only-not-a-secret")
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
 
     # The app role is not a superuser, so Row-Level Security always applies to it.
     database_url: SecretStr = SecretStr("postgresql+psycopg://app:app@localhost:5432/platform")
@@ -27,6 +33,13 @@ class Settings(BaseSettings):
     smtp_url: str = "smtp://localhost:1025"
     langfuse_host: str = ""
     send_kill_switch: bool = False
+
+    @model_validator(mode="after")
+    def _no_default_secret_outside_local(self) -> "Settings":
+        default = Settings.model_fields["app_secret_key"].default.get_secret_value()
+        if self.environment != "local" and self.app_secret_key.get_secret_value() == default:
+            raise ValueError("APP_SECRET_KEY must be set when ENVIRONMENT is not local")
+        return self
 
 
 @lru_cache
