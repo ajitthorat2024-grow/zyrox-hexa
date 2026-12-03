@@ -51,19 +51,40 @@ MinIO is not started yet: see `docs/adr/0002-local-s3-image.md`.
 The database roles are created only when the volume is first made. To recreate them, run
 `docker compose down --volumes` (this deletes local data).
 
+## Signing in for real
+
+`pnpm dev` signs in against the real API (`NEXT_PUBLIC_API_MOCKING=auth`); the other screens still
+show sample data until their part of the backend is built. You need the database and the API:
+
+```
+make up migrate       # Postgres and the tables
+make seed             # creates admin@zyrox.local: you choose the password, then scan the QR code
+make api              # http://localhost:8000
+cd apps/dashboard && pnpm dev    # http://localhost:3000
+```
+
+Admins must set up an authenticator app (Google Authenticator, Authy, 1Password) the first time.
+Google sign-in stays hidden until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
+
+Browser tests (once: `pnpm exec playwright install chromium`):
+
+```
+make e2e              # all screens on sample data, no server needed
+make e2e-real         # real sign-in against the API and database (make up migrate first)
+```
+
 ## The dashboard on its own (demo mode)
 
-The screens run without Docker or the backend, on sample data served in the browser:
+The screens also run without Docker or the backend, on sample data served in the browser:
 
 ```
 cd apps/dashboard
 pnpm install
-pnpm dev              # http://localhost:3000
+pnpm dev:demo         # http://localhost:3000
 ```
 
 Sign in with `neha@acmeretail.in` (admin), `rahul@` (agent), `priya@` (reviewer) or `amit@`
 (supervisor), any password and any 6-digit code. Changes reset when you reload the page.
 
-`pnpm dev` turns demo mode on (`apps/dashboard/.env.development`). A production build calls the real
-API unless `NEXT_PUBLIC_API_MOCKING=on`. Browser tests: `pnpm exec playwright install chromium`
-once, then `pnpm e2e`.
+Modes of `NEXT_PUBLIC_API_MOCKING`: `on` everything is sample data, `auth` sign in is real,
+`off` (the default for a production build) everything is real.
