@@ -18,20 +18,27 @@ class SeedResult:
     totp_uri: str | None
 
 
-def seed_admin(
+def create_user(
     owner_engine: Engine,
+    *,
     email: str,
     tenant_name: str,
-    password: str | None = None,
-) -> SeedResult:
-    """Idempotent: an email that already exists is left exactly as it is."""
+    role: str,
+    password: str,
+    name: str = "Admin",
+    authenticator_secret: str | None = None,
+) -> bool:
+    """Add one user, and the tenant if it is new. False if the email already exists.
+
+    With `authenticator_secret` the user already has an authenticator; without it an admin is
+    taken through enrollment at first sign-in.
+    """
     with owner_engine.begin() as connection:
         existing = connection.execute(
             text("select 1 from users where lower(email) = lower(:e)"), {"e": email}
         ).first()
         if existing:
-            return SeedResult(False, email, None, None, None)
-
+            return False
         tenant_id = connection.execute(
             text("select id from tenants where name = :n"), {"n": tenant_name}
         ).scalar()
@@ -42,19 +49,19 @@ def seed_admin(
             connection.execute(
                 text("insert into tenant_settings (tenant_id) values (:t)"), {"t": tenant_id}
             )
-
-        password = password or secrets.token_urlsafe(18)
-        secret = totp.new_secret()
         user_id = connection.execute(
             text(
                 "insert into users (tenant_id, email, name, role, password_hash, mfa_secret_enc,"
-                " mfa_enabled) values (:t, :e, 'Admin', 'admin', :p, :m, true) returning id"
+                " mfa_enabled) values (:t, :e, :n, :r, :p, :m, :f) returning id"
             ),
             {
                 "t": tenant_id,
                 "e": email,
+                "n": name,
+                "r": role,
                 "p": passwords.hash_password(password),
-                "m": tokens.encrypt_secret(secret),
+                "m": tokens.encrypt_secret(authenticator_secret) if authenticator_secret else None,
+                "f": authenticator_secret is not None,
             },
         ).scalar_one()
         connection.execute(
@@ -63,6 +70,28 @@ def seed_admin(
                 " subject_id, detail) values (:t, 'system', 'user.seeded', 'ok', 'user', :u,"
                 " cast(:d as jsonb))"
             ),
-            {"t": tenant_id, "u": str(user_id), "d": json.dumps({"role": "admin"})},
+            {"t": tenant_id, "u": str(user_id), "d": json.dumps({"role": role})},
         )
+    return True
+
+
+def seed_admin(
+    owner_engine: Engine,
+    email: str,
+    tenant_name: str,
+    password: str | None = None,
+) -> SeedResult:
+    """Idempotent: an email that already exists is left exactly as it is."""
+    password = password or secrets.token_urlsafe(18)
+    secret = totp.new_secret()
+    created = create_user(
+        owner_engine,
+        email=email,
+        tenant_name=tenant_name,
+        role="admin",
+        password=password,
+        authenticator_secret=secret,
+    )
+    if not created:
+        return SeedResult(False, email, None, None, None)
     return SeedResult(True, email, password, secret, totp.provisioning_uri(secret, email))
