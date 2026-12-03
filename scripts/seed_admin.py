@@ -1,7 +1,7 @@
 """Create the first admin for local development: `make seed`.
 
 You choose the password (typed at a prompt, or in SEED_ADMIN_PASSWORD), so it is never printed.
-The authenticator key is shown once so you can add it to an authenticator app.
+The authenticator key is drawn once as a QR code, for you to scan with an authenticator app.
 """
 
 import argparse
@@ -9,6 +9,7 @@ import getpass
 import os
 import sys
 
+import segno
 from sqlalchemy import create_engine
 
 from zyrox.auth.seed import seed_admin
@@ -38,8 +39,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{args.email} already exists. Nothing changed.")
         return 0
     print(f"Created admin {args.email} in tenant '{args.tenant}'.")
-    print("Add this key to an authenticator app (Google Authenticator, Authy, 1Password):")
-    print(f"  {result.totp_secret}")
+    print("Scan this with an authenticator app (Google Authenticator, Authy, 1Password):")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    segno.make(result.totp_uri or "", error="m").terminal(compact=True)
     return 0
 
 
