@@ -26,6 +26,11 @@ def _code(secret: str, step: int) -> str:
     return str(number % 10**DIGITS).zfill(DIGITS)
 
 
+def code_at(secret: str, now: float) -> str:
+    """The code an authenticator app shows at this moment (used by tests and the seed script)."""
+    return _code(secret, current_step(now))
+
+
 def current_step(now: float | None = None) -> int:
     return int((time.time() if now is None else now) // STEP_SECONDS)
 

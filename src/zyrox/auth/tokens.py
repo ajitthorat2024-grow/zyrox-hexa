@@ -32,6 +32,10 @@ def csrf_valid(session_id: str, supplied: str) -> bool:
     return hmac.compare_digest(csrf_token(session_id), supplied)
 
 
+def csrf_valid_value(expected: str, supplied: str) -> bool:
+    return hmac.compare_digest(expected, supplied)
+
+
 def _fernet() -> Fernet:
     return Fernet(base64.urlsafe_b64encode(_key("secrets")))
 

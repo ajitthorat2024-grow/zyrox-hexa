@@ -41,3 +41,11 @@ Options considered:
 Consequences: one email, one tenant. The definer function is a deliberate hole in isolation and has
 its own test. Dropping `audit_events` rows is impossible for the app, so retention (365 days)
 will need a job that runs as the owner role.
+
+Addendum (2026-12-03, migration 0002): `user_sessions.remember` records "keep me signed in", so the
+choice made at the password step is still known when the authenticator code is accepted. The
+session cookie is `<tenant id>.<random token>`: the tenant id only says where to look, so session
+lookup needs no second cross-tenant function. After a code is accepted the session is replaced by
+a new one (a fixed pre-login cookie is useless), and a used code cannot be used again.
+Password reset: M1 records the request in `audit_events` and answers 202. Sending the email waits
+for the email sender (M5), so there is no reset token table yet.
