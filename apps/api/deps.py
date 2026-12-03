@@ -6,8 +6,9 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy import Engine
 
-from zyrox.auth import service, tokens
+from zyrox.auth import google, service, tokens
 from zyrox.auth.errors import AuthError
+from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
 
 SESSION_COOKIE = "zyrox_session"
@@ -45,3 +46,10 @@ def require_csrf(request: Request) -> None:
     expected = tokens.csrf_token(tokens.hash_token(parsed[1]))
     if not tokens.csrf_valid_value(expected, request.headers.get(CSRF_HEADER, "")):
         raise AuthError(403, "csrf", "The request could not be verified. Reload and try again.")
+
+
+def get_google() -> google.GoogleClient:
+    return google.GoogleClient(get_settings())
+
+
+GoogleDep = Annotated[google.GoogleClient, Depends(get_google)]

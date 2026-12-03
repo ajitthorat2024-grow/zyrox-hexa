@@ -15,10 +15,13 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 
 | Method | Path | Body / query | Returns |
 | --- | --- | --- | --- |
-| POST | `/auth/login` | `{email, password, remember}` | `{mfa_required: true}` or session |
-| GET | `/auth/google/start` | | 302 to Google |
-| GET | `/auth/google/callback` | `code, state` | 302 to `/` or `/login?error=` |
-| POST | `/auth/mfa/verify` | `{code}` | session |
+| POST | `/auth/login` | `{email, password, remember}` | `{mfa_required, enrollment_required}`; a session when both are false |
+| GET | `/auth/providers` | | `{google: bool}`: which sign-in methods are on |
+| GET | `/auth/google/start` | | 302 to Google; `404 google_disabled` while switched off |
+| GET | `/auth/google/callback` | `code, state` | 302 to `/`, `/login?step=code`, `/login?step=enroll`, or `/login?error=google_state\|google_failed\|google_unverified\|google_no_account\|google_mismatch` |
+| POST | `/auth/mfa/verify` | `{code}` | session; `409 enrollment_required` if nothing is enrolled |
+| POST | `/auth/mfa/enroll/start` | | `{secret, uri, qr_data_uri}`; replaces any earlier unconfirmed secret; `409 already_enrolled` |
+| POST | `/auth/mfa/enroll/confirm` | `{code}` | session. Admins must do this before their first session |
 | POST | `/auth/logout` | | 204 |
 | POST | `/auth/password/forgot` | `{email}` | 202 |
 | GET | `/me` | | `{user:{id,name,email,role}, tenant:{id,name}, permissions:[...]}` |

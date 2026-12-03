@@ -50,7 +50,7 @@ def verify(
     return None
 
 
-def provisioning_uri(secret: str, email: str, issuer: str = "ZYROX") -> str:
+def provisioning_uri(secret: str, email: str, issuer: str = "Zyrox Hexa") -> str:
     """What the QR code on the set-up screen encodes."""
     label = quote(f"{issuer}:{email}")
     return f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer)}"

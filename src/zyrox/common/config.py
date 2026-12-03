@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     environment: Literal["local", "staging", "production"] = "local"
     # Encrypts authenticator secrets and signs CSRF tokens. Outside `local` it must be set.
     app_secret_key: SecretStr = SecretStr("local-only-not-a-secret")
+    # Where the dashboard is reached by people. Google sends them back here after sign-in.
+    public_base_url: str = "http://localhost:3000"
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
 
