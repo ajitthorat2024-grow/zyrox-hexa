@@ -44,11 +44,14 @@ def main() -> int:
             text("select id from tenants where name = :n"), {"n": TENANT}
         ).scalar()
         if tenant is not None:
-            for table in ("audit_events", "user_sessions", "tenant_settings", "users"):
-                connection.execute(
-                    text(f"delete from {table} where tenant_id = :t"),  # noqa: S608
-                    {"t": tenant},
-                )
+            connection.execute(text("delete from audit_events where tenant_id = :t"), {"t": tenant})
+            connection.execute(
+                text("delete from user_sessions where tenant_id = :t"), {"t": tenant}
+            )
+            connection.execute(
+                text("delete from tenant_settings where tenant_id = :t"), {"t": tenant}
+            )
+            connection.execute(text("delete from users where tenant_id = :t"), {"t": tenant})
             connection.execute(text("delete from tenants where id = :t"), {"t": tenant})
     for name, (role, enrolled) in USERS.items():
         create_user(
