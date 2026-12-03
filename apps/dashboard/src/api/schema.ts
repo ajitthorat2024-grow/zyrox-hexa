@@ -81,7 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Auth Login */
+        /** Login */
         post: operations["post_auth_login"];
         delete?: never;
         options?: never;
@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Auth Logout */
+        /** Logout */
         post: operations["post_auth_logout"];
         delete?: never;
         options?: never;
@@ -115,7 +115,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Auth Mfa Verify */
+        /** Verify Mfa */
         post: operations["post_auth_mfa_verify"];
         delete?: never;
         options?: never;
@@ -132,7 +132,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Auth Password Forgot */
+        /**
+         * Forgot Password
+         * @description Always 202, so the answer never says whether an address has an account.
+         */
         post: operations["post_auth_password_forgot"];
         delete?: never;
         options?: never;
@@ -490,7 +493,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Me */
+        /** Me */
         get: operations["get_me"];
         put?: never;
         post?: never;

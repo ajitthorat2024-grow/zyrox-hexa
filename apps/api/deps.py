@@ -1,0 +1,47 @@
+"""Shared request helpers: the database engine, the signed-in person and the CSRF check."""
+
+from functools import lru_cache
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy import Engine
+
+from zyrox.auth import service, tokens
+from zyrox.auth.errors import AuthError
+from zyrox.common.db import make_engine
+
+SESSION_COOKIE = "zyrox_session"
+CSRF_COOKIE = "csrf_token"  # readable by the dashboard, which echoes it in X-CSRF-Token
+CSRF_HEADER = "X-CSRF-Token"
+
+
+@lru_cache
+def _engine() -> Engine:
+    return make_engine()
+
+
+def get_engine() -> Engine:
+    return _engine()
+
+
+EngineDep = Annotated[Engine, Depends(get_engine)]
+
+
+def current_identity(request: Request, engine: EngineDep) -> service.Identity:
+    identity = service.load_identity(engine, request.cookies.get(SESSION_COOKIE))
+    if identity is None:
+        raise service.NO_SESSION
+    return identity
+
+
+IdentityDep = Annotated[service.Identity, Depends(current_identity)]
+
+
+def require_csrf(request: Request) -> None:
+    """Every change made with a session cookie must also carry the matching CSRF header."""
+    parsed = service.parse_cookie(request.cookies.get(SESSION_COOKIE))
+    if parsed is None:
+        return  # no session: there is nothing a forged request could act on
+    expected = tokens.csrf_token(tokens.hash_token(parsed[1]))
+    if not tokens.csrf_valid_value(expected, request.headers.get(CSRF_HEADER, "")):
+        raise AuthError(403, "csrf", "The request could not be verified. Reload and try again.")

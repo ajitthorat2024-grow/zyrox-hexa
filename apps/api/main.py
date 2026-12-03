@@ -1,12 +1,28 @@
 """API entry point: `uvicorn apps.api.main:app`."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from apps.api.auth_routes import router as auth_router
 from apps.api.stubs import router as stub_router
+from zyrox.auth.errors import AuthError
 
 app = FastAPI(title="ZYROX API", version="0.1.0")
 # Stubs must come after any real route, so that a real route wins.
+
+
+@app.exception_handler(AuthError)
+def auth_problem(_: Request, error: AuthError) -> JSONResponse:
+    """RFC 9457 problem details, as docs/03-api-contract.md describes."""
+    body = {
+        "type": "about:blank",
+        "title": error.code,
+        "status": error.status,
+        "detail": error.detail,
+        "code": error.code,
+    }
+    return JSONResponse(body, status_code=error.status, media_type="application/problem+json")
 
 
 class Health(BaseModel):
@@ -19,4 +35,5 @@ def healthz() -> Health:
     return Health(status="ok")
 
 
+app.include_router(auth_router)
 app.include_router(stub_router)
