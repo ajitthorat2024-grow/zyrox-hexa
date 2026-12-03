@@ -59,6 +59,8 @@ jobs:
       - run: make migrate
       - name: Migrations apply, roll back and apply again
         run: make migrate-roundtrip
+      - name: Row-Level Security tests on the real database
+        run: uv run pytest tests/isolation/test_rls.py -v
       - name: The app role is not a superuser and cannot bypass RLS
         run: |
           result=$(docker compose exec -T -e PGPASSWORD=app postgres \
