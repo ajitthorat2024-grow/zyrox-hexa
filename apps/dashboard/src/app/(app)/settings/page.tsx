@@ -73,7 +73,8 @@ function KillSwitch({ editable, confirm }: { editable: boolean; confirm: Confirm
     else
       confirm({
         title: "Turn auto-replies back on?",
-        description: "ZYROX will start sending replies by itself again, following the rules below.",
+        description:
+          "Zyrox Hexa will start sending replies by itself again, following the rules below.",
         action: "Turn on",
         run: () => change.mutate(false),
       });
@@ -205,7 +206,7 @@ function Rules({ editable, confirm }: { editable: boolean; confirm: Confirm }) {
             confirm({
               title: `Turn on auto-send for ${rule.topic}?`,
               description:
-                "ZYROX will send these replies without a person reading them. A second admin must approve.",
+                "Zyrox Hexa will send these replies without a person reading them. A second admin must approve.",
               action: "Turn on auto-send",
               run: () => change({ ...rule, mode }),
             });
@@ -494,9 +495,11 @@ function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable:
           value={retention}
           onChange={(e) => setRetention(Number(e.target.value))}
         >
+          <option value={30}>30 days</option>
+          <option value={60}>60 days</option>
+          <option value={90}>90 days (recommended)</option>
+          <option value={180}>6 months</option>
           <option value={365}>1 year</option>
-          <option value={730}>2 years</option>
-          <option value={1095}>3 years</option>
         </select>
       </Field>
       <Field label="Most auto-replies per hour">

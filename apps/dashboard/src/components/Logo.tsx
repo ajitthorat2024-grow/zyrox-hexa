@@ -32,8 +32,11 @@ export function Logo({ size = 34, wordSize = 21 }: { size?: number; wordSize?: n
           strokeWidth="5"
         />
       </svg>
-      <span className="font-display font-bold tracking-[0.03em]" style={{ fontSize: wordSize }}>
-        ZYROX
+      <span
+        className="font-display font-bold tracking-[0.03em] whitespace-nowrap"
+        style={{ fontSize: wordSize }}
+      >
+        Zyrox Hexa
       </span>
     </span>
   );

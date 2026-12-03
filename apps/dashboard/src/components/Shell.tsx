@@ -24,7 +24,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 
 import { api, ApiError, unwrap, type Schemas } from "@/api/client";
 import { Logo } from "@/components/Logo";
-import { MOCKING } from "@/components/Providers";
+import { DEMO, MOCKING } from "@/components/Providers";
 import { cx, ErrorState, Skeleton } from "@/components/ui/basics";
 import { formatNumber, initials } from "@/lib/format";
 import { LIVE_REFETCH_MS } from "@/lib/query";
@@ -297,8 +297,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <Header me={session.data} />
           {MOCKING && (
             <p className="border-b border-line bg-amber-pale px-4 py-1.5 text-[13px] text-amber-text md:px-8">
-              Demo mode: everything here is sample data. Nothing is sent, and changes reset when you
-              reload.
+              {DEMO
+                ? "Demo mode: everything here is sample data. Nothing is sent, and changes reset when you reload."
+                : "Sign in is real. The screens below still show sample data until their part of the backend is built."}
             </p>
           )}
           <main

@@ -6,7 +6,16 @@ import { useState, type ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui/overlays";
 
-export const MOCKING = process.env.NEXT_PUBLIC_API_MOCKING === "on";
+/**
+ * "on": everything is sample data, with no server (demo and the screen tests).
+ * "auth": sign in is real (the API and database must be running); the other screens still show
+ *   sample data until their part of the backend is built.
+ * "off": everything is real.
+ */
+export const MOCK_MODE = process.env.NEXT_PUBLIC_API_MOCKING ?? "off";
+export const MOCKING = MOCK_MODE === "on" || MOCK_MODE === "auth";
+/** Sign in is also pretend: any password and any code work. */
+export const DEMO = MOCK_MODE === "on";
 
 const MockGate = dynamic(() => import("./MockGate"), {
   ssr: false,

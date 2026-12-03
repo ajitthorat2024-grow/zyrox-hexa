@@ -7,12 +7,19 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { handlers } from "@/mocks/handlers";
 
+import { MOCK_MODE } from "./Providers";
+
+/** In "auth" mode these go to the real API. */
+const realPaths = /\/api\/v1\/(auth\/|me$)/;
+const active =
+  MOCK_MODE === "auth" ? handlers.filter((h) => !realPaths.test(String(h.info.path))) : handlers;
+
 let started: Promise<unknown> | null = null;
 
 export default function MockGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    started ??= setupWorker(...handlers).start({ onUnhandledFrame: "bypass", quiet: true });
+    started ??= setupWorker(...active).start({ onUnhandledFrame: "bypass", quiet: true });
     void started.then(() => setReady(true));
   }, []);
   return ready ? <>{children}</> : null;

@@ -182,7 +182,7 @@ function Conversation({ id }: { id: string }) {
                 <dd className="font-semibold">{c.customer.mood}</dd>
               </dl>
               <p className="text-[12.5px] text-muted">
-                Read-only from your customer database. ZYROX never changes it.
+                Read-only from your customer database. Zyrox Hexa never changes it.
               </p>
               <Link href={`/audit?trace=${c.trace_id}`} className="font-semibold">
                 See trace for this chat
