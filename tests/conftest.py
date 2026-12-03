@@ -33,8 +33,8 @@ def owner_engine() -> Iterator[Engine]:
             connection.execute(text("select 1 from tenants limit 1"))
     except Exception as error:
         engine.dispose()
-        if os.environ.get("CI"):
-            raise  # on GitHub a missing database is a failure, never a skip
+        if os.environ.get("REQUIRE_DB"):
+            raise  # the stack job has a database, so a missing one is a failure, not a skip
         pytest.skip(
             f"no migrated Postgres reachable (run `make up migrate`): {type(error).__name__}"
         )

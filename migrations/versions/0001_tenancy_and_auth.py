@@ -12,9 +12,6 @@ down_revision: str | None = None
 branch_labels: str | None = None
 depends_on: str | None = None
 
-TENANT_TABLES = ("users", "user_sessions", "tenant_settings", "audit_events")
-CURRENT_TENANT = "nullif(current_setting('app.tenant_id', true), '')::uuid"
-
 
 def upgrade() -> None:
     op.execute(
@@ -112,20 +109,44 @@ def upgrade() -> None:
     # Append-only: the app can add and read history, never change it.
     op.execute("revoke update, delete, truncate on audit_events from app")
 
-    for table in TENANT_TABLES:
-        op.execute(f"alter table {table} enable row level security")
-        op.execute(
-            f"""
-            create policy tenant_isolation on {table}
-              using (tenant_id = {CURRENT_TENANT})
-              with check (tenant_id = {CURRENT_TENANT})
-            """
-        )
+    op.execute("alter table users enable row level security")
+    op.execute(
+        """
+        create policy tenant_isolation on users
+          using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+          with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+        """
+    )
+    op.execute("alter table user_sessions enable row level security")
+    op.execute(
+        """
+        create policy tenant_isolation on user_sessions
+          using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+          with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+        """
+    )
+    op.execute("alter table tenant_settings enable row level security")
+    op.execute(
+        """
+        create policy tenant_isolation on tenant_settings
+          using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+          with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+        """
+    )
+    op.execute("alter table audit_events enable row level security")
+    op.execute(
+        """
+        create policy tenant_isolation on audit_events
+          using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+          with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+        """
+    )
     op.execute("alter table tenants enable row level security")
     op.execute(
-        f"""
+        """
         create policy tenant_isolation on tenants
-          using (id = {CURRENT_TENANT}) with check (id = {CURRENT_TENANT})
+          using (id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+          with check (id = nullif(current_setting('app.tenant_id', true), '')::uuid)
         """
     )
 
@@ -154,5 +175,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("drop function if exists auth_find_user(text)")
-    for table in ("audit_events", "tenant_settings", "user_sessions", "users", "tenants"):
-        op.execute(f"drop table if exists {table} cascade")
+    op.execute("drop table if exists audit_events cascade")
+    op.execute("drop table if exists tenant_settings cascade")
+    op.execute("drop table if exists user_sessions cascade")
+    op.execute("drop table if exists users cascade")
+    op.execute("drop table if exists tenants cascade")
