@@ -1,6 +1,12 @@
-"""Create the first admin for local development: `make seed`. Prints the password once."""
+"""Create the first admin for local development: `make seed`.
+
+You choose the password (typed at a prompt, or in SEED_ADMIN_PASSWORD), so it is never printed.
+The authenticator key is shown once so you can add it to an authenticator app.
+"""
 
 import argparse
+import getpass
+import os
 import sys
 
 from sqlalchemy import create_engine
@@ -19,15 +25,21 @@ def main(argv: list[str] | None = None) -> int:
     if settings.environment != "local":
         print("Refusing: this script only seeds a local database.", file=sys.stderr)
         return 1
+    chosen = os.environ.get("SEED_ADMIN_PASSWORD") or getpass.getpass(
+        "Choose a password (12+ characters): "
+    )
     engine = create_engine(settings.migration_database_url.get_secret_value())
-    result = seed_admin(engine, args.email, args.tenant)
+    try:
+        result = seed_admin(engine, args.email, args.tenant, chosen)
+    except ValueError as error:
+        print(f"Not created: {error}", file=sys.stderr)
+        return 1
     if not result.created:
-        print(f"{result.email} already exists. Nothing changed.")
+        print(f"{args.email} already exists. Nothing changed.")
         return 0
-    print(f"Created admin {result.email} in tenant '{args.tenant}'.")
-    print(f"  Password:        {result.password}   (shown once)")
-    print(f"  Authenticator:   add this key to an authenticator app: {result.totp_secret}")
-    print(f"  Or open the QR:  {result.totp_uri}")
+    print(f"Created admin {args.email} in tenant '{args.tenant}'.")
+    print("Add this key to an authenticator app (Google Authenticator, Authy, 1Password):")
+    print(f"  {result.totp_secret}")
     return 0
 
 
