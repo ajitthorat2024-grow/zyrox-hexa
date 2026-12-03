@@ -129,12 +129,7 @@ _UPLOAD = {
 }
 _stub("POST", "/kb/documents", s.KbDocument, openapi_extra=_UPLOAD)
 
-# Auth
-_stub("POST", "/auth/login", s.LoginResponse, s.LoginRequest)
-_stub("POST", "/auth/mfa/verify", s.Me, s.MfaRequest)
-_stub("POST", "/auth/logout")
-_stub("POST", "/auth/password/forgot", None, s.ForgotPasswordRequest, status=202)
-_stub("GET", "/me", s.Me)
+# Auth and /me are real routes now: see apps/api/auth_routes.py
 
 # Overview
 _stub("GET", "/aiops/health", s.AiHealth)
