@@ -10,6 +10,7 @@ from zyrox.auth import google, service, tokens
 from zyrox.auth.errors import AuthError
 from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
+from zyrox.common.storage import ObjectStore
 
 SESSION_COOKIE = "zyrox_session"
 CSRF_COOKIE = "csrf_token"  # readable by the dashboard, which echoes it in X-CSRF-Token
@@ -53,3 +54,19 @@ def get_google() -> google.GoogleClient:
 
 
 GoogleDep = Annotated[google.GoogleClient, Depends(get_google)]
+
+
+@lru_cache
+def _store() -> ObjectStore:
+    settings = get_settings()
+    store = ObjectStore.from_settings(settings)
+    if settings.environment == "local":
+        store.ensure_bucket()  # production buckets are made by Terraform, never by the app
+    return store
+
+
+def get_store() -> ObjectStore:
+    return _store()
+
+
+StoreDep = Annotated[ObjectStore, Depends(get_store)]
