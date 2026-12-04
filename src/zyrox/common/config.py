@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     # Fake local credentials (infra/local/s3.json). Real AWS uses its role, not these.
     s3_access_key: str = "zyroxlocal"
     s3_secret_key: SecretStr = SecretStr("zyroxlocal-secret")
+    s3_bucket: str = "zyrox-local"
     valkey_url: str = "redis://127.0.0.1:6379/0"
     llm_mode: Literal["fake", "ollama", "vllm"] = "fake"
     llm_base_url: str = "http://localhost:11434"

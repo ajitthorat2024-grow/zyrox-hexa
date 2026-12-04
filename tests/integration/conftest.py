@@ -1,5 +1,6 @@
 """Fixtures for the sign-in tests on the real database."""
 
+import os
 from collections.abc import Callable, Iterator
 from uuid import UUID, uuid4
 
@@ -11,6 +12,8 @@ from apps.api.deps import get_engine
 from apps.api.main import app
 from tests.integration.helpers import PASSWORD, Person
 from zyrox.auth import passwords, tokens, totp
+from zyrox.common.config import get_settings
+from zyrox.common.storage import ObjectStore
 
 
 @pytest.fixture
@@ -60,3 +63,20 @@ def make_person(owner_engine: Engine) -> Iterator[Callable[..., Person]]:
                     {"t": tenant},
                 )
             connection.execute(text("delete from tenants where id = :t"), {"t": tenant})
+
+
+@pytest.fixture(scope="session")
+def store() -> Iterator[ObjectStore]:
+    """A real S3 bucket (the local server from docker-compose) used only by the tests."""
+    settings = get_settings().model_copy(update={"s3_bucket": f"test-{uuid4().hex[:12]}"})
+    object_store = ObjectStore.from_settings(settings)
+    try:
+        object_store.ensure_bucket()
+    except Exception as error:
+        if os.environ.get("REQUIRE_DB"):
+            raise
+        pytest.skip(f"no S3 server reachable (run `make up`): {type(error).__name__}")
+    yield object_store
+    for key in object_store.list_keys(""):
+        object_store.delete(key)
+    object_store._client.delete_bucket(Bucket=object_store.bucket)

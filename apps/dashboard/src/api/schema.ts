@@ -607,7 +607,8 @@ export interface paths {
         /** Get Messages */
         get: operations["get_messages"];
         put?: never;
-        post?: never;
+        /** Post Message */
+        post: operations["post_message_api_v1_messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1451,6 +1452,11 @@ export interface components {
             /** Passed */
             passed: boolean;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /** Status */
@@ -1535,6 +1541,19 @@ export interface components {
             permissions: string[];
             tenant: components["schemas"]["Tenant"];
             user: components["schemas"]["User"];
+        };
+        /** MessageAccepted */
+        MessageAccepted: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "duplicate" | "quarantined";
         };
         /** MessageDetail */
         MessageDetail: {
@@ -2024,6 +2043,19 @@ export interface components {
              * @enum {string}
              */
             role: "admin" | "supervisor" | "agent" | "reviewer" | "ml_lead";
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -3202,6 +3234,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_message_api_v1_messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Body Text
+                     * @default
+                     */
+                    body_text?: string;
+                    /** External Id */
+                    external_id: string;
+                    /** From */
+                    from: string;
+                    /**
+                     * Subject
+                     * @default
+                     */
+                    subject?: string;
+                    /** To */
+                    to?: string | null;
+                };
+                "message/rfc822": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

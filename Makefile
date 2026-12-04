@@ -4,7 +4,7 @@ PNPM ?= pnpm
 DASH := apps/dashboard
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: install up down migrate migrate-roundtrip seed api worker dash dashboard lint test-fast test e2e e2e-real openapi
+.PHONY: install up down migrate migrate-roundtrip seed rest-account api worker dash dashboard lint test-fast test e2e e2e-real openapi
 
 install:
 	$(UV) sync
@@ -22,6 +22,10 @@ migrate:
 # The first admin for local development. Prints the password once.
 seed:
 	$(UV) run python -m scripts.seed_admin
+
+# A REST mailbox for trying POST /api/v1/messages. Prints the API key once.
+rest-account:
+	$(UV) run python -m scripts.create_rest_account
 
 # Every migration must apply, undo and apply again, on an empty database.
 migrate-roundtrip:

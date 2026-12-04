@@ -25,6 +25,9 @@ PUBLIC: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/auth/providers"),
         ("GET", "/api/v1/auth/google/start"),
         ("GET", "/api/v1/auth/google/callback"),
+        # No session by design: another system posts mail, and its API key says which mailbox
+        # (ADR-0005). A key only ever reaches its own tenant.
+        ("POST", "/api/v1/messages"),
     }
 )
 
