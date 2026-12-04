@@ -1,0 +1,18 @@
+From: Dev Shah <dev@example.test>
+To: Acme Support <support@acme.example>
+Subject: Photo of the damage
+Message-ID: <img1@mail.example.test>
+Date: Tue, 01 Dec 2026 16:00:00 +0530
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+--BOUNDARY
+Content-Type: text/plain; charset=UTF-8
+
+--BOUNDARY
+Content-Type: image/png; name="damage.png"
+Content-Disposition: attachment; filename="damage.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+--BOUNDARY--

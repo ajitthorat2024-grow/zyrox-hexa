@@ -1,0 +1,11 @@
+From: Meera Joshi <meera@example.test>
+To: Acme Support <support@acme.example>
+Subject: Re: Callback
+Message-ID: <reply4@mail.example.test>
+In-Reply-To: <orig4@acme.example>
+References: <root4@acme.example> <orig4@acme.example>
+Date: Tue, 01 Dec 2026 12:00:00 +0530
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<div dir="ltr">Please call me back on the number I gave earlier.</div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Mon, Nov 30, 2026 at 4:00 PM Acme Support &lt;<a href="mailto:support@acme.example">support@acme.example</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex"><div>We will call you tomorrow.</div></blockquote></div>

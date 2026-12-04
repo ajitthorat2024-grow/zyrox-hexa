@@ -1,0 +1,17 @@
+From: Neha Sharma <neha@example.test>
+To: Acme Support <support@acme.example>
+Subject: Fwd: Invoice 7731 problem
+Message-ID: <fwd1@mail.example.test>
+Date: Tue, 01 Dec 2026 13:00:00 +0530
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Please look at this.
+
+---------- Forwarded message ---------
+From: Billing <billing@vendor.example>
+Date: Mon, Nov 30, 2026 at 9:00 AM
+Subject: Invoice 7731
+To: Neha Sharma <neha@example.test>
+
+You were charged twice for invoice 7731.

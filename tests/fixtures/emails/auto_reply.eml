@@ -1,0 +1,14 @@
+Return-Path: <>
+From: Mail Delivery <noreply@bigshop.example>
+To: support@acme.example
+Subject: Out of office
+Message-ID: <auto1@bigshop.example>
+Auto-Submitted: auto-replied
+Precedence: bulk
+List-Unsubscribe: <mailto:unsub@bigshop.example>
+X-Autoreply: yes
+Date: Tue, 01 Dec 2026 19:00:00 +0530
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+I am out of the office until Monday.

@@ -1,0 +1,21 @@
+From: Ravi Kumar <ravi@example.test>
+To: Acme Support <support@acme.example>
+Subject: RE: Delivery delayed
+Message-ID: <reply2@mail.example.test>
+In-Reply-To: <orig2@acme.example>
+Date: Tue, 01 Dec 2026 11:00:00 +0530
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Please cancel the order, I no longer need it.
+
+Thanks,
+Ravi
+
+-----Original Message-----
+From: Acme Support <support@acme.example>
+Sent: Monday, November 30, 2026 4:00 PM
+To: Ravi Kumar <ravi@example.test>
+Subject: Delivery delayed
+
+Your parcel is delayed by two days.
