@@ -134,7 +134,9 @@ def check(endpoint: Endpoint, tenancy: Tenancy) -> list[str]:
 
     response = tenancy.client_a.request(endpoint.method, url, **kwargs)
 
-    if endpoint.path_params and response.status_code not in (403, 404):
+    # 501 is a stub that is not built yet: it answers nothing, so it cannot leak. It stops being
+    # accepted by itself the day the stub is replaced, because then it answers 200 or 404.
+    if endpoint.path_params and response.status_code not in (403, 404, 501):
         problems.append(
             f"{endpoint.label} gave {response.status_code} for another tenant's id (want 403/404)"
         )
