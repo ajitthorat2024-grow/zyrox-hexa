@@ -21,18 +21,21 @@ class Settings(BaseSettings):
     google_client_secret: SecretStr = SecretStr("")
 
     # The app role is not a superuser, so Row-Level Security always applies to it.
-    database_url: SecretStr = SecretStr("postgresql+psycopg://app:app@localhost:5432/platform")
+    database_url: SecretStr = SecretStr("postgresql+psycopg://app:app@127.0.0.1:5432/platform")
     # The owner role is for Alembic only. Application code must never use it.
     migration_database_url: SecretStr = SecretStr(
-        "postgresql+psycopg://owner:owner@localhost:5432/platform"
+        "postgresql+psycopg://owner:owner@127.0.0.1:5432/platform"
     )
-    s3_endpoint_url: str = "http://localhost:9000"
-    valkey_url: str = "redis://localhost:6379/0"
+    s3_endpoint_url: str = "http://127.0.0.1:9000"
+    # Fake local credentials (infra/local/s3.json). Real AWS uses its role, not these.
+    s3_access_key: str = "zyroxlocal"
+    s3_secret_key: SecretStr = SecretStr("zyroxlocal-secret")
+    valkey_url: str = "redis://127.0.0.1:6379/0"
     llm_mode: Literal["fake", "ollama", "vllm"] = "fake"
     llm_base_url: str = "http://localhost:11434"
     llm_model: str = "qwen3:4b-instruct"
     embeddings_url: str = ""
-    smtp_url: str = "smtp://localhost:1025"
+    smtp_url: str = "smtp://127.0.0.1:1025"
     langfuse_host: str = ""
     send_kill_switch: bool = False
 
