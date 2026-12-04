@@ -1,5 +1,6 @@
 """Shared request helpers: the database engine, the signed-in person and the CSRF check."""
 
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Annotated
 
@@ -8,6 +9,7 @@ from sqlalchemy import Engine
 
 from zyrox.auth import google, service, tokens
 from zyrox.auth.errors import AuthError
+from zyrox.auth.permissions import permissions_for
 from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
 from zyrox.common.storage import ObjectStore
@@ -70,3 +72,15 @@ def get_store() -> ObjectStore:
 
 
 StoreDep = Annotated[ObjectStore, Depends(get_store)]
+
+
+def require_permission(permission: str) -> Callable[[service.Identity], service.Identity]:
+    """The signed-in person, or 403 if their role lacks `permission`. The dashboard only hides
+    buttons; this is the real check."""
+
+    def check(identity: IdentityDep) -> service.Identity:
+        if permission not in permissions_for(identity.role):
+            raise AuthError(403, "forbidden", "Your role cannot do this.")
+        return identity
+
+    return check

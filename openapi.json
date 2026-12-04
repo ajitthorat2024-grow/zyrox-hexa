@@ -5328,7 +5328,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Post Spam Id Block Sender",
+        "summary": "Post Block Sender",
         "tags": [
           "spam"
         ]
@@ -5363,7 +5363,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Post Spam Id Release",
+        "summary": "Post Release",
         "tags": [
           "spam"
         ]
