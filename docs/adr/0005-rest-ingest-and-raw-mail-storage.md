@@ -11,9 +11,11 @@ lives in S3.
 
 **API key per REST channel account.**
 
-- `channel_accounts.api_key_hash text` (migration 0006), unique where not null. Only the SHA-256 of
-  the key is stored. Keys are 256 bits of randomness (`zyx_` plus 43 URL-safe characters), so a fast
-  hash is enough: there is nothing to guess and no password to stretch.
+- `channel_accounts.api_key_hash text` (migration 0006), unique where not null. Only a keyed hash
+  (HMAC-SHA256 with `APP_SECRET_KEY`) of the key is stored. Keys are 256 bits of randomness (`zyx_`
+  plus 43 URL-safe characters), so a fast hash is enough: there is nothing to guess and no password to
+  stretch, and the secret means a stolen copy of the database cannot be used to check guesses.
+  Changing `APP_SECRET_KEY` invalidates every key.
 - The key is shown once, when the account is created, and is never logged. Losing it means creating
   a new key (rotate = replace the hash).
 - The caller sends `Authorization: Bearer <key>`. Finding the tenant from the key is the one lookup
@@ -50,7 +52,9 @@ defects are not a reason to quarantine (real mail has them); only mail we cannot
 
 - The isolation harness's PUBLIC list gains `POST /api/v1/messages`: it needs no session by design
   and is protected by the key instead.
-- Creating a REST mailbox is by script until the Connectors screen exists (M8):
-  `python -m scripts.create_rest_account`.
+- There is no command that prints a key. Creating a REST mailbox and showing its key once belongs to
+  the Connectors screen (M8), where the key is returned in the response. Until then tests and a
+  Python shell use `zyrox.connectors.rest.create_account`. (A script that prints a fresh credential
+  is flagged by CodeQL as clear-text logging, and hiding it in a file would only move the alert.)
 - Not in this PR: per-key rate limits (M9), a streaming parser for huge bodies, and signed
   webhook providers (SES, SendGrid, Mailgun: M8).

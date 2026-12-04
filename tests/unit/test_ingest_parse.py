@@ -1,5 +1,6 @@
 import pytest
 
+from zyrox.common.config import get_settings
 from zyrox.connectors import rest
 from zyrox.ingest import parse_headers
 
@@ -64,3 +65,16 @@ def test_keys_are_long_random_and_hashed() -> None:
     assert len(first) >= 40
     assert rest.hash_key(first) != first
     assert len(rest.hash_key(first)) == 64
+    assert rest.hash_key(first) == rest.hash_key(first)
+
+
+def test_the_hash_depends_on_the_server_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    key = rest.new_api_key()
+    before = rest.hash_key(key)
+    monkeypatch.setenv("APP_SECRET_KEY", "a-different-secret")
+    get_settings.cache_clear()
+    try:
+        assert rest.hash_key(key) != before
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()

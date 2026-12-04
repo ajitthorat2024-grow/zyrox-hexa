@@ -6,6 +6,7 @@ that everything after ingestion sees a single format.
 """
 
 import hashlib
+import hmac
 import secrets
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -14,6 +15,7 @@ from uuid import UUID
 
 from sqlalchemy import Engine, text
 
+from zyrox.common.config import get_settings
 from zyrox.common.db import tenant_session
 from zyrox.connectors.base import REGISTRY, ChannelAccountRef, RawMessage
 
@@ -26,7 +28,11 @@ def new_api_key() -> str:
 
 
 def hash_key(key: str) -> str:
-    return hashlib.sha256(key.encode()).hexdigest()
+    """Keyed hash (HMAC-SHA256 with APP_SECRET_KEY): a copy of the database alone cannot be used to
+    check guesses. Keys are 256 random bits, so a slow password hash would only cost time per call.
+    Changing APP_SECRET_KEY invalidates every key."""
+    pepper = get_settings().app_secret_key.get_secret_value().encode()
+    return hmac.new(pepper, key.encode(), hashlib.sha256).hexdigest()
 
 
 def create_account(
