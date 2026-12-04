@@ -54,12 +54,20 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--strict-markers --import-mode=importlib"
 
+[tool.coverage.run]
+source = ["src", "apps"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "pyyaml>=6.0.4",
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
