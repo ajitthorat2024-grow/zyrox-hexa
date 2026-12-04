@@ -96,7 +96,6 @@ _stub(
     s.Page[s.ReviewItem],
     query={"status": str | None, **_PAGING},
 )
-_stub("GET", "/spam", s.Page[s.SpamItem], query={"reason": s.SpamReason | None, **_PAGING})
 _stub(
     "GET",
     "/conversations",
@@ -147,10 +146,7 @@ _stub("POST", "/review-items/{id}/approve", None, s.ApproveRequest)
 _stub("POST", "/review-items/{id}/reject", None, s.RejectRequest)
 _stub("POST", "/review-items/{id}/assign", None, s.AssignRequest)
 
-# Spam
-_stub("GET", "/spam/stats", s.SpamStats)
-_stub("POST", "/spam/{id}/release")
-_stub("POST", "/spam/{id}/block-sender", None, s.BlockSenderRequest)
+# Spam: real routes in spam_routes.py
 
 # Chats
 _stub("GET", "/conversations/stats", s.ConversationStats)

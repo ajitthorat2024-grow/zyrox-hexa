@@ -5,6 +5,7 @@ PERMISSIONS: dict[str, list[str]] = {
         "approvals:decide",
         "messages:escalate",
         "messages:correct",
+        "spam:read",
         "spam:release",
         "spam:block",
         "chats:handle",
@@ -17,6 +18,7 @@ PERMISSIONS: dict[str, list[str]] = {
         "team:read",
     ],
     "supervisor": [
+        "spam:read",
         "approvals:assign",
         "audit:read",
         "audit:export",
@@ -27,10 +29,11 @@ PERMISSIONS: dict[str, list[str]] = {
         "approvals:decide",
         "messages:escalate",
         "messages:correct",
+        "spam:read",
         "spam:release",
         "chats:handle",
     ],
-    "reviewer": ["messages:correct"],
+    "reviewer": ["messages:correct", "spam:read"],
     "ml_lead": [],
 }
 

@@ -915,7 +915,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Spam Id Block Sender */
+        /** Post Block Sender */
         post: operations["post_spam_id_block_sender"];
         delete?: never;
         options?: never;
@@ -932,7 +932,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Spam Id Release */
+        /** Post Release */
         post: operations["post_spam_id_release"];
         delete?: never;
         options?: never;

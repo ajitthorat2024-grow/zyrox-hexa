@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from apps.api.auth_routes import router as auth_router
 from apps.api.ingest_routes import router as ingest_router
+from apps.api.spam_routes import router as spam_router
 from apps.api.stubs import router as stub_router
 from zyrox.auth.errors import AuthError
 
@@ -38,4 +39,5 @@ def healthz() -> Health:
 
 app.include_router(auth_router)
 app.include_router(ingest_router)
+app.include_router(spam_router)
 app.include_router(stub_router)
