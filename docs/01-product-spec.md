@@ -90,4 +90,5 @@ Email routed under 60 s; chat first words P95 1.5 s, full answer 4 s; 99.5% mont
 
 - **Raw mail is kept 90 days** (2026-12-04), not the 365-day default. Audit events keep their own, longer retention. The `retention_days` default in `tenant_settings` is now 90 (migration 0003).
 - **Admins must set up an authenticator app** (2026-12-04) before they get a session. Other roles may sign in with a password alone until a later decision.
+- **Spam is kept 30 days** (2026-12-04), shorter than other raw mail (90 days), as in Developer Guide 9.5. Released spam becomes ordinary mail and follows the 90-day rule.
 - **Google sign-in is built but switched off** until a Google client ID and secret are set.
