@@ -15,21 +15,10 @@ from uuid import uuid4
 import psycopg
 from alembic import command
 from alembic.config import Config
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
 from sqlalchemy.engine import URL, make_url
 
+from scripts import pg_admin
 from zyrox.common.config import get_settings
-
-
-def _admin_conninfo(url: URL, database: str) -> str:
-    return make_conninfo(
-        host=url.host or "127.0.0.1",
-        port=url.port or 5432,
-        user="postgres",
-        password=os.environ.get("POSTGRES_ADMIN_PASSWORD", "postgres"),
-        dbname=database,
-    )
 
 
 @contextmanager
@@ -39,32 +28,13 @@ def throwaway_database(prefix: str = "roundtrip") -> Iterator[URL]:
     if settings.environment != "local":
         raise RuntimeError("Refusing: this only works against a local database.")
     owner = make_url(settings.migration_database_url.get_secret_value())
+    host, port = owner.host or "127.0.0.1", owner.port or 5432
     name = f"{prefix}_{uuid4().hex[:10]}"
-    ident = sql.Identifier(name)
-    with psycopg.connect(_admin_conninfo(owner, "postgres"), autocommit=True) as admin:
-        admin.execute(sql.SQL("create database {}").format(ident))
+    pg_admin.create_database(host, port, name)
     try:
-        # The same grants as infra/local/postgres-init.sql gives the real database (the roles
-        # themselves already exist for the whole server).
-        with psycopg.connect(_admin_conninfo(owner, name), autocommit=True) as db:
-            db.execute("create extension if not exists vector")
-            db.execute(
-                sql.SQL("grant connect on database {} to owner, app").format(ident),
-            )
-            db.execute("grant usage, create on schema public to owner")
-            db.execute("grant usage on schema public to app")
-            db.execute(
-                "alter default privileges for role owner in schema public"
-                " grant select, insert, update, delete on tables to app"
-            )
-            db.execute(
-                "alter default privileges for role owner in schema public"
-                " grant usage, select on sequences to app"
-            )
         yield owner.set(database=name)
     finally:
-        with psycopg.connect(_admin_conninfo(owner, "postgres"), autocommit=True) as admin:
-            admin.execute(sql.SQL("drop database if exists {} with (force)").format(ident))
+        pg_admin.drop_database(host, port, name)
 
 
 def run_migrations(url: URL, steps: tuple[str, ...]) -> None:

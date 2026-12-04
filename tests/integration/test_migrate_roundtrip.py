@@ -11,7 +11,8 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.engine import make_url
 
-from scripts.migrate_roundtrip import _admin_conninfo, run_migrations, throwaway_database
+from scripts import pg_admin
+from scripts.migrate_roundtrip import run_migrations, throwaway_database
 from tests.integration.helpers import Person
 from zyrox.common.config import get_settings
 
@@ -25,9 +26,7 @@ def real_database_has_data(
 
 def database_exists(name: str) -> bool:
     server = make_url(get_settings().migration_database_url.get_secret_value())
-    with psycopg.connect(_admin_conninfo(server, "postgres")) as c:
-        row = c.execute("select 1 from pg_database where datname = %s", (name,)).fetchone()
-    return row is not None
+    return pg_admin.database_exists(server.host or "127.0.0.1", server.port or 5432, name)
 
 
 def count_rows(engine: Engine) -> tuple[int, int]:

@@ -15,7 +15,8 @@ from zyrox.common.config import get_settings
 from zyrox.common.migrations import downgrade_allowed
 
 if context.config.config_file_name is not None:
-    fileConfig(context.config.config_file_name)
+    # Keep the application's own loggers working when Alembic is run inside another process.
+    fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
 url = get_settings().migration_database_url.get_secret_value()
 database = make_url(url).database
