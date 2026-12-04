@@ -58,3 +58,15 @@ Everything after the claim, including the handler's reads and writes, runs insid
   tells the retention job which rule applies: released spam is ordinary mail from the release date.
 - `customer_links`, `classifications`, `attachments` and the effect tables are not here. They belong
   to M4 and M5 and get their own ADR.
+
+## Addendum 2026-12-04 (M3 PR 2, job queue)
+
+- The de-duplication index is on `(tenant_id, kind, dedupe_key)`, not `(kind, dedupe_key)`
+  (migration 0005). Without `tenant_id`, one tenant's job could silently block another's.
+- Queue API (`zyrox.queue`): `enqueue` runs in the caller's tenant session, so the job and the data
+  it belongs to commit together. `process` runs the handler and marks the job `done` in one
+  transaction. A failing handler's work rolls back and the job is retried with back-off (30 s
+  doubling, capped at one hour, plus or minus 20 %). `last_error` stores the exception class name
+  only, because a message could contain email text.
+- A run may only finish or fail a job it still owns: the update checks `status = 'running'` and the
+  attempt number, so a slow worker whose job was reaped and given to another cannot overwrite it.

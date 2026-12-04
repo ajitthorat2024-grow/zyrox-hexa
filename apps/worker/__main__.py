@@ -5,7 +5,9 @@ import signal
 import threading
 from types import FrameType
 
+from apps.worker.handlers import HANDLERS
 from apps.worker.runner import run
+from zyrox.common.db import make_engine
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -18,7 +20,11 @@ def main() -> None:
 
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
-    run(stop)
+    engine = make_engine()
+    try:
+        run(stop, engine, HANDLERS)
+    finally:
+        engine.dispose()
 
 
 if __name__ == "__main__":
