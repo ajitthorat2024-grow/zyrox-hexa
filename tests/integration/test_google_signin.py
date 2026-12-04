@@ -79,7 +79,12 @@ def finish(client: TestClient, state: str) -> tuple[str, str | None]:
     return response.headers["location"], response.cookies.get("zyrox_session")
 
 
-def test_google_is_off_until_it_is_configured(client: TestClient) -> None:
+def test_google_is_off_until_it_is_configured(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Whatever the developer has in .env, this test sees an unconfigured Google.
+    unconfigured = Settings(google_client_id="", google_client_secret="")
+    monkeypatch.setattr(auth_routes, "get_settings", lambda: unconfigured)
     assert client.get(f"{API}/auth/providers").json() == {"google": False}
     refused = client.get(f"{API}/auth/google/start", follow_redirects=False)
     assert (refused.status_code, refused.json()["code"]) == (404, "google_disabled")

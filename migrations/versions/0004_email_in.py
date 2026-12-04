@@ -12,15 +12,6 @@ down_revision: str | None = "0003"
 branch_labels: str | None = None
 depends_on: str | None = None
 
-TENANT_TABLES = (
-    "channel_accounts",
-    "sync_cursors",
-    "inbound_messages",
-    "jobs",
-    "spam_verdicts",
-    "sender_blocklist",
-)
-
 
 def upgrade() -> None:
     op.execute(
@@ -158,15 +149,26 @@ def upgrade() -> None:
         """
     )
 
-    for table in TENANT_TABLES:
-        op.execute(f"alter table {table} enable row level security")
-        op.execute(
-            f"""
-            create policy tenant_isolation on {table}
-              using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
-              with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
-            """
-        )
+    # One fixed statement, no string building in Python: the loop runs inside Postgres.
+    op.execute(
+        """
+        do $$
+        declare t text;
+        begin
+          foreach t in array array[
+            'channel_accounts', 'sync_cursors', 'inbound_messages',
+            'jobs', 'spam_verdicts', 'sender_blocklist'
+          ] loop
+            execute format('alter table %I enable row level security', t);
+            execute format(
+              'create policy tenant_isolation on %I'
+              || ' using (tenant_id = nullif(current_setting(%L, true), %L)::uuid)'
+              || ' with check (tenant_id = nullif(current_setting(%L, true), %L)::uuid)',
+              t, 'app.tenant_id', '', 'app.tenant_id', '');
+          end loop;
+        end $$
+        """
+    )
 
     # The worker looks for the next job before any tenant is known. These two functions are the
     # only way across tenants: they run as the migration role and touch only the queue.
@@ -207,13 +209,18 @@ def upgrade() -> None:
         $$
         """
     )
-    for signature in ("jobs_claim(text, int)", "jobs_reap(interval)"):
-        op.execute(f"revoke all on function {signature} from public")
-        op.execute(f"grant execute on function {signature} to app")
+    op.execute("revoke all on function jobs_claim(text, int) from public")
+    op.execute("grant execute on function jobs_claim(text, int) to app")
+    op.execute("revoke all on function jobs_reap(interval) from public")
+    op.execute("grant execute on function jobs_reap(interval) to app")
 
 
 def downgrade() -> None:
     op.execute("drop function if exists jobs_reap(interval)")
     op.execute("drop function if exists jobs_claim(text, int)")
-    for table in reversed(TENANT_TABLES):
-        op.execute(f"drop table if exists {table} cascade")
+    op.execute("drop table if exists sender_blocklist cascade")
+    op.execute("drop table if exists spam_verdicts cascade")
+    op.execute("drop table if exists jobs cascade")
+    op.execute("drop table if exists inbound_messages cascade")
+    op.execute("drop table if exists sync_cursors cascade")
+    op.execute("drop table if exists channel_accounts cascade")
