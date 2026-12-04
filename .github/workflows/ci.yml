@@ -22,7 +22,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
-      - run: uv run pytest
+      - name: Tests, and a coverage floor (no database here, so the database tests skip)
+        run: uv run pytest --cov --cov-fail-under=65
 
   dashboard:
     runs-on: ubuntu-24.04
@@ -59,10 +60,10 @@ jobs:
       - run: make migrate
       - name: Migrations apply, roll back and apply again
         run: make migrate-roundtrip
-      - name: Row-Level Security and sign-in tests on the real database
+      - name: All tests on the real database, with the real coverage gate
         env:
           REQUIRE_DB: "1"
-        run: uv run pytest tests/isolation tests/integration -v
+        run: uv run pytest -v --cov --cov-fail-under=90
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: apps/dashboard/package.json
