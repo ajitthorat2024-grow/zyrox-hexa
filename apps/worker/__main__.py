@@ -5,9 +5,11 @@ import signal
 import threading
 from types import FrameType
 
-from apps.worker.handlers import HANDLERS
+from apps.worker.handlers import build_handlers
 from apps.worker.runner import run
+from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
+from zyrox.common.storage import ObjectStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -20,9 +22,13 @@ def main() -> None:
 
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
+    settings = get_settings()
+    store = ObjectStore.from_settings(settings)
+    if settings.environment == "local":
+        store.ensure_bucket()  # production buckets are made by Terraform, never by the app
     engine = make_engine()
     try:
-        run(stop, engine, HANDLERS)
+        run(stop, engine, build_handlers(store))
     finally:
         engine.dispose()
 

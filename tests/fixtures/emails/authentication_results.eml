@@ -1,0 +1,14 @@
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example.test header.s=sel1;
+       spf=softfail (google.com: domain does not designate) smtp.mailfrom=asha@example.test;
+       dmarc=fail (p=REJECT sp=REJECT dis=NONE) header.from=example.test
+Authentication-Results: forged.example; spf=pass; dkim=pass; dmarc=pass
+From: Asha Rao <asha@example.test>
+To: support@acme.example
+Subject: Hello
+Message-ID: <auth1@mail.example.test>
+Date: Tue, 01 Dec 2026 20:00:00 +0530
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hello, I need help with my account settings please.
