@@ -23,11 +23,10 @@ migrate:
 seed:
 	$(UV) run python -m scripts.seed_admin
 
-# Every migration must apply, undo and apply again, on an empty database.
+# Every migration must apply, undo and apply again. Runs on a throwaway database that is dropped
+# afterwards: undoing migrations deletes data, so it never touches your real local database.
 migrate-roundtrip:
-	$(UV) run alembic upgrade head
-	$(UV) run alembic downgrade base
-	$(UV) run alembic upgrade head
+	$(UV) run python -m scripts.migrate_roundtrip
 
 api:
 	$(UV) run uvicorn apps.api.main:app --reload --port 8000
