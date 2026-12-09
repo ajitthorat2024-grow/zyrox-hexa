@@ -80,3 +80,23 @@ def store() -> Iterator[ObjectStore]:
     for key in object_store.list_keys(""):
         object_store.delete(key)
     object_store._client.delete_bucket(Bucket=object_store.bucket)
+
+
+IMAP_HOST = os.environ.get("IMAP_TEST_HOST", "127.0.0.1")
+IMAP_PORT = int(os.environ.get("IMAP_TEST_PORT", "3143"))
+IMAP_USER = "imap-test"
+IMAP_PASSWORD = "imap-test"  # noqa: S105  (the fake mailbox in docker-compose.yml)
+
+
+@pytest.fixture(scope="session")
+def imap_server() -> Iterator[tuple[str, int]]:
+    """The local IMAP server from docker-compose (GreenMail)."""
+    import imaplib
+
+    try:
+        imaplib.IMAP4(IMAP_HOST, IMAP_PORT, timeout=3).logout()
+    except Exception as error:
+        if os.environ.get("REQUIRE_DB"):
+            raise
+        pytest.skip(f"no IMAP server reachable (run `make up`): {type(error).__name__}")
+    yield IMAP_HOST, IMAP_PORT

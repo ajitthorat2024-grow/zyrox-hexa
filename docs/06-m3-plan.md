@@ -77,8 +77,10 @@ real mail sources on top of an already-tested pipeline, which keeps the risky Go
   deletes from our own job and treats the S3 rule as a second layer.
 - The native PostgreSQL on this machine uses port 5432, so the compose database runs on 5433
   (`POSTGRES_PORT=5433`). Tests use `DATABASE_URL`; point both URLs at 5433 to test against compose.
-- IMAP needs a test server. Pick one in PR 7 (a small image with a pinned digest), under the same
-  rule as ADR-0002: pull it and prove it before relying on it.
+- IMAP test server: GreenMail 2.1.8, pinned by digest in `docker-compose.yml` (ADR-0008). Proved
+  before use: login, APPEND, UIDVALIDITY changes for a new folder, wrong passwords refused. Known
+  quirks: it under-reports `RFC822.SIZE`, and DELETE of a folder another client opened drops the
+  session; the tests work around both.
 
 ## Starting point for the next session
 
