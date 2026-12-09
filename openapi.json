@@ -500,6 +500,16 @@
             "title": "Method",
             "type": "string"
           },
+          "needs_person": {
+            "default": false,
+            "title": "Needs Person",
+            "type": "boolean"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
           "topic": {
             "title": "Topic",
             "type": "string"

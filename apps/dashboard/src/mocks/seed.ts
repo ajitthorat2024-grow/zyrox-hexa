@@ -211,6 +211,8 @@ export function seedMessages(): Schemas["MessageDetail"][] {
         entities: entities.map(([type, value]) => ({ type, value })),
         confidence,
         method: "llm",
+        needs_person: false,
+        reason: "Asks where a refund is",
       },
       customer: { id: `c-${id}`, display, match_method: display, summary },
       reply: {

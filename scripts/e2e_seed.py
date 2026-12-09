@@ -12,12 +12,14 @@ from pathlib import Path
 from sqlalchemy import Engine, create_engine, text
 
 from zyrox.auth.seed import create_user
+from zyrox.classify import make_handler as classify_handler
 from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import rest
 from zyrox.connectors.base import ChannelAccountRef, RawMessage
 from zyrox.ingest import ingest
+from zyrox.llm import get_client
 from zyrox.preprocess import make_handler as preprocess_handler
 from zyrox.queue import run_once
 from zyrox.spam import make_handler as spam_handler
@@ -61,7 +63,11 @@ def feed_mail(owner: Engine) -> None:
     for name in MAILS:
         data = (FIXTURES / f"{name}.eml").read_bytes()
         ingest(engine, store, account, RawMessage(name, data, datetime.now(UTC)))
-    handlers = {"preprocess": preprocess_handler(store), "spam_check": spam_handler(store)}
+    handlers = {
+        "preprocess": preprocess_handler(store),
+        "spam_check": spam_handler(store),
+        "classify": classify_handler(engine, store, get_client()),  # fake model: rules only
+    }
     while run_once(engine, handlers):
         pass
 
@@ -79,9 +85,11 @@ def main() -> int:
         if tenant is not None:
             for statement in (
                 text("delete from jobs where tenant_id = :t"),
+                text("delete from classifications where tenant_id = :t"),
                 text("delete from spam_verdicts where tenant_id = :t"),
                 text("delete from sender_blocklist where tenant_id = :t"),
                 text("delete from inbound_messages where tenant_id = :t"),
+                text("delete from topics where tenant_id = :t"),
             ):
                 connection.execute(statement, {"t": tenant})
             connection.execute(
