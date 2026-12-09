@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     llm_mode: Literal["fake", "ollama", "vllm"] = "fake"
     llm_base_url: str = "http://localhost:11434"
     llm_model: str = "qwen3:4b-instruct"
+    llm_timeout_seconds: float = 60.0
     embeddings_url: str = ""
     smtp_url: str = "smtp://127.0.0.1:1025"
     langfuse_host: str = ""
