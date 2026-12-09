@@ -77,11 +77,13 @@ def main() -> int:
             text("select id from tenants where name = :n"), {"n": TENANT}
         ).scalar()
         if tenant is not None:
-            for table in ("jobs", "spam_verdicts", "sender_blocklist", "inbound_messages"):
-                connection.execute(
-                    text(f"delete from {table} where tenant_id = :t"),  # noqa: S608
-                    {"t": tenant},
-                )
+            for statement in (
+                text("delete from jobs where tenant_id = :t"),
+                text("delete from spam_verdicts where tenant_id = :t"),
+                text("delete from sender_blocklist where tenant_id = :t"),
+                text("delete from inbound_messages where tenant_id = :t"),
+            ):
+                connection.execute(statement, {"t": tenant})
             connection.execute(
                 text("delete from channel_accounts where tenant_id = :t"), {"t": tenant}
             )
