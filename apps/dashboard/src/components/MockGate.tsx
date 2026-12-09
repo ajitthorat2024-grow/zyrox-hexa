@@ -9,8 +9,8 @@ import { handlers } from "@/mocks/handlers";
 
 import { MOCK_MODE } from "./Providers";
 
-/** In "auth" mode these go to the real API: sign-in, the Inbox and Spam. */
-const realPaths = /\/api\/v1\/(auth\/|me$|messages|spam)/;
+/** In "auth" mode these go to the real API: sign-in, the Inbox, Spam and the approval count. */
+const realPaths = /\/api\/v1\/(auth\/|me$|messages|spam|review-items\/count)/;
 const active =
   MOCK_MODE === "auth" ? handlers.filter((h) => !realPaths.test(String(h.info.path))) : handlers;
 

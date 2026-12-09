@@ -151,6 +151,11 @@ function Attachments({ items }: { items: Schemas["Attachment"][] }) {
   );
 }
 
+/** The person's name; the address only when the mail came without one. */
+function senderName(m: { from_name: string; from_email: string }) {
+  return m.from_name.trim() || m.from_email;
+}
+
 function Detail({ id, topics }: { id: string; topics: string[] }) {
   const { can } = useSession();
   const { mask } = useRedact();
@@ -166,7 +171,10 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
         <div className="flex flex-col gap-4 p-[22px]">
           <div>
             <p className="text-[13px] text-muted">
-              {mask(m.from_email)} · {formatTime(m.received_at)}
+              <span title={mask(m.from_email)} data-testid="sender">
+                {mask(senderName(m))}
+              </span>{" "}
+              · {formatTime(m.received_at)}
             </p>
             <h2 className="mt-1 font-display text-xl leading-snug font-bold">{mask(m.subject)}</h2>
           </div>
@@ -295,7 +303,7 @@ export default function InboxPage() {
     <>
       <PageHeader
         title="Inbox"
-        intro="Every email, sorted by AI into a topic. Most are already answered; you only open the ones you want to check."
+        intro="Every email that reached you and passed the spam filter. AI topics and automatic replies are not switched on yet, so every email waits for a person."
       />
       <FilterChips
         label="Filter by AI topic"
@@ -331,17 +339,17 @@ export default function InboxPage() {
                     selected={m.id === selected}
                     onSelect={() => set({ msg: m.id })}
                   >
-                    <Avatar name={m.from_name} text={initials(m.from_name)} />
+                    <Avatar name={senderName(m)} text={initials(senderName(m))} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="flex items-baseline gap-2">
-                        <span className="font-semibold">{mask(m.from_name)}</span>
+                        <span className="font-semibold">{mask(senderName(m))}</span>
                         <span className="ml-auto font-mono text-xs text-muted">
                           {formatTime(m.received_at)}
                         </span>
                       </span>
                       <span className="truncate font-medium">{mask(m.subject)}</span>
                       <span className="flex flex-wrap gap-1.5">
-                        <Chip tone="topic">{m.topic}</Chip>
+                        {m.topic && <Chip tone="topic">{m.topic}</Chip>}
                         <Chip tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Chip>
                         {m.has_attachments && <Chip>Attachment</Chip>}
                       </span>
