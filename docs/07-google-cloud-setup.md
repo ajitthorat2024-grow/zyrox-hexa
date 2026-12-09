@@ -73,7 +73,7 @@ Then, in the left menu:
    | --- | --- | --- |
    | `openid` | Sign in: proves who the person is | Non-sensitive |
    | `https://www.googleapis.com/auth/userinfo.email` | Sign in: the verified email address | Non-sensitive |
-   | `https://www.googleapis.com/auth/gmail.modify` | Gmail connector: read mail, create labels, mark mail, set up push (`users.watch`) | **Restricted** |
+   | `https://www.googleapis.com/auth/gmail.readonly` | Gmail connector: read mail and set up push (`users.watch`). It never labels, marks, moves or sends (ADR-0012) | **Restricted** |
 
    If the scope list does not show them, paste the full scope URLs into the **Manually add scopes**
    box. Do **not** add `gmail.send`: replies go out through Amazon SES (Developer Guide 9.1), and
@@ -194,12 +194,12 @@ path to it.
 - **`access_type=offline` and `prompt=consent`:** the connector must send both, or Google issues no
   refresh token the second time. The code will, and the plan has a test for it.
 - **Sign-in and the connector use different scopes on purpose.** Signing in asks only for `openid` and
-  `email`. Connecting a mailbox asks for `gmail.modify` separately, and the connector does not reuse
+  `email`. Connecting a mailbox asks for `gmail.readonly` separately, and the connector does not reuse
   the sign-in token.
 
 ## Before real clients: this is a business decision, not a setting
 
-`gmail.modify` is a **restricted** scope. Google requires apps that use restricted scopes with an
+`gmail.readonly` is a **restricted** scope. Google requires apps that use restricted scopes with an
 **External** audience to pass **verification**, and apps that store or process that data on a server
 to pass an independent **security assessment** (CASA, run by Google-approved labs, with a fee and a
 yearly renewal). Until then the app stays in *Testing*, limited to 100 named users. The Developer
@@ -210,7 +210,7 @@ Ways a client's mailbox can be connected without our own verification, to be inv
 
 | Route | How it works | Open question |
 | --- | --- | --- |
-| **Domain-wide delegation** | The client's Workspace admin authorises our service account and the `gmail.modify` scope in their Admin Console. No per-user consent screen. | Whether Google still requires verification and an assessment of us for this route. I found conflicting discussion and no official statement. **Ask Google or a lawyer before relying on it.** |
+| **Domain-wide delegation** | The client's Workspace admin authorises our service account and the `gmail.readonly` scope in their Admin Console. No per-user consent screen. | Whether Google still requires verification and an assessment of us for this route. I found conflicting discussion and no official statement. **Ask Google or a lawyer before relying on it.** |
 | **Client creates the OAuth app in their own project** | Their app is Internal to their organisation, so no public verification. | Needs the client's admin to do cloud setup: heavy for small clients. |
 | **IMAP/SMTP** with an app password | No Google review. | Google is retiring password-based access for many accounts; check current status. |
 | **Pass verification and assessment ourselves** | The normal route for a public Gmail product. | Cost, weeks of lead time, and a security questionnaire. |
@@ -224,7 +224,7 @@ up by the Gmail review. For development, one client for both, as set up above, i
 - [ ] Project `zyrox-hexa-dev` created; Project ID written down
 - [ ] Gmail API and Cloud Pub/Sub API enabled
 - [ ] Consent screen: app name Zyrox Hexa; audience chosen; test users added (External)
-- [ ] Three scopes added: `openid`, `userinfo.email`, `gmail.modify`
+- [ ] Three scopes added: `openid`, `userinfo.email`, `gmail.readonly`
 - [ ] Web client with the two redirect URIs; ID and secret saved in `.env` only
 - [ ] Test Gmail account created and listed as a test user
 - [ ] (Later) topic, permission for `gmail-api-push@system.gserviceaccount.com`, push subscription, tunnel

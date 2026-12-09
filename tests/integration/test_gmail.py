@@ -606,3 +606,39 @@ def test_the_secret_store_refuses_odd_names_and_outside_local(
         secrets.store_secret("name", "value")
     with pytest.raises(secrets.SecretUnavailable):
         secrets.resolve("file:name")
+
+
+# --- the mailbox is never changed -----------------------------------------------------------
+
+
+def test_the_connector_only_reads_and_asks_for_the_read_only_scope(
+    box: Mailbox, store: ObjectStore, settings: Settings
+) -> None:
+    assert api.SCOPE.endswith("/gmail.readonly")
+    for n in (1, 2, 3):
+        box.google.deliver(f"m{n}", mail(n))
+    box.sync(store)
+    box.google.deliver("m4", mail(4))
+    box.sync(store)  # history path
+    box.google.forgotten_before = 10**9
+    box.google.deliver("m5", mail(5))
+    box.sync(store)  # 404 recovery path
+    gmail.renew_watch(box.engine, box.tenant, box.account, box.google.client)
+
+    calls = box.google.calls
+    assert calls and any("/messages/" in c for c in calls)
+    writes = [c for c in calls if not c.startswith("GET ")]
+    # The only writes: the token exchange and the push-notification watch. Never a label, a
+    # read flag, a move, a trash, a draft or a send.
+    assert all(c.endswith("/token") or c.endswith("/watch") for c in writes), writes
+    assert not any(word in c for c in calls for word in ("modify", "trash", "send", "drafts"))
+
+
+def test_a_full_sync_logs_no_mail_text(
+    box: Mailbox, store: ObjectStore, caplog: pytest.LogCaptureFixture
+) -> None:
+    box.google.deliver("m1", mail(1))
+    with caplog.at_level(logging.DEBUG):
+        box.sync(store)
+    for private in ("Message 1", "Please help with order 1", "asha1@example.test", "Asha Rao"):
+        assert private not in caplog.text

@@ -23,3 +23,12 @@ playwright-report/
 
 # Local secret store and downloaded credentials (never commit)
 .secrets/
+
+# Real mail must never reach git. Only the fake fixtures are tracked (ADR-0012).
+*.eml
+*.mbox
+*.msg
+*.pst
+*.emlx
+!tests/fixtures/emails/*.eml
+local-mail/

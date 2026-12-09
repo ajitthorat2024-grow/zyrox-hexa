@@ -17,7 +17,8 @@ from zyrox.common.config import Settings
 
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105  (a public URL, not a secret)
-SCOPE = "https://www.googleapis.com/auth/gmail.modify"
+# Read-only: the connector never labels, marks, moves or sends (ADR-0012).
+SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 TIMEOUT_SECONDS = 30.0
 
 # Google's cost of each call in quota units (Developer Guide 9.1); the limit is 6,000 a minute.
