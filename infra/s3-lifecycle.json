@@ -1,0 +1,22 @@
+{
+  "Rules": [
+    {
+      "ID": "backstop-raw-mail-100-days",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "raw/" },
+      "Expiration": { "Days": 100 }
+    },
+    {
+      "ID": "backstop-text-documents-100-days",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "text/" },
+      "Expiration": { "Days": 100 }
+    },
+    {
+      "ID": "abort-stale-multipart-uploads",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 2 }
+    }
+  ]
+}
