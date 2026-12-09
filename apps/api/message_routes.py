@@ -1,4 +1,4 @@
-"""The Inbox (S3): list, counts and one message. Changing messages arrives with M4."""
+"""The Inbox (S3): list, counts and one message. Correcting a topic arrives in a later M4 PR."""
 
 from typing import Any
 from uuid import UUID
@@ -23,7 +23,7 @@ def _summary(row: inbox.Row) -> dict[str, Any]:
         "from_email": row.from_email,
         "subject": row.subject,
         "received_at": row.received_at,
-        "topic": "",  # no classifier until M4
+        "topic": row.topic,
         "status": "with_person",
         "has_attachments": row.has_attachments,
     }
@@ -93,7 +93,7 @@ def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -
         **_summary(found.row),
         body_text=found.body_text,
         attachments=[],  # attachment scanning arrives in M4
-        classification=None,
+        classification=found.classification,
         customer=None,
         reply=None,
         trace_id=found.trace_id,

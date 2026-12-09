@@ -158,6 +158,8 @@ class Classification(BaseModel):
     entities: list[Entity]
     confidence: float
     method: Literal["rule", "ml", "llm"]
+    needs_person: bool = False
+    reason: str = ""
 
 
 class CustomerMatch(BaseModel):
@@ -176,7 +178,7 @@ class Reply(BaseModel):
 class MessageDetail(MessageSummary):
     body_text: str
     attachments: list[Attachment]
-    classification: Classification | None  # empty until the classifier exists (M4)
+    classification: Classification | None  # empty until the message is classified
     customer: CustomerMatch | None
     reply: Reply | None
     trace_id: str

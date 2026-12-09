@@ -25,7 +25,9 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
   await row.click();
   await expect(page.getByText("no refund")).toBeVisible();
   await expect(page.getByText("We have started your refund")).toHaveCount(0); // old mail cut off
-  await expect(page.getByText("Not read by the AI yet")).toBeVisible();
+  await expect(page.getByText("Refunds · REFUND_STATUS")).toBeVisible();
+  await expect(page.getByText("Matched a known phrase")).toBeVisible();
+  await expect(page.getByText("Not read by the AI yet")).toHaveCount(0);
 
   // Redact PII hides addresses on screen and comes back off (same sign-in: a code works once).
   // The sender shows by name; the address is in its tooltip, and masked when redacting.

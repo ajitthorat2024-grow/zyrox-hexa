@@ -2,19 +2,25 @@
 
 from sqlalchemy import Engine
 
+from zyrox.classify import make_handler as classify_handler
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import gmail
 from zyrox.connectors.sync import make_handler as imap_handler
+from zyrox.llm import LlmClient, get_client
 from zyrox.preprocess import make_handler as preprocess_handler
 from zyrox.queue import Handler
 from zyrox.retention import make_handler as retention_handler
 from zyrox.spam import make_handler as spam_handler
 
 
-def build_handlers(engine: Engine, store: ObjectStore) -> dict[str, Handler]:
+def build_handlers(
+    engine: Engine, store: ObjectStore, llm: LlmClient | None = None
+) -> dict[str, Handler]:
+    model = llm or get_client()
     return {
         "preprocess": preprocess_handler(store),
         "spam_check": spam_handler(store),
+        "classify": classify_handler(engine, store, model),
         "imap_sync": imap_handler(engine, store),
         "gmail_sync": gmail.make_sync_handler(engine, store),
         "gmail_watch": gmail.make_watch_handler(engine),

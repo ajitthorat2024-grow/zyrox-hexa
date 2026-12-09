@@ -208,6 +208,18 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
                   {m.classification.confidence.toFixed(2)} (
                   {confidenceWord(m.classification.confidence)})
                 </dd>
+                {m.classification.reason && (
+                  <>
+                    <dt className="text-muted">Why</dt>
+                    <dd>{mask(m.classification.reason)}</dd>
+                  </>
+                )}
+                {m.classification.needs_person && (
+                  <>
+                    <dt className="text-muted">Next</dt>
+                    <dd className="font-semibold">A person should check this one</dd>
+                  </>
+                )}
                 <dt className="text-muted">Customer</dt>
                 <dd>
                   {m.customer ? `${m.customer.display} · ${m.customer.summary}` : "Not matched"}

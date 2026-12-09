@@ -1344,6 +1344,16 @@ export interface components {
              * @enum {string}
              */
             method: "rule" | "ml" | "llm";
+            /**
+             * Needs Person
+             * @default false
+             */
+            needs_person: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
             /** Topic */
             topic: string;
         };
