@@ -78,18 +78,7 @@ _PAGING: dict[str, Any] = {"cursor": str | None, "limit": int | None}
 _stub("GET", "/stats/overview", s.OverviewStats, query={"range": s.Range})
 _stub("GET", "/stats/hourly", s.HourlyStats, query={"date": date | None})
 _stub("GET", "/stats/outcomes", s.OutcomeStats, query={"range": s.Range})
-_stub(
-    "GET",
-    "/messages/topic-counts",
-    dict[str, int],
-    query={"range": s.Range | None},
-)
-_stub(
-    "GET",
-    "/messages",
-    s.Page[s.MessageSummary],
-    query={"topic": str | None, "status": s.MessageStatus | None, "q": str | None, **_PAGING},
-)
+# Messages (list, counts, one): real routes in message_routes.py
 _stub(
     "GET",
     "/review-items",
@@ -134,7 +123,6 @@ _stub("POST", "/kb/documents", s.KbDocument, openapi_extra=_UPLOAD)
 _stub("GET", "/aiops/health", s.AiHealth)
 
 # Inbox
-_stub("GET", "/messages/{id}", s.MessageDetail)
 _stub("GET", "/attachments/{id}/url", s.SignedUrl)
 _stub("POST", "/messages/{id}/corrections", None, s.CorrectionRequest)
 _stub("POST", "/messages/{id}/escalate", None, s.ReasonRequest)

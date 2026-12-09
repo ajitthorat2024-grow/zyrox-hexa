@@ -176,9 +176,9 @@ class Reply(BaseModel):
 class MessageDetail(MessageSummary):
     body_text: str
     attachments: list[Attachment]
-    classification: Classification
-    customer: CustomerMatch
-    reply: Reply
+    classification: Classification | None  # empty until the classifier exists (M4)
+    customer: CustomerMatch | None
+    reply: Reply | None
     trace_id: str
 
 
