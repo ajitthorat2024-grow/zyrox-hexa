@@ -341,7 +341,7 @@ export const handlers = [
     const correction = await body<Schemas["CorrectionRequest"]>();
     if (correction.field === "topic") {
       message.topic = correction.new_value;
-      message.classification.topic = correction.new_value;
+      if (message.classification) message.classification.topic = correction.new_value;
     }
     return done();
   }),
@@ -361,7 +361,7 @@ export const handlers = [
       facts: [],
       documents: [],
       message: { from_email: message.from_email, body_text: message.body_text },
-      draft: { body: message.reply.body },
+      draft: { body: message.reply?.body ?? "" },
     });
     return done();
   }),
@@ -561,7 +561,7 @@ export const handlers = [
         {
           status: "ai",
           name: "Understood",
-          detail: message?.classification.intent ?? "chat question",
+          detail: message?.classification?.intent ?? "chat question",
           offset_ms: 600,
         },
       ],

@@ -622,7 +622,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Messages Topic Counts */
+        /** Get Topic Counts */
         get: operations["get_messages_topic_counts"];
         put?: never;
         post?: never;
@@ -639,7 +639,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Messages Id */
+        /** Get Message */
         get: operations["get_messages_id"];
         put?: never;
         post?: never;
@@ -1561,8 +1561,8 @@ export interface components {
             attachments: components["schemas"]["Attachment"][];
             /** Body Text */
             body_text: string;
-            classification: components["schemas"]["Classification"];
-            customer: components["schemas"]["CustomerMatch"];
+            classification: components["schemas"]["Classification"] | null;
+            customer: components["schemas"]["CustomerMatch"] | null;
             /** From Email */
             from_email: string;
             /** From Name */
@@ -1576,7 +1576,7 @@ export interface components {
              * Format: date-time
              */
             received_at: string;
-            reply: components["schemas"]["Reply"];
+            reply: components["schemas"]["Reply"] | null;
             /**
              * Status
              * @enum {string}

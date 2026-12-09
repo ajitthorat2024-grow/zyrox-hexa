@@ -174,44 +174,50 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
           {m.attachments.length > 0 && <Attachments items={m.attachments} />}
           <div>
             <CapsHeading>What the AI understood</CapsHeading>
-            <dl className="grid grid-cols-[110px_1fr] gap-2">
-              <dt className="text-muted">Topic</dt>
-              <dd className="font-semibold">
-                {m.classification.topic} · {m.classification.intent}
-                {can("messages:correct") && (
-                  <button
-                    type="button"
-                    className="ml-2 min-h-6 text-[13px] font-semibold text-blue-link underline"
-                    onClick={() => setDialog("topic")}
-                  >
-                    Change topic
-                  </button>
-                )}
-              </dd>
-              <dt className="text-muted">Found in email</dt>
-              <dd className="font-mono text-[13px]">
-                {m.classification.entities.map((e) => `${e.type} ${e.value}`).join(" · ")}
-              </dd>
-              <dt className="text-muted">Confidence</dt>
-              <dd className="font-semibold">
-                {m.classification.confidence.toFixed(2)} (
-                {confidenceWord(m.classification.confidence)})
-              </dd>
-              <dt className="text-muted">Customer</dt>
-              <dd>
-                {m.customer.display} · {m.customer.summary}
-              </dd>
-            </dl>
+            {m.classification ? (
+              <dl className="grid grid-cols-[110px_1fr] gap-2">
+                <dt className="text-muted">Topic</dt>
+                <dd className="font-semibold">
+                  {m.classification.topic} · {m.classification.intent}
+                  {can("messages:correct") && (
+                    <button
+                      type="button"
+                      className="ml-2 min-h-6 text-[13px] font-semibold text-blue-link underline"
+                      onClick={() => setDialog("topic")}
+                    >
+                      Change topic
+                    </button>
+                  )}
+                </dd>
+                <dt className="text-muted">Found in email</dt>
+                <dd className="font-mono text-[13px]">
+                  {m.classification.entities.map((e) => `${e.type} ${e.value}`).join(" · ")}
+                </dd>
+                <dt className="text-muted">Confidence</dt>
+                <dd className="font-semibold">
+                  {m.classification.confidence.toFixed(2)} (
+                  {confidenceWord(m.classification.confidence)})
+                </dd>
+                <dt className="text-muted">Customer</dt>
+                <dd>
+                  {m.customer ? `${m.customer.display} · ${m.customer.summary}` : "Not matched"}
+                </dd>
+              </dl>
+            ) : (
+              <p className="text-muted">Not read by the AI yet. A person will look at this one.</p>
+            )}
           </div>
-          <div className="rounded-box border border-green-border bg-green-wash p-3.5">
-            <p className="mb-1.5 text-[13px] font-bold text-green-text">
-              {m.reply.state === "sent" &&
-                `Reply sent automatically${m.reply.sent_at ? ` · ${formatPreciseTime(m.reply.sent_at)}` : ""}`}
-              {m.reply.state === "draft" && "Draft ready · waiting for your approval"}
-              {m.reply.state === "none" && "No auto-reply · a person will answer"}
-            </p>
-            <p className="leading-relaxed whitespace-pre-line">{m.reply.body}</p>
-          </div>
+          {m.reply && (
+            <div className="rounded-box border border-green-border bg-green-wash p-3.5">
+              <p className="mb-1.5 text-[13px] font-bold text-green-text">
+                {m.reply.state === "sent" &&
+                  `Reply sent automatically${m.reply.sent_at ? ` · ${formatPreciseTime(m.reply.sent_at)}` : ""}`}
+                {m.reply.state === "draft" && "Draft ready · waiting for your approval"}
+                {m.reply.state === "none" && "No auto-reply · a person will answer"}
+              </p>
+              <p className="leading-relaxed whitespace-pre-line">{m.reply.body}</p>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2.5">
             <Link href={`/audit?trace=${m.trace_id}`} className={buttonClass("primary")}>
               See full trace
@@ -223,7 +229,7 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
           {dialog === "topic" && (
             <CorrectTopic
               id={id}
-              current={m.classification.topic}
+              current={m.classification?.topic ?? ""}
               topics={topics}
               onClose={() => setDialog(null)}
             />

@@ -1209,10 +1209,24 @@
             "type": "string"
           },
           "classification": {
-            "$ref": "#/components/schemas/Classification"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Classification"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "customer": {
-            "$ref": "#/components/schemas/CustomerMatch"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "from_email": {
             "title": "From Email",
@@ -1236,7 +1250,14 @@
             "type": "string"
           },
           "reply": {
-            "$ref": "#/components/schemas/Reply"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reply"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "enum": [
@@ -4495,7 +4516,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Get Messages Topic Counts",
+        "summary": "Get Topic Counts",
         "tags": [
           "messages"
         ]
@@ -4537,7 +4558,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Get Messages Id",
+        "summary": "Get Message",
         "tags": [
           "messages"
         ]

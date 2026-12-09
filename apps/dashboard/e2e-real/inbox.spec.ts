@@ -1,0 +1,36 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { PASSWORD, codeFor, emailFor, secretFor } from "./authenticator";
+
+async function signIn(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill(emailFor("inbox"));
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("6-digit code").fill(codeFor(secretFor("inbox")));
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Inbox");
+}
+
+test("mail sent through the real pipeline shows in Inbox and Spam, and release moves it", async ({
+  page,
+}) => {
+  await signIn(page);
+
+  // The customer mail passed the filters; the auto-reply did not.
+  await page.goto("/inbox");
+  await expect(page.getByText("Re: Where is my refund?")).toBeVisible();
+  await expect(page.getByText("Out of office")).toHaveCount(0);
+  await page.getByText("Re: Where is my refund?").click();
+  await expect(page.getByText("no refund")).toBeVisible();
+  await expect(page.getByText("We have started your refund")).toHaveCount(0); // old mail cut off
+  await expect(page.getByText("Not read by the AI yet")).toBeVisible();
+
+  await page.goto("/spam");
+  await expect(page.getByText("Out of office")).toBeVisible();
+  await page.getByRole("button", { name: "Not spam, release" }).click();
+  await expect(page.getByText("Out of office")).toHaveCount(0);
+
+  await page.goto("/inbox");
+  await expect(page.getByRole("button", { name: /Out of office/ })).toBeVisible();
+});
