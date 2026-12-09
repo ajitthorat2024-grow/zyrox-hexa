@@ -62,7 +62,7 @@ Status colour always comes with a word (chip text), never colour alone.
 
 - Left side menu 232 px (white, right border): logo, group "Work" (Overview, Inbox, Needs approval with orange count badge, Spam with grey count, Chats, Audit and traces), group "Setup" (Knowledge, Connectors, Settings), green encryption card at the bottom.
 - Active menu item: `--orange-pale` background, `--orange-deep` text, weight 600, `aria-current="page"`.
-- Top header (white, bottom border): search pill (44 px tall), "Encrypted end to end" green badge, notifications button, avatar + name + "Tenant · Role".
+- Top header (white, bottom border): search pill (44 px tall), "Encrypted from inbox to reply" green badge, notifications button, avatar + name + "Tenant · Role".
 - Under 768 px: menu becomes a top drawer opened by a menu button; header wraps; tables scroll inside their card.
 
 ## 6. Components (build once in `apps/dashboard/src/components/`)
