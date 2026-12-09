@@ -24,6 +24,7 @@ import {
 import { Modal, ModalActions, useToast } from "@/components/ui/overlays";
 import { formatNumber, formatPreciseTime, formatTime, initials } from "@/lib/format";
 import { LIVE_REFETCH_MS, useAction } from "@/lib/query";
+import { useRedact } from "@/lib/redact-context";
 import { useSession } from "@/lib/session";
 import { useUrlState } from "@/lib/url";
 
@@ -152,6 +153,7 @@ function Attachments({ items }: { items: Schemas["Attachment"][] }) {
 
 function Detail({ id, topics }: { id: string; topics: string[] }) {
   const { can } = useSession();
+  const { mask } = useRedact();
   const [dialog, setDialog] = useState<"topic" | "escalate" | null>(null);
   const message = useQuery({
     queryKey: ["message", id],
@@ -164,12 +166,12 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
         <div className="flex flex-col gap-4 p-[22px]">
           <div>
             <p className="text-[13px] text-muted">
-              {m.from_email} · {formatTime(m.received_at)}
+              {mask(m.from_email)} · {formatTime(m.received_at)}
             </p>
-            <h2 className="mt-1 font-display text-xl leading-snug font-bold">{m.subject}</h2>
+            <h2 className="mt-1 font-display text-xl leading-snug font-bold">{mask(m.subject)}</h2>
           </div>
           <p className="rounded-box bg-surface-2 p-3.5 text-[14.5px] leading-relaxed text-ink-2">
-            {m.body_text}
+            {mask(m.body_text)}
           </p>
           {m.attachments.length > 0 && <Attachments items={m.attachments} />}
           <div>
@@ -242,6 +244,7 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
 }
 
 export default function InboxPage() {
+  const { mask } = useRedact();
   const { params, set } = useUrlState();
   const topic = params.get("topic") ?? "All";
   const q = params.get("q") ?? "";
@@ -331,12 +334,12 @@ export default function InboxPage() {
                     <Avatar name={m.from_name} text={initials(m.from_name)} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="flex items-baseline gap-2">
-                        <span className="font-semibold">{m.from_name}</span>
+                        <span className="font-semibold">{mask(m.from_name)}</span>
                         <span className="ml-auto font-mono text-xs text-muted">
                           {formatTime(m.received_at)}
                         </span>
                       </span>
-                      <span className="truncate font-medium">{m.subject}</span>
+                      <span className="truncate font-medium">{mask(m.subject)}</span>
                       <span className="flex flex-wrap gap-1.5">
                         <Chip tone="topic">{m.topic}</Chip>
                         <Chip tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Chip>

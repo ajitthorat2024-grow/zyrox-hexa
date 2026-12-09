@@ -28,6 +28,7 @@ import { DEMO, MOCKING } from "@/components/Providers";
 import { cx, ErrorState, Skeleton } from "@/components/ui/basics";
 import { formatNumber, initials } from "@/lib/format";
 import { LIVE_REFETCH_MS } from "@/lib/query";
+import { useRedact } from "@/lib/redact-context";
 import { SessionProvider } from "@/lib/session";
 
 const ROLE_NAMES: Record<Schemas["User"]["role"], string> = {
@@ -193,6 +194,7 @@ function Header({ me }: { me: Schemas["Me"] }) {
         <Lock size={14} aria-hidden="true" />
         Encrypted from inbox to reply
       </span>
+      <RedactToggle />
       <div className="relative ml-auto flex items-center gap-3">
         <button
           type="button"
@@ -311,5 +313,28 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </div>
     </SessionProvider>
+  );
+}
+
+/** For demos: hides card, account, phone and email numbers on screen. Changes nothing stored. */
+function RedactToggle() {
+  const { on, toggle } = useRedact();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={toggle}
+      className={cx(
+        "inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold",
+        on ? "border-blue-text bg-blue-pale text-blue-text" : "border-line bg-surface text-ink-2",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cx("inline-block size-2.5 rounded-full", on ? "bg-blue-text" : "bg-muted")}
+      />
+      Redact PII
+    </button>
   );
 }

@@ -101,3 +101,7 @@ If a command does not exist yet, create it in the Makefile rather than running l
 - Before saying a task is done: `make lint test-fast` passes and you have run the feature once.
 - Follow the milestone order in `docs/05-build-plan.md`. Do not start a later milestone's backend before the earlier one's tests pass.
 - When something is unclear in the spec, check the reference docs, then ask. Do not guess business rules (refund limits, thresholds).
+
+## Real mail rule (ADR-0012)
+
+While a real mailbox is connected: never write real mail (subjects, bodies, addresses, names) into the repo, fixtures, commits, PR text, logs or chat. Fixtures use reserved example domains only. Mailboxes are `draft_only`; nothing sends except through `zyrox.effects.dispatch`. The Gmail scope stays `gmail.readonly`.

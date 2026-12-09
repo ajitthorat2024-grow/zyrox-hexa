@@ -20,6 +20,7 @@ import {
 import { Modal, ModalActions } from "@/components/ui/overlays";
 import { formatNumber } from "@/lib/format";
 import { useAction } from "@/lib/query";
+import { useRedact } from "@/lib/redact-context";
 import { useSession } from "@/lib/session";
 import { useUrlState } from "@/lib/url";
 
@@ -81,6 +82,7 @@ function Block({
 
 export default function SpamPage() {
   const { can } = useSession();
+  const { mask } = useRedact();
   const { params, set } = useUrlState();
   const reason = params.get("reason") as Reason | null;
   const [blocking, setBlocking] = useState<Schemas["SpamItem"] | null>(null);
@@ -177,8 +179,8 @@ export default function SpamPage() {
             >
               {items.map((item) => (
                 <tr key={item.id}>
-                  <td className="font-mono text-[13px]">{item.from_email}</td>
-                  <td className="max-w-[280px]">{item.subject}</td>
+                  <td className="font-mono text-[13px]">{mask(item.from_email)}</td>
+                  <td className="max-w-[280px]">{mask(item.subject)}</td>
                   <td>
                     <Chip tone={REASONS[item.reason].tone}>{REASONS[item.reason].label}</Chip>
                     <Link

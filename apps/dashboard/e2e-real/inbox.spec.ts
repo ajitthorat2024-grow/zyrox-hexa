@@ -27,6 +27,15 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
   await expect(page.getByText("We have started your refund")).toHaveCount(0); // old mail cut off
   await expect(page.getByText("Not read by the AI yet")).toBeVisible();
 
+  // Redact PII hides addresses on screen and comes back off (same sign-in: a code works once).
+  const header = page.locator("p", { hasText: /@/ }).first();
+  await expect(header).toContainText("@example.test");
+  await page.getByRole("switch", { name: "Redact PII" }).click();
+  await expect(header).not.toContainText("example.test");
+  await expect(header).toContainText("•••@");
+  await page.getByRole("switch", { name: "Redact PII" }).click();
+  await expect(header).toContainText("@example.test");
+
   await page.goto("/spam");
   await expect(page.getByText("Out of office")).toBeVisible();
   await page.getByRole("button", { name: "Not spam, release" }).click();

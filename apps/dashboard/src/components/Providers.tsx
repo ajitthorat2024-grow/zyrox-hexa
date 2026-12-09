@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui/overlays";
+import { RedactProvider } from "@/lib/redact-context";
 
 /**
  * "on": everything is sample data, with no server (demo and the screen tests).
@@ -37,7 +38,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   const app = (
     <QueryClientProvider client={client}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <RedactProvider>{children}</RedactProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
   return MOCKING ? <MockGate>{app}</MockGate> : app;
