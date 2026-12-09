@@ -93,6 +93,11 @@ If a command does not exist yet, create it in the Makefile rather than running l
 
 - Small PRs (under ~400 lines). Branch names `feat/…`, `fix/…`, `chore/…`. Commit messages `area: what changed`.
 - Write tests with the code: unit for logic, integration for DB/queue, Playwright for each dashboard screen's main flow.
+- **Check every gate's exit status directly before each commit.** Run Semgrep as
+  `uvx semgrep@1.187.0 scan --config p/default --error --metrics=off --exclude reference --exclude design`
+  and look at its exit code (`&&`, `set -e`, or `echo $?`). Never pipe it into `grep`, `tail` or `head`:
+  a pipe replaces the exit code with the last command's, so a failing scan looks like a pass. Do the same for
+  `ruff`, `mypy` and `pytest`. Do not commit while any of them fails, and fix a finding rather than silence it.
 - Before saying a task is done: `make lint test-fast` passes and you have run the feature once.
 - Follow the milestone order in `docs/05-build-plan.md`. Do not start a later milestone's backend before the earlier one's tests pass.
 - When something is unclear in the spec, check the reference docs, then ask. Do not guess business rules (refund limits, thresholds).

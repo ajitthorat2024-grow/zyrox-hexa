@@ -47,6 +47,20 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  # Local IMAP and SMTP server for the IMAP connector tests (M3 PR 7, ADR-0008). Fake mailbox
+  # "imap-test" with password "imap-test" (wrong passwords are refused); plain IMAP on 3143 is for this machine only.
+  imap:
+    image: greenmail/standalone@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.users=imap-test:imap-test@zyrox.test
+    ports: ["127.0.0.1:${IMAP_PORT:-3143}:3143"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/3143"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 volumes:
   pgdata: {}
   s3data: {}
