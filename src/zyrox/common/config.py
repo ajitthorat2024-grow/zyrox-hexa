@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:3000"
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
+    # Gmail push (docs/07-google-cloud-setup.md, Part 4). Empty means: poll only, no push.
+    gmail_pubsub_topic: str = ""
+    gmail_pubsub_audience: str = ""
+    gmail_pubsub_service_account: str = ""
+    # Local stand-in for a secrets manager (`file:` references). Refused outside `local`.
+    secrets_dir: str = ".secrets/store"
 
     # The app role is not a superuser, so Row-Level Security always applies to it.
     database_url: SecretStr = SecretStr("postgresql+psycopg://app:app@127.0.0.1:5432/platform")

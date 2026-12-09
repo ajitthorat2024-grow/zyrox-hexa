@@ -163,13 +163,25 @@ the rest works.
    GMAIL_PUBSUB_SERVICE_ACCOUNT=pubsub-push@<project-id>.iam.gserviceaccount.com
    ```
 
-## Part 5: connecting the test mailbox (after M3 step 9)
+## Part 5: connecting the test mailbox
 
-1. Dashboard → **Connectors** → **Connect Google Workspace mailbox** (admin only).
-2. Sign in as the **test Gmail account**. With an External app in Testing you will see
+The Gmail connector is built (M3 PR 8, ADR-0009). The Connectors screen button comes in M8, so for
+now start the connection by hand:
+
+1. Start the stack (`make up migrate`), the API, the dashboard and the **worker**
+   (`.venv\Scripts\python.exe -m apps.worker`). The worker does the syncing.
+2. Sign in as an **admin** at http://localhost:3000.
+3. In the same browser open `http://localhost:3000/api/v1/connectors/google/start`.
+4. Sign in as the **test Gmail account**. With an External app in Testing you will see
    "Google hasn't verified this app": click **Advanced → Go to Zyrox Hexa (unsafe)**. That is expected
    for your own test app.
-3. Approve the access. The connector creates labels, starts the watch and syncs.
+5. Approve the access. You land on `/connectors?connected=gmail`. The worker then syncs mail from the
+   last 2 days within a minute (it polls every minute; push, Part 4, only makes it faster).
+6. Send a mail to the test account and watch it appear in the Inbox. To see the connection state:
+   `select address, status, last_error from channel_accounts where type = 'gmail';`
+
+The refresh token is kept in `.secrets/store` (git-ignored, local only); the database stores only a
+path to it.
 
 ## What to expect, and the traps
 

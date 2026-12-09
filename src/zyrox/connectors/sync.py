@@ -14,6 +14,7 @@ from uuid import UUID
 
 from sqlalchemy import Engine, text
 
+from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.secrets import SecretUnavailable, resolve
 from zyrox.common.storage import ObjectStore
@@ -79,6 +80,34 @@ def _set_status(
         )
 
 
+def skipped_too_large(
+    engine: Engine,
+    account: ChannelAccountRef,
+    channel: str,
+    size: int | None,
+    limit: int,
+    **ids: int | str,
+) -> None:
+    """A message we must not take in is never silent: a warning in the log and an audit event.
+
+    Only ids and the size are recorded, never anything from the message.
+    """
+    log.warning(
+        "%s_message_too_large account=%s ids=%s size=%s limit=%s",
+        channel, account.id, ids, size, limit,
+    )  # fmt: skip
+    with tenant_session(engine, account.tenant_id) as session:
+        record_system_event(
+            session,
+            account.tenant_id,
+            "ingest.skipped_too_large",
+            "skipped",
+            "channel_account",
+            str(account.id),
+            {"channel": channel, "size_bytes": size, "limit_bytes": limit, **ids},
+        )
+
+
 def _held(engine: Engine, account: ChannelAccountRef, data: bytes) -> bool:
     with tenant_session(engine, account.tenant_id) as session:
         found = session.execute(
@@ -108,6 +137,10 @@ def sync_once(engine: Engine, store: ObjectStore, tenant_id: UUID, account_id: U
         for item in fetched.items:
             if item.message is None:
                 large += 1
+                skipped_too_large(
+                    engine, account, "imap", item.size, imap.MAX_BYTES,
+                    uidvalidity=fetched.uidvalidity, uid=item.uid,
+                )  # fmt: skip
             elif fetched.reset and _held(engine, account, item.message.data):
                 held += 1
             else:
@@ -119,6 +152,10 @@ def sync_once(engine: Engine, store: ObjectStore, tenant_id: UUID, account_id: U
                     stored += 1
                 except TooLarge:
                     large += 1
+                    skipped_too_large(
+                        engine, account, "imap", len(item.message.data), imap.MAX_BYTES,
+                        uidvalidity=fetched.uidvalidity, uid=item.uid,
+                    )  # fmt: skip
             _save_cursor(engine, account, imap.make_cursor(fetched.uidvalidity, item.uid + 1))
         if not fetched.items and fetched.reset:
             _save_cursor(engine, account, imap.make_cursor(fetched.uidvalidity, fetched.start_uid))
