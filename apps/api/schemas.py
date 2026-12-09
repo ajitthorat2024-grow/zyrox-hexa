@@ -160,6 +160,7 @@ class Classification(BaseModel):
     method: Literal["rule", "ml", "llm"]
     needs_person: bool = False
     reason: str = ""
+    corrected: bool = False
 
 
 class CustomerMatch(BaseModel):

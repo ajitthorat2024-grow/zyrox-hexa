@@ -147,6 +147,10 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
             "method": c.method,
             "needs_person": c.needs_person,
             "reason": c.reason,
+            "corrected": session.execute(
+                text("select exists (select 1 from corrections where inbound_message_id = :id)"),
+                {"id": message_id},
+            ).scalar_one(),
         }
     row = dataclasses.replace(_row(r), topic=c.topic if c is not None else "")
     return Detail(row, body, r.trace_id, classification)

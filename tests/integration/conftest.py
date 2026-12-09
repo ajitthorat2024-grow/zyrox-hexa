@@ -57,7 +57,13 @@ def make_person(owner_engine: Engine) -> Iterator[Callable[..., Person]]:
     yield make
     with owner_engine.begin() as connection:
         for tenant in tenants:
-            for table in ("audit_events", "user_sessions", "tenant_settings", "users"):
+            for table in (
+                "audit_events",
+                "topics",
+                "user_sessions",
+                "tenant_settings",
+                "users",
+            ):
                 connection.execute(
                     text(f"delete from {table} where tenant_id = :t"),  # noqa: S608
                     {"t": tenant},

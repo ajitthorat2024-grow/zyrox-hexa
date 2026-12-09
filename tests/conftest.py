@@ -12,6 +12,15 @@ from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
 
 
+@pytest.fixture(autouse=True)
+def tests_use_the_fake_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """A developer's `.env` may point at a real Ollama; no test may call it."""
+    monkeypatch.setenv("LLM_MODE", "fake")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 @dataclass(frozen=True)
 class TwoTenants:
     a: UUID

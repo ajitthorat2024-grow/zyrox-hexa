@@ -1,19 +1,21 @@
-"""The Inbox (S3): list, counts and one message. Correcting a topic arrives in a later M4 PR."""
+"""The Inbox (S3): list, counts, one message and correcting its topic or intent."""
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Response
 
 from apps.api import schemas as s
-from apps.api.deps import EngineDep, IdentityDep, StoreDep
-from zyrox import inbox
+from apps.api.deps import EngineDep, IdentityDep, StoreDep, require_csrf, require_permission
+from zyrox import classify, inbox
+from zyrox.auth import service
 from zyrox.auth.errors import AuthError
 from zyrox.common.db import tenant_session
 
 router = APIRouter(prefix="/api/v1", tags=["messages"])
 PROBLEM: dict[int | str, dict[str, Any]] = {"4XX": {"model": s.Problem}}
 MAX_PAGE = 100
+Corrector = Annotated[service.Identity, Depends(require_permission("messages:correct"))]
 
 
 def _summary(row: inbox.Row) -> dict[str, Any]:
@@ -62,6 +64,18 @@ def get_messages(
 
 
 @router.get(
+    "/topics",
+    operation_id="get_topics",
+    response_model=list[str],
+    responses=PROBLEM,
+)
+def get_topics(engine: EngineDep, who: IdentityDep) -> list[str]:
+    """The tenant's active topics: what a correction may choose from, even with no mail yet."""
+    with tenant_session(engine, who.tenant_id) as session:
+        return classify.ensure_topics(session)
+
+
+@router.get(
     "/messages/topic-counts",
     operation_id="get_messages_topic_counts",
     response_model=dict[str, int],
@@ -98,3 +112,41 @@ def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -
         reply=None,
         trace_id=found.trace_id,
     )
+
+
+_CORRECTION_PROBLEMS = {
+    "missing": (404, "not_found", "No such message."),
+    "unclassified": (409, "not_classified_yet", "This email has not been classified yet."),
+    "unchanged": (409, "nothing_to_change", "That is already the value."),
+    "unknown_value": (422, "unknown_value", "That is not one of the allowed values."),
+    "bad_reason": (422, "reason_required", "Say why, in 1 to 500 characters."),
+}
+
+
+@router.post(
+    "/messages/{id}/corrections",
+    operation_id="post_messages_id_corrections",
+    status_code=204,
+    responses=PROBLEM,
+    dependencies=[Depends(require_csrf)],
+)
+def post_correction(
+    id: str, payload: s.CorrectionRequest, engine: EngineDep, who: Corrector
+) -> Response:
+    try:
+        message_id = UUID(id)
+    except ValueError:
+        raise AuthError(404, "not_found", "No such message.") from None
+    with tenant_session(engine, who.tenant_id) as session:
+        outcome = classify.correct(
+            session,
+            who.tenant_id,
+            who.user_id,
+            message_id,
+            payload.field,
+            payload.new_value,
+            payload.reason,
+        )
+    if outcome != "ok":
+        raise AuthError(*_CORRECTION_PROBLEMS[outcome])
+    return Response(status_code=204)

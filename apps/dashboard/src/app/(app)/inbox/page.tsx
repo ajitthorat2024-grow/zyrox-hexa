@@ -214,6 +214,12 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
                     <dd>{mask(m.classification.reason)}</dd>
                   </>
                 )}
+                {m.classification.corrected && (
+                  <>
+                    <dt className="text-muted">Checked</dt>
+                    <dd className="font-semibold">Corrected by a person</dd>
+                  </>
+                )}
                 {m.classification.needs_person && (
                   <>
                     <dt className="text-muted">Next</dt>
@@ -274,6 +280,10 @@ export default function InboxPage() {
     queryFn: () => unwrap(api.GET("/api/v1/messages/topic-counts", { params: { query: {} } })),
     refetchInterval: LIVE_REFETCH_MS,
   });
+  const topicNames = useQuery({
+    queryKey: ["topics"],
+    queryFn: () => unwrap(api.GET("/api/v1/topics")),
+  });
   const list = useInfiniteQuery({
     queryKey: ["messages", "list", topic, q],
     refetchInterval: LIVE_REFETCH_MS,
@@ -309,7 +319,7 @@ export default function InboxPage() {
 
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const selected = params.get("msg") ?? items[0]?.id;
-  const topics = Object.keys(counts.data ?? {}).filter((name) => name !== "All");
+  const topics = topicNames.data ?? [];
 
   return (
     <>

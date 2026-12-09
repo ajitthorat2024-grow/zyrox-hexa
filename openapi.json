@@ -480,6 +480,11 @@
             "title": "Confidence",
             "type": "number"
           },
+          "corrected": {
+            "default": false,
+            "title": "Corrected",
+            "type": "boolean"
+          },
           "entities": {
             "items": {
               "$ref": "#/components/schemas/Entity"
@@ -4704,7 +4709,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Post Messages Id Corrections",
+        "summary": "Post Correction",
         "tags": [
           "messages"
         ]
@@ -5633,6 +5638,42 @@
         "summary": "Get Stats Overview",
         "tags": [
           "stats"
+        ]
+      }
+    },
+    "/api/v1/topics": {
+      "get": {
+        "description": "The tenant's active topics: what a correction may choose from, even with no mail yet.",
+        "operationId": "get_topics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Topics",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Topics",
+        "tags": [
+          "messages"
         ]
       }
     },

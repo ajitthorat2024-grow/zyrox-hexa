@@ -695,7 +695,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Messages Id Corrections */
+        /** Post Correction */
         post: operations["post_messages_id_corrections"];
         delete?: never;
         options?: never;
@@ -1032,6 +1032,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Topics
+         * @description The tenant's active topics: what a correction may choose from, even with no mail yet.
+         */
+        get: operations["get_topics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/traces/{trace_id}": {
         parameters: {
             query?: never;
@@ -1335,6 +1355,11 @@ export interface components {
         Classification: {
             /** Confidence */
             confidence: number;
+            /**
+             * Corrected
+             * @default false
+             */
+            corrected: boolean;
             /** Entities */
             entities: components["schemas"]["Entity"][];
             /** Intent */
@@ -4166,6 +4191,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OverviewStats"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_topics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Client Error */

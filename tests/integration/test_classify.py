@@ -14,8 +14,10 @@ from sqlalchemy import Engine, text
 
 from apps.api.deps import get_store
 from apps.api.main import app
-from tests.integration.helpers import API, Person, sign_in_fully
+from tests.integration.helpers import API, Person, csrf, sign_in_fully
+from zyrox.classify import DEFAULT_TOPICS, examples
 from zyrox.classify import make_handler as classify_handler
+from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import rest
 from zyrox.connectors.base import ChannelAccountRef, RawMessage
@@ -62,6 +64,7 @@ def admin(
     with owner_engine.begin() as c:
         for table in (
             "jobs",
+            "corrections",
             "classifications",
             "topics",
             "spam_verdicts",
@@ -211,6 +214,7 @@ def test_the_inbox_lists_filters_counts_and_details_by_topic(
         "method": "llm",
         "needs_person": False,
         "reason": "Parcel has not arrived",
+        "corrected": False,
     }
     assert web.get(f"{API}/messages/{unclassified}").json()["classification"] is None
 
@@ -273,3 +277,176 @@ def test_a_mail_giving_the_ai_orders_is_stored_for_a_person_without_calling_the_
     found = row(owner_engine, message)
     assert found.needs_person and found.flags == ["prompt_injection_suspected"]
     assert client.backend.calls == 0  # type: ignore[attr-defined]
+
+
+def classified_parcel(app_engine: Engine, store: ObjectStore, account: ChannelAccountRef) -> UUID:
+    message = feed_raw(app_engine, store, account, PARCEL % uuid4().hex.encode())
+    classify_all(app_engine, store, model(PARCEL_ANSWER))  # topic Delivery, intent DELIVERY_ISSUE
+    return message
+
+
+def fix(web: TestClient, message: UUID | str, field: str, value: str, reason: str = "wrong") -> Any:
+    return web.post(
+        f"{API}/messages/{message}/corrections",
+        json={"field": field, "new_value": value, "reason": reason},
+        headers=csrf(web),
+    )
+
+
+def test_a_correction_changes_the_topic_and_is_saved_audited_and_shown(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    message = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    sign_in_fully(web, person)
+
+    assert fix(web, message, "topic", "Complaints", "Angry about a parcel").status_code == 204
+
+    detail = web.get(f"{API}/messages/{message}").json()
+    assert detail["topic"] == "Complaints"
+    assert detail["classification"]["topic"] == "Complaints"
+    assert detail["classification"]["corrected"] is True
+    assert web.get(f"{API}/messages/topic-counts").json() == {"All": 1, "Complaints": 1}
+    assert [i["topic"] for i in web.get(f"{API}/messages").json()["items"]] == ["Complaints"]
+    with owner_engine.connect() as c:
+        saved = c.execute(
+            text(
+                "select user_id, field, old_value, new_value, reason from corrections"
+                " where inbound_message_id = :m"
+            ),
+            {"m": message},
+        ).one()
+        event = c.execute(
+            text(
+                "select actor_kind, actor_user_id, result, subject_type, subject_id, detail"
+                " from audit_events where tenant_id = :t and action = 'message.corrected'"
+            ),
+            {"t": person.tenant_id},
+        ).one()
+    assert (saved.field, saved.old_value, saved.new_value) == ("topic", "Delivery", "Complaints")
+    assert saved.reason == "Angry about a parcel"
+    assert (event.actor_kind, event.result, event.subject_type) == ("user", "ok", "inbound_message")
+    assert event.subject_id == str(message) and event.actor_user_id == saved.user_id
+    assert event.detail == {"field": "topic", "from": "Delivery", "to": "Complaints"}
+    assert "Angry" not in str(event.detail)  # the reason stays in `corrections`, not in audit
+
+
+def test_an_intent_can_be_corrected_too(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    message = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    assert fix(web, message, "intent", "COMPLAINT").status_code == 204
+    classification = web.get(f"{API}/messages/{message}").json()["classification"]
+    assert (classification["intent"], classification["topic"]) == ("COMPLAINT", "Delivery")
+    assert row(owner_engine, message).intent == "COMPLAINT"
+
+
+def test_bad_corrections_are_refused_and_change_nothing(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    message = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    refused = [
+        (fix(web, message, "topic", "Weather"), 422, "unknown_value"),
+        (fix(web, message, "intent", "COMPLAINT_ABOUT_WEATHER"), 422, "unknown_value"),
+        (fix(web, message, "topic", "Delivery"), 409, "nothing_to_change"),
+        (fix(web, message, "topic", "Billing", "   "), 422, "reason_required"),
+        (fix(web, message, "topic", "Billing", "x" * 501), 422, "reason_required"),
+        (fix(web, uuid4(), "topic", "Billing"), 404, "not_found"),
+        (fix(web, "not-a-uuid", "topic", "Billing"), 404, "not_found"),
+    ]
+    for response, status, error in refused:
+        assert response.status_code == status, response.text
+        assert response.json()["code"] == error
+    with owner_engine.connect() as c:
+        count = c.execute(
+            text("select count(*) from corrections where tenant_id = :t"), {"t": person.tenant_id}
+        ).scalar_one()
+    assert count == 0 and row(owner_engine, message).topic == "Delivery"
+
+
+def test_mail_the_ai_has_not_read_cannot_be_corrected(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    message = feed(app_engine, store, account, "signature_delimiter")
+    with owner_engine.begin() as c:
+        c.execute(text("delete from jobs where payload->>'message_id' = :m"), {"m": str(message)})
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    assert fix(web, message, "topic", "Sales").status_code == 409
+
+
+def test_correcting_needs_the_right_role_a_csrf_token_and_a_sign_in(
+    app_engine: Engine,
+    store: ObjectStore,
+    admin: Admin,
+    make_person: Callable[..., Person],
+) -> None:
+    person, account = admin
+    message = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    assert fix(web, message, "topic", "Billing").status_code == 401
+    sign_in_fully(web, person)
+    no_token = web.post(
+        f"{API}/messages/{message}/corrections",
+        json={"field": "topic", "new_value": "Billing", "reason": "wrong"},
+    )
+    assert no_token.status_code == 403
+    supervisor = TestClient(app)
+    sign_in_fully(supervisor, make_person(role="supervisor"))  # may not correct
+    assert fix(supervisor, message, "topic", "Billing").status_code == 403
+
+
+def test_another_tenant_cannot_correct_this_mail(
+    app_engine: Engine,
+    owner_engine: Engine,
+    store: ObjectStore,
+    admin: Admin,
+    make_person: Callable[..., Person],
+) -> None:
+    _, account = admin
+    message = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    sign_in_fully(web, make_person(role="agent"))
+    assert fix(web, message, "topic", "Billing").status_code == 404
+    assert row(owner_engine, message).topic == "Delivery"
+
+
+def test_the_example_bank_keeps_the_newest_label_per_message_and_no_mail_text(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    first = classified_parcel(app_engine, store, account)
+    second = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    assert fix(web, first, "topic", "Complaints").status_code == 204
+    assert fix(web, first, "topic", "Billing").status_code == 204
+    assert fix(web, second, "intent", "COMPLAINT").status_code == 204
+
+    with tenant_session(app_engine, person.tenant_id) as session:
+        bank = examples(session)
+    assert bank == [(second, "intent", "COMPLAINT"), (first, "topic", "Billing")]
+    with tenant_session(app_engine, person.tenant_id) as session:
+        assert examples(session, limit=1) == [(second, "intent", "COMPLAINT")]
+
+    with owner_engine.begin() as c:  # retention removes the message: its examples go with it
+        c.execute(text("delete from inbound_messages where id = :m"), {"m": first})
+    with tenant_session(app_engine, person.tenant_id) as session:
+        assert examples(session) == [(second, "intent", "COMPLAINT")]
+
+
+def test_the_topic_list_has_every_active_topic_even_with_no_mail(admin: Admin) -> None:
+    person, _ = admin
+    web = TestClient(app)
+    assert web.get(f"{API}/topics").status_code == 401
+    sign_in_fully(web, person)
+    names = web.get(f"{API}/topics").json()
+    assert sorted(names) == sorted(name for name, _ in DEFAULT_TOPICS)

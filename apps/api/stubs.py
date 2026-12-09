@@ -124,7 +124,6 @@ _stub("GET", "/aiops/health", s.AiHealth)
 
 # Inbox
 _stub("GET", "/attachments/{id}/url", s.SignedUrl)
-_stub("POST", "/messages/{id}/corrections", None, s.CorrectionRequest)
 _stub("POST", "/messages/{id}/escalate", None, s.ReasonRequest)
 
 # Needs approval

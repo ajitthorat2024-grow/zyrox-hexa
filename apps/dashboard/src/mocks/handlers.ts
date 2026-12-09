@@ -309,6 +309,9 @@ export const handlers = [
   route("get", "/aiops/health", () => HttpResponse.json(seed.aiHealth)),
 
   // ---- Inbox -------------------------------------------------------------
+  route("get", "/topics", () =>
+    HttpResponse.json(Object.keys(seed.topicCounts).filter((name) => name !== "All")),
+  ),
   route("get", "/messages/topic-counts", () =>
     HttpResponse.json(scenario() === "empty" ? { All: 0 } : seed.topicCounts),
   ),
@@ -341,7 +344,10 @@ export const handlers = [
     const correction = await body<Schemas["CorrectionRequest"]>();
     if (correction.field === "topic") {
       message.topic = correction.new_value;
-      if (message.classification) message.classification.topic = correction.new_value;
+      if (message.classification) {
+        message.classification.topic = correction.new_value;
+        message.classification.corrected = true;
+      }
     }
     return done();
   }),
