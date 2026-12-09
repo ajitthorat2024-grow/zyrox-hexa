@@ -191,7 +191,7 @@ function Header({ me }: { me: Schemas["Me"] }) {
       </form>
       <span className="inline-flex items-center gap-1.5 rounded-full bg-green-pale px-3 py-1.5 text-[13px] font-semibold text-green-text">
         <Lock size={14} aria-hidden="true" />
-        Encrypted end to end
+        Encrypted from inbox to reply
       </span>
       <div className="relative ml-auto flex items-center gap-3">
         <button
