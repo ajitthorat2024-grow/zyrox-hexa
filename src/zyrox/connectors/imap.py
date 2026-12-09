@@ -79,6 +79,7 @@ class ImapConfig:
 class Item:
     uid: int
     message: RawMessage | None  # None: over the size limit, not downloaded
+    size: int | None = None  # the size the server reported, when known
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,9 @@ def fetch(
         batch = found[:BATCH]
         sizes = _sizes(client, batch) if batch else {}
         items = [
-            Item(uid, None) if sizes.get(uid, 0) > MAX_BYTES else Item(uid, _download(client, uid))
+            Item(uid, None, sizes[uid])
+            if sizes.get(uid, 0) > MAX_BYTES
+            else Item(uid, _download(client, uid))
             for uid in batch
         ]
         return Fetched(validity, start, items, reset, len(found) > len(batch))

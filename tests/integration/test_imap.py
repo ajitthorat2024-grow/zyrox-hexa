@@ -1,6 +1,7 @@
 """The IMAP connector against a real IMAP server (GreenMail in docker-compose), ADR-0008."""
 
 import imaplib
+import logging
 import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
@@ -224,13 +225,33 @@ def test_a_big_mailbox_is_read_in_batches(
 
 
 def test_a_huge_message_is_skipped_but_the_bookmark_passes_it(
-    box: Box, store: ObjectStore, owner_engine: Engine
+    box: Box, store: ObjectStore, owner_engine: Engine, caplog: pytest.LogCaptureFixture
 ) -> None:
     box.put(1, 2)
-    with patch.object(imap, "MAX_BYTES", 5):  # the test server under-reports sizes
+    with patch.object(imap, "MAX_BYTES", 5), caplog.at_level(logging.WARNING, logger="zyrox.imap"):
         result = box.sync(store)
     assert (result.stored, result.too_large) == (0, 2)
     assert imap.parse_cursor(box.cursor())[1] == 3  # type: ignore[index]
+    # Not silent: one audit event per skipped message, with ids and sizes only
+    with owner_engine.connect() as c:
+        events = c.execute(
+            text(
+                "select actor_kind, result, subject_type, subject_id, detail from audit_events"
+                " where tenant_id = :t and action = 'ingest.skipped_too_large' order by id"
+            ),
+            {"t": box.tenant},
+        ).all()
+    assert [(e.actor_kind, e.result, e.subject_type) for e in events] == [
+        ("system", "skipped", "channel_account")
+    ] * 2
+    assert {e.subject_id for e in events} == {str(box.account)}
+    assert [e.detail["uid"] for e in events] == [1, 2]
+    assert all(e.detail["limit_bytes"] == 5 and e.detail["size_bytes"] > 5 for e in events)
+    assert not any("example.test" in str(e.detail) for e in events)  # nothing from the mail
+    assert any(
+        "imap_message_too_large" in r.getMessage() and r.levelno == logging.WARNING
+        for r in caplog.records
+    )
 
 
 def test_a_wrong_password_marks_the_mailbox_and_is_not_retried(

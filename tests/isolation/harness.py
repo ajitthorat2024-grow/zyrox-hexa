@@ -28,6 +28,10 @@ PUBLIC: frozenset[tuple[str, str]] = frozenset(
         # No session by design: another system posts mail, and its API key says which mailbox
         # (ADR-0005). A key only ever reaches its own tenant.
         ("POST", "/api/v1/messages"),
+        # Google's Pub/Sub calls this with a signed token, not a session (ADR-0009). The token
+        # says which service account sent it; the note only names a mailbox, and nothing comes
+        # back except 204. An unknown or foreign mailbox gets the same answer.
+        ("POST", "/hooks/gmail/pubsub"),
     }
 )
 

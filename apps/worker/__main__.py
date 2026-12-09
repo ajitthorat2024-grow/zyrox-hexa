@@ -10,6 +10,7 @@ from apps.worker.runner import run
 from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
 from zyrox.common.storage import ObjectStore
+from zyrox.connectors import gmail
 from zyrox.connectors.sync import schedule_due
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -29,7 +30,12 @@ def main() -> None:
         store.ensure_bucket()  # production buckets are made by Terraform, never by the app
     engine = make_engine()
     try:
-        run(stop, engine, build_handlers(engine, store), every_minute=(schedule_due,))
+        run(
+            stop,
+            engine,
+            build_handlers(engine, store),
+            every_minute=(schedule_due, gmail.schedule_sync, gmail.schedule_watch),
+        )
     finally:
         engine.dispose()
 

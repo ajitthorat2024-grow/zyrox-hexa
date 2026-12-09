@@ -3505,6 +3505,97 @@
         ]
       }
     },
+    "/api/v1/connectors/google/callback": {
+      "get": {
+        "description": "Google sends the admin back here. Every outcome goes back to /connectors.",
+        "operationId": "get_connectors_google_callback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Error",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Connect Callback",
+        "tags": [
+          "connectors"
+        ]
+      }
+    },
+    "/api/v1/connectors/google/start": {
+      "get": {
+        "operationId": "get_connectors_google_start",
+        "responses": {
+          "302": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Connect Start",
+        "tags": [
+          "connectors"
+        ]
+      }
+    },
     "/api/v1/conversations": {
       "get": {
         "operationId": "get_conversations",
@@ -5750,6 +5841,61 @@
           }
         },
         "summary": "Healthz"
+      }
+    },
+    "/hooks/gmail/pubsub": {
+      "post": {
+        "description": "Verify, record, answer 204. Never calls Gmail: a worker does the sync.",
+        "operationId": "post_hooks_gmail_pubsub",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Pubsub Push",
+        "tags": [
+          "connectors"
+        ]
       }
     }
   }

@@ -20,3 +20,6 @@ next-env.d.ts
 !apps/dashboard/.env.development
 test-results/
 playwright-report/
+
+# Local secret store and downloaded credentials (never commit)
+.secrets/
