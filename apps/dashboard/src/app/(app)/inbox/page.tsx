@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/basics";
 import { Modal, ModalActions, useToast } from "@/components/ui/overlays";
 import { formatNumber, formatPreciseTime, formatTime, initials } from "@/lib/format";
-import { useAction } from "@/lib/query";
+import { LIVE_REFETCH_MS, useAction } from "@/lib/query";
 import { useSession } from "@/lib/session";
 import { useUrlState } from "@/lib/url";
 
@@ -249,9 +249,11 @@ export default function InboxPage() {
   const counts = useQuery({
     queryKey: ["messages", "counts"],
     queryFn: () => unwrap(api.GET("/api/v1/messages/topic-counts", { params: { query: {} } })),
+    refetchInterval: LIVE_REFETCH_MS,
   });
   const list = useInfiniteQuery({
     queryKey: ["messages", "list", topic, q],
+    refetchInterval: LIVE_REFETCH_MS,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET("/api/v1/messages", {
