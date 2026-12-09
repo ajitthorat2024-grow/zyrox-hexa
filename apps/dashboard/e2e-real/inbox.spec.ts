@@ -19,9 +19,10 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
 
   // The customer mail passed the filters; the auto-reply did not.
   await page.goto("/inbox");
-  await expect(page.getByText("Re: Where is my refund?")).toBeVisible();
+  const row = page.getByRole("button", { name: /Re: Where is my refund\?/ });
+  await expect(row).toBeVisible();
   await expect(page.getByText("Out of office")).toHaveCount(0);
-  await page.getByText("Re: Where is my refund?").click();
+  await row.click();
   await expect(page.getByText("no refund")).toBeVisible();
   await expect(page.getByText("We have started your refund")).toHaveCount(0); // old mail cut off
   await expect(page.getByText("Not read by the AI yet")).toBeVisible();
