@@ -15,6 +15,11 @@ updates:
     groups:
       dashboard-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # We run Node 22 (.nvmrc, package.json engines, CI). The types must match the runtime, so
+      # skip major bumps of @types/node. Change this together with .nvmrc when Node moves up.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
