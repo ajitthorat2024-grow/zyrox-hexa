@@ -32,5 +32,5 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
   await expect(page.getByText("Out of office")).toHaveCount(0);
 
   await page.goto("/inbox");
-  await expect(page.getByText("Out of office")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Out of office/ })).toBeVisible();
 });
