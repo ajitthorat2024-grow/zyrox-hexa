@@ -12,6 +12,7 @@ from zyrox.common.db import make_engine
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import gmail
 from zyrox.connectors.sync import schedule_due
+from zyrox.retention import schedule_purges
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -34,7 +35,7 @@ def main() -> None:
             stop,
             engine,
             build_handlers(engine, store),
-            every_minute=(schedule_due, gmail.schedule_sync, gmail.schedule_watch),
+            every_minute=(schedule_due, gmail.schedule_sync, gmail.schedule_watch, schedule_purges),
         )
     finally:
         engine.dispose()
