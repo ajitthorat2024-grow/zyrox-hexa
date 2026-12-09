@@ -28,13 +28,17 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
   await expect(page.getByText("Not read by the AI yet")).toBeVisible();
 
   // Redact PII hides addresses on screen and comes back off (same sign-in: a code works once).
-  const header = page.locator("p", { hasText: /@/ }).first();
-  await expect(header).toContainText("@example.test");
+  // The sender shows by name; the address is in its tooltip, and masked when redacting.
+  const sender = page.getByTestId("sender");
+  await expect(sender).toHaveText("Asha Rao");
+  await expect(sender).toHaveAttribute("title", "asha@example.test");
   await page.getByRole("switch", { name: "Redact PII" }).click();
-  await expect(header).not.toContainText("example.test");
-  await expect(header).toContainText("•••@");
+  await expect(sender).toHaveAttribute("title", "a•••@e•••.test");
   await page.getByRole("switch", { name: "Redact PII" }).click();
-  await expect(header).toContainText("@example.test");
+  await expect(sender).toHaveAttribute("title", "asha@example.test");
+  await expect(page.getByText("Needs approval")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Needs approval/ })).not.toContainText("14");
+  await expect(page.getByText("Most are already answered")).toHaveCount(0);
 
   await page.goto("/spam");
   await expect(page.getByText("Out of office")).toBeVisible();

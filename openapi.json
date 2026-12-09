@@ -4935,6 +4935,7 @@
     },
     "/api/v1/review-items/count": {
       "get": {
+        "description": "Nothing can wait for approval before M5: no draft replies exist, and no mailbox may send\n(ADR-0012). When review items exist this counts the tenant's pending ones.",
         "operationId": "get_review_items_count",
         "responses": {
           "200": {

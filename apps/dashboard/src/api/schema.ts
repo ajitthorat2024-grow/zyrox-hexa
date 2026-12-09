@@ -795,7 +795,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Review Items Count */
+        /**
+         * Get Review Items Count
+         * @description Nothing can wait for approval before M5: no draft replies exist, and no mailbox may send
+         *     (ADR-0012). When review items exist this counts the tenant's pending ones.
+         */
         get: operations["get_review_items_count"];
         put?: never;
         post?: never;

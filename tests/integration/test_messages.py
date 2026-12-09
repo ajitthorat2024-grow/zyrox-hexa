@@ -140,3 +140,12 @@ def test_another_tenant_never_sees_this_mail(
     assert client.get(f"{API}/messages").json()["items"] == []
     assert client.get(f"{API}/messages/{message}").status_code == 404
     assert client.get(f"{API}/messages/topic-counts").json() == {"All": 0}
+
+
+def test_the_approval_count_is_real_and_zero_until_replies_can_be_drafted(admin: Admin) -> None:
+    person, _ = admin
+    client = TestClient(app)
+    assert client.get(f"{API}/review-items/count").status_code == 401
+    sign_in_fully(client, person)
+    response = client.get(f"{API}/review-items/count")
+    assert (response.status_code, response.json()) == (200, {"pending": 0})
