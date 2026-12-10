@@ -299,3 +299,23 @@ test("digest: says how many emails need you today", async ({ page }) => {
   await page.goto("/digest");
   await expect(page.getByTestId("digest-headline")).toHaveText("1 email needs you today");
 });
+
+test("ai health: admins see five numbers and recent calls; a reviewer sees no menu entry", async ({
+  page,
+}) => {
+  await signedIn(page);
+  await page.goto("/ai-health");
+  await expect(page.getByText("Settled without a person")).toBeVisible();
+  await expect(page.getByText("84%")).toBeVisible();
+  await expect(region(page, "Recent model calls")).toContainText("classify v4");
+  await expect(page.getByRole("link", { name: "AI Health" })).toBeVisible();
+});
+
+test("ai health: a reviewer has no menu entry and the page says it is for admins", async ({
+  page,
+}) => {
+  await signedIn(page, { as: "priya" });
+  await page.goto("/ai-health");
+  await expect(page.getByText("Only admins can see this page")).toBeVisible();
+  await expect(page.getByRole("link", { name: "AI Health" })).toHaveCount(0);
+});

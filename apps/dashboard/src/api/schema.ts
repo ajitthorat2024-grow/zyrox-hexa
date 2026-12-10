@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/ai-ops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Health
+         * @description Five headline numbers for this tenant over the last 24 hours, and its recent model calls.
+         */
+        get: operations["get_ai_ops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aiops/health": {
         parameters: {
             query?: never;
@@ -1208,6 +1228,26 @@ export interface components {
             /** Model Version */
             model_version: string;
         };
+        /** AiOps */
+        AiOps: {
+            /** Auto Share */
+            auto_share?: number | null;
+            /** Classified 24H */
+            classified_24h: number;
+            /** Error Rate */
+            error_rate?: number | null;
+            /** Eval Accuracy */
+            eval_accuracy?: number | null;
+            /**
+             * Eval Labelled
+             * @default 0
+             */
+            eval_labelled: number;
+            /** Latency P95 Ms */
+            latency_p95_ms?: number | null;
+            /** Recent Calls */
+            recent_calls: components["schemas"]["LlmCall"][];
+        };
         /** AnswerSource */
         AnswerSource: {
             /** Doc */
@@ -1664,6 +1704,43 @@ export interface components {
         KillSwitch: {
             /** Paused */
             paused: boolean;
+        };
+        /**
+         * LlmCall
+         * @description One model call: numbers and names only, never mail text.
+         */
+        LlmCall: {
+            /** Agreement */
+            agreement?: number | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Latency Ms */
+            latency_ms: number;
+            /**
+             * Mailbox Type
+             * @enum {string}
+             */
+            mailbox_type: "company" | "personal";
+            /** Model */
+            model: string;
+            /** Prompt */
+            prompt: string;
+            /** Prompt Version */
+            prompt_version: number;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "ok" | "invalid" | "unavailable";
+            /** Retries */
+            retries: number;
+            /** Tokens In */
+            tokens_in: number;
+            /** Tokens Out */
+            tokens_out: number;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2225,6 +2302,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_ai_ops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiOps"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_aiops_health: {
         parameters: {
             query?: never;

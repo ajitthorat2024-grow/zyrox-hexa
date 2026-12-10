@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   Bell,
+  BrainCircuit,
   BookOpen,
   CalendarDays,
   CircleCheck,
@@ -30,7 +31,7 @@ import { cx, ErrorState, Skeleton } from "@/components/ui/basics";
 import { formatNumber, initials } from "@/lib/format";
 import { LIVE_REFETCH_MS } from "@/lib/query";
 import { useRedact } from "@/lib/redact-context";
-import { SessionProvider } from "@/lib/session";
+import { SessionProvider, useSession } from "@/lib/session";
 
 const ROLE_NAMES: Record<Schemas["User"]["role"], string> = {
   admin: "Admin",
@@ -45,6 +46,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   badge?: "approvals" | "spam";
+  needs?: string; // shown only to people who hold this permission
 }
 
 const NAV: { group: string; items: NavItem[] }[] = [
@@ -65,6 +67,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/knowledge", label: "Knowledge", icon: BookOpen },
       { href: "/connectors", label: "Connectors", icon: Plug },
+      { href: "/ai-health", label: "AI Health", icon: BrainCircuit, needs: "ai:read" },
       { href: "/settings", label: "Settings", icon: SlidersHorizontal },
     ],
   },
@@ -86,6 +89,7 @@ export const useSpamStats = () =>
 
 function NavLinks({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
+  const { can } = useSession();
   const badges = {
     approvals: usePendingCount().data?.pending,
     spam: useSpamStats().data?.stopped_today,
@@ -97,39 +101,41 @@ function NavLinks({ onNavigate }: { onNavigate: () => void }) {
           <p className="mx-3 mt-3 mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
             {section.group}
           </p>
-          {section.items.map(({ href, label, icon: Icon, badge }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            const count = badge && badges[badge];
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm whitespace-nowrap no-underline",
-                  active
-                    ? "bg-orange-pale font-semibold text-orange-deep"
-                    : "font-medium text-ink hover:bg-line-soft",
-                )}
-              >
-                <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                {label}
-                {!!count && (
-                  <span
-                    className={cx(
-                      "ml-auto min-w-[22px] rounded-full px-2 py-0.5 text-center text-xs font-bold",
-                      badge === "approvals"
-                        ? "bg-orange-text text-white"
-                        : "bg-line-soft text-ink-2",
-                    )}
-                  >
-                    {formatNumber(count)}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          {section.items
+            .filter((item) => !item.needs || can(item.needs))
+            .map(({ href, label, icon: Icon, badge }) => {
+              const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+              const count = badge && badges[badge];
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    "flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm whitespace-nowrap no-underline",
+                    active
+                      ? "bg-orange-pale font-semibold text-orange-deep"
+                      : "font-medium text-ink hover:bg-line-soft",
+                  )}
+                >
+                  <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                  {label}
+                  {!!count && (
+                    <span
+                      className={cx(
+                        "ml-auto min-w-[22px] rounded-full px-2 py-0.5 text-center text-xs font-bold",
+                        badge === "approvals"
+                          ? "bg-orange-text text-white"
+                          : "bg-line-soft text-ink-2",
+                      )}
+                    >
+                      {formatNumber(count)}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
         </div>
       ))}
       <div className="mt-6 flex items-start gap-2.5 rounded-[14px] bg-green-pale p-3.5 text-green-text">

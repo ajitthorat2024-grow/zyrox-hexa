@@ -38,6 +38,7 @@ from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
 from zyrox.llm import LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
+from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError, enqueue
 
 log = logging.getLogger("zyrox.classify")
@@ -117,6 +118,7 @@ def decide(
     final_attempt: bool,
     described: dict[str, str] | None = None,
     mailbox_type: str = "company",
+    stats: list[CallStat] | None = None,
 ) -> Decision:
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
     company = mailbox_type == "company"
@@ -141,8 +143,8 @@ def decide(
     }
     answers: list[Any] = []
     try:
-        first, info = llm.complete_json_traced(
-            "classify", data, schema, temperature=FIRST_TEMPERATURE
+        first, info = timed_json(
+            llm, stats, "classify", data, schema, temperature=FIRST_TEMPERATURE
         )
         answers.append(cast(Any, first))
         if borderline(first, info.attempts > 1):
@@ -150,7 +152,9 @@ def decide(
                 answers.append(
                     cast(
                         Any,
-                        llm.complete_json("classify", data, schema, temperature=SAMPLE_TEMPERATURE),
+                        timed_json(
+                            llm, stats, "classify", data, schema, temperature=SAMPLE_TEMPERATURE
+                        )[0],
                     )
                 )
     except LlmOutputInvalid:
@@ -215,16 +219,23 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
 
-        decision = decide(
-            row.subject,
-            body,
-            topics,
-            tenant_name,
-            llm,
-            final_attempt=job.attempts >= job.max_attempts,
-            described=described,
-            mailbox_type=mailbox_type,
-        )
+        stats: list[CallStat] = []
+        try:
+            decision = decide(
+                row.subject,
+                body,
+                topics,
+                tenant_name,
+                llm,
+                final_attempt=job.attempts >= job.max_attempts,
+                described=described,
+                mailbox_type=mailbox_type,
+                stats=stats,
+            )
+        except Exception:
+            trace_calls(job.tenant_id, mailbox_type, llm.model, None, stats)
+            raise
+        trace_calls(job.tenant_id, mailbox_type, llm.model, decision.agreement, stats)
 
         with tenant_session(engine, job.tenant_id) as session:
             stored = session.execute(

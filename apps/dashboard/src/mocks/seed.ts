@@ -953,3 +953,40 @@ export const aiHealth: Schemas["AiHealth"] = {
   gpu_cost_today: rupees("1840"),
   gpu_budget_today: rupees("3000"),
 };
+
+export const aiOps: Schemas["AiOps"] = {
+  classified_24h: 182,
+  auto_share: 0.84,
+  latency_p95_ms: 9400,
+  error_rate: 0.01,
+  eval_accuracy: 0.8,
+  eval_labelled: 20,
+  recent_calls: [
+    {
+      at: new Date(Date.now() - 60_000).toISOString(),
+      prompt: "classify",
+      prompt_version: 4,
+      model: "qwen3:4b-instruct",
+      mailbox_type: "personal",
+      latency_ms: 6200,
+      tokens_in: 520,
+      tokens_out: 48,
+      agreement: 1,
+      result: "ok",
+      retries: 0,
+    },
+    {
+      at: new Date(Date.now() - 120_000).toISOString(),
+      prompt: "assist",
+      prompt_version: 2,
+      model: "qwen3:4b-instruct",
+      mailbox_type: "personal",
+      latency_ms: 11800,
+      tokens_in: 800,
+      tokens_out: 130,
+      agreement: null,
+      result: "ok",
+      retries: 1,
+    },
+  ],
+};

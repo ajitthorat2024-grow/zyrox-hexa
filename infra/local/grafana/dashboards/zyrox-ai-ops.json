@@ -1,0 +1,390 @@
+{
+  "uid": "zyrox-ai-ops",
+  "title": "Zyrox AI Ops",
+  "tags": [
+    "zyrox"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Emails classified per minute",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(zyrox_classified_total{job=\"api\"}[5m]) * 60",
+          "legendFormat": "per minute",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Rate over the last 5 minutes."
+    },
+    {
+      "id": 2,
+      "title": "Queue depth",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_queue_depth{job=\"api\"}",
+          "legendFormat": "jobs waiting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Oldest waiting job",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_queue_oldest_age_seconds{job=\"api\"}",
+          "legendFormat": "age",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Over a few minutes means the worker is stuck or the model is slow."
+    },
+    {
+      "id": 4,
+      "title": "Model latency p50 and p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_llm_latency_p50_seconds{job=\"api\"}",
+          "legendFormat": "p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "zyrox_llm_latency_p95_seconds{job=\"api\"}",
+          "legendFormat": "p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Successful calls in the last 15 minutes."
+    },
+    {
+      "id": 5,
+      "title": "Model errors (last 15 min)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_llm_errors_15m{job=\"api\"}",
+          "legendFormat": "failed calls",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "zyrox_llm_calls_15m{job=\"api\"}",
+          "legendFormat": "all calls",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Settled automatically vs sent to a person",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_classified_auto_total{job=\"api\"} / zyrox_classified_total{job=\"api\"}",
+          "legendFormat": "auto share",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "zyrox_classified_to_person_total{job=\"api\"} / zyrox_classified_total{job=\"api\"}",
+          "legendFormat": "to a person",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Corrections by people",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_corrections_total{job=\"api\"}",
+          "legendFormat": "changed labels",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Topic or intent changes (confirmations are not counted)."
+    },
+    {
+      "id": 8,
+      "title": "Last evaluation accuracy",
+      "type": "gauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "zyrox_eval_accuracy{job=\"api\"}",
+          "legendFormat": "accuracy",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.7
+              },
+              {
+                "color": "green",
+                "value": 0.85
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "From the newest scripts.classify_eval run."
+    },
+    {
+      "id": 9,
+      "title": "Model calls by result (worker)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "zyrox-prom"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (result) (rate(zyrox_llm_calls_total{job=\"worker\"}[5m])) * 60",
+          "legendFormat": "{{result}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "zyrox-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Calls per minute made by the worker process."
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "description": "Counts and timings only; never mail text."
+}

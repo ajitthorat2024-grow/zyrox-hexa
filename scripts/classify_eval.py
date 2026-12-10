@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, text
 
 from zyrox.classify.evaluation import evaluate, format_report
 from zyrox.common.config import get_settings
-from zyrox.common.db import make_engine
+from zyrox.common.db import make_engine, tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.llm import get_client
 
@@ -43,6 +43,12 @@ def main(argv: list[str] | None = None) -> int:
         print("No labelled messages yet. Label some in the Inbox first.")
         return 1
     print(format_report(report))
+    # Keep the headline number (counts only) so the AI Health page and Grafana can show it.
+    with tenant_session(make_engine(), tenant) as session:
+        session.execute(
+            text("insert into eval_runs (tenant_id, labelled, accuracy) values (:t, :n, :a)"),
+            {"t": tenant, "n": report.labelled, "a": report.accuracy},
+        )
     return 0
 
 

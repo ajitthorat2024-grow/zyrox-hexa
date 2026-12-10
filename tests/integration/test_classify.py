@@ -68,6 +68,8 @@ def admin(
             "jobs",
             "corrections",
             "assistant_notes",
+            "llm_calls",
+            "eval_runs",
             "classifications",
             "topics",
             "spam_verdicts",

@@ -61,6 +61,44 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # AI Ops (ADR-0017). Local only: both ports are bound to this machine, and each container is
+  # capped at about 300 MB. Prometheus reads /metrics from the API (8000) and worker (9102) on this
+  # machine with a bearer token; run `python -m scripts.observability_setup` once to create the
+  # token and the Grafana password in .env.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    mem_limit: 300m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=500MB
+      - --web.listen-address=:9090
+    ports: ["127.0.0.1:9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./infra/local/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/local/prometheus/metrics_token:/etc/prometheus/metrics_token:ro
+      - promdata:/prometheus
+
+  grafana:
+    image: grafana/grafana-oss:12.1.1
+    mem_limit: 300m
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run python -m scripts.observability_setup}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [prometheus]
+    volumes:
+      - ./infra/local/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/local/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
 volumes:
   pgdata: {}
   s3data: {}
+  promdata: {}
+  grafanadata: {}

@@ -22,6 +22,7 @@ from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
 from zyrox.llm import LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
+from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError
 
 log = logging.getLogger("zyrox.assist")
@@ -34,7 +35,13 @@ class AssistAnswer(BaseModel):
     draft_reply: str = Field(max_length=1500)
 
 
-def write_notes(subject: str, body: str, llm: LlmClient, today: date) -> AssistAnswer | None:
+def write_notes(
+    subject: str,
+    body: str,
+    llm: LlmClient,
+    today: date,
+    stats: list[CallStat] | None = None,
+) -> AssistAnswer | None:
     """The notes for one email, or None when it must not (or cannot) be done."""
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
     if injection_score(content) >= INJECTION_THRESHOLD:
@@ -44,7 +51,7 @@ def write_notes(subject: str, body: str, llm: LlmClient, today: date) -> AssistA
         "today": today.isoformat(),
         "email": fence(mask_pii(content)),
     }
-    return llm.complete_json("assist", data, AssistAnswer)
+    return timed_json(llm, stats, "assist", data, AssistAnswer)[0]
 
 
 def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
@@ -71,12 +78,16 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
         body = ""
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
+        stats: list[CallStat] = []
         try:
-            answer = write_notes(row.subject, body, llm, datetime.now(UTC).date())
+            answer = write_notes(row.subject, body, llm, datetime.now(UTC).date(), stats)
+            trace_calls(job.tenant_id, "personal", llm.model, None, stats)
         except LlmOutputInvalid:
+            trace_calls(job.tenant_id, "personal", llm.model, None, stats)
             log.info("assist skipped id=%s reason=invalid_output", message_id)
             return
         except LlmUnavailable:
+            trace_calls(job.tenant_id, "personal", llm.model, None, stats)
             if llm.backend.name == "fake" or job.attempts >= job.max_attempts:
                 log.info("assist skipped id=%s reason=no_model", message_id)
                 return

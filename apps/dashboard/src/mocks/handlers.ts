@@ -29,6 +29,7 @@ const PERMISSIONS: Record<Schemas["User"]["role"], string[]> = {
     "connectors:manage",
     "settings:manage",
     "team:read",
+    "ai:read",
   ],
   supervisor: ["approvals:assign", "audit:read", "audit:export", "knowledge:upload", "team:read"],
   agent: [
@@ -330,6 +331,7 @@ export const handlers = [
     );
     return page(matches, url);
   }),
+  route("get", "/ai-ops", () => HttpResponse.json(seed.aiOps)),
   route("get", "/messages/digest", () => {
     const today = db.messages.map((message) => message.classification?.action_level);
     const count = (level: string) => today.filter((value) => value === level).length;
