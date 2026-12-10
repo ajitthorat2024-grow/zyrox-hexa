@@ -1,9 +1,11 @@
-"""Reading the Inbox. Until the classifier exists (M4) topic is empty and status is `with_person`.
+"""Reading the Inbox. Topic comes from the classifier (empty until a message is classified);
+status stays `with_person` until automatic replies exist (M5).
 
 Only mail that passed the spam check (state `ready`) is listed. Body text comes from the clean-text
 document in S3; Postgres holds no mail text.
 """
 
+import dataclasses
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -26,6 +28,7 @@ class Row:
     subject: str
     received_at: datetime
     has_attachments: bool
+    topic: str = ""
 
 
 @dataclass(frozen=True)
@@ -33,10 +36,14 @@ class Detail:
     row: Row
     body_text: str
     trace_id: str
+    classification: dict[str, Any] | None = None
 
 
 def _row(r: Any) -> Row:
-    return Row(r.id, r.from_name or "", r.from_addr, r.subject, r.received_at, r.has_attachments)
+    topic = getattr(r, "topic", None) or ""
+    return Row(
+        r.id, r.from_name or "", r.from_addr, r.subject, r.received_at, r.has_attachments, topic
+    )
 
 
 def encode_cursor(row: Row) -> str:
@@ -61,8 +68,9 @@ def list_messages(
     after: tuple[datetime, UUID] | None,
     limit: int,
 ) -> list[Row]:
-    if (topic and topic != "All") or (status and status != "with_person"):
-        return []  # nothing is classified or answered before M4
+    if status and status != "with_person":
+        return []  # nothing is answered automatically before M5
+    wanted = None if not topic or topic == "All" else topic
     needle = (
         None
         if not q
@@ -70,14 +78,17 @@ def list_messages(
     )
     rows = session.execute(
         text(
-            "select id, from_name, from_addr, subject, received_at, has_attachments"
-            " from inbound_messages where state = 'ready'"
-            " and (cast(:q as text) is null or subject ilike :q or from_addr ilike :q"
-            "   or from_name ilike :q)"
-            " and (cast(:ts as timestamptz) is null or (received_at, id) < (:ts, :id))"
-            " order by received_at desc, id desc limit :limit"
+            "select m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments,"
+            " c.topic from inbound_messages m"
+            " left join classifications c on c.inbound_message_id = m.id where m.state = 'ready'"
+            " and (cast(:topic as text) is null or c.topic = :topic)"
+            " and (cast(:q as text) is null or m.subject ilike :q or m.from_addr ilike :q"
+            "   or m.from_name ilike :q)"
+            " and (cast(:ts as timestamptz) is null or (m.received_at, m.id) < (:ts, :id))"
+            " order by m.received_at desc, m.id desc limit :limit"
         ),
         {
+            "topic": wanted,
             "q": needle,
             "ts": None if after is None else after[0],
             "id": None if after is None else after[1],
@@ -90,14 +101,20 @@ def list_messages(
 def counts(session: Session, range_: str | None) -> dict[str, int]:
     window = RANGES.get(range_ or "")
     since = None if window is None else datetime.now(UTC) - window
-    total = session.execute(
+    rows = session.execute(
         text(
-            "select count(*) from inbound_messages where state = 'ready'"
-            " and (cast(:since as timestamptz) is null or received_at >= :since)"
+            "select c.topic, count(*) as n from inbound_messages m"
+            " left join classifications c on c.inbound_message_id = m.id where m.state = 'ready'"
+            " and (cast(:since as timestamptz) is null or m.received_at >= :since)"
+            " group by c.topic"
         ),
         {"since": since},
-    ).scalar_one()
-    return {"All": int(total)}
+    ).all()
+    result = {"All": sum(int(r.n) for r in rows)}
+    for r in sorted(rows, key=lambda r: (-int(r.n), str(r.topic))):
+        if r.topic:  # unclassified mail counts under All only
+            result[str(r.topic)] = int(r.n)
+    return result
 
 
 def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | None:
@@ -113,4 +130,27 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
     body = ""
     if r.text_ref:
         body = str(json.loads(store.get(r.text_ref)).get("reply", ""))
-    return Detail(_row(r), body, r.trace_id)
+    c = session.execute(
+        text(
+            "select topic, intent, entities, confidence, method, needs_person, reason from"
+            " classifications where inbound_message_id = :id"
+        ),
+        {"id": message_id},
+    ).one_or_none()
+    classification = None
+    if c is not None:
+        classification = {
+            "topic": c.topic,
+            "intent": c.intent,
+            "entities": list(c.entities),
+            "confidence": float(c.confidence),
+            "method": c.method,
+            "needs_person": c.needs_person,
+            "reason": c.reason,
+            "corrected": session.execute(
+                text("select exists (select 1 from corrections where inbound_message_id = :id)"),
+                {"id": message_id},
+            ).scalar_one(),
+        }
+    row = dataclasses.replace(_row(r), topic=c.topic if c is not None else "")
+    return Detail(row, body, r.trace_id, classification)

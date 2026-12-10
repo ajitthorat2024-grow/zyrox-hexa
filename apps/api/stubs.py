@@ -124,11 +124,10 @@ _stub("GET", "/aiops/health", s.AiHealth)
 
 # Inbox
 _stub("GET", "/attachments/{id}/url", s.SignedUrl)
-_stub("POST", "/messages/{id}/corrections", None, s.CorrectionRequest)
 _stub("POST", "/messages/{id}/escalate", None, s.ReasonRequest)
 
 # Needs approval
-_stub("GET", "/review-items/count", s.PendingCount)
+# GET /review-items/count is a real route now: see apps/api/review_routes.py
 _stub("GET", "/review-items/{id}", s.ReviewItemDetail)
 _stub("POST", "/review-items/{id}/approve", None, s.ApproveRequest)
 _stub("POST", "/review-items/{id}/reject", None, s.RejectRequest)

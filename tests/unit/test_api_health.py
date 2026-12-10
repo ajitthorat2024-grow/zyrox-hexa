@@ -12,7 +12,7 @@ def test_healthz_returns_ok() -> None:
 def test_unbuilt_routes_say_so_instead_of_inventing_data() -> None:
     client = TestClient(app)
     assert client.get("/api/v1/conversations/stats").status_code == 501
-    assert client.get("/api/v1/review-items/count").status_code == 501
+    assert client.get("/api/v1/aiops/health").status_code == 501
     assert client.post("/api/v1/conversations/abc/resolve").status_code == 501
 
 

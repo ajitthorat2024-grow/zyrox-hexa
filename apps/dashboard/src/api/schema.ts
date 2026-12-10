@@ -695,7 +695,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Messages Id Corrections */
+        /** Post Correction */
         post: operations["post_messages_id_corrections"];
         delete?: never;
         options?: never;
@@ -795,7 +795,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Review Items Count */
+        /**
+         * Get Review Items Count
+         * @description Nothing can wait for approval before M5: no draft replies exist, and no mailbox may send
+         *     (ADR-0012). When review items exist this counts the tenant's pending ones.
+         */
         get: operations["get_review_items_count"];
         put?: never;
         post?: never;
@@ -1020,6 +1024,26 @@ export interface paths {
         };
         /** Get Stats Overview */
         get: operations["get_stats_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Topics
+         * @description The tenant's active topics: what a correction may choose from, even with no mail yet.
+         */
+        get: operations["get_topics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1331,6 +1355,11 @@ export interface components {
         Classification: {
             /** Confidence */
             confidence: number;
+            /**
+             * Corrected
+             * @default false
+             */
+            corrected: boolean;
             /** Entities */
             entities: components["schemas"]["Entity"][];
             /** Intent */
@@ -1340,6 +1369,16 @@ export interface components {
              * @enum {string}
              */
             method: "rule" | "ml" | "llm";
+            /**
+             * Needs Person
+             * @default false
+             */
+            needs_person: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
             /** Topic */
             topic: string;
         };
@@ -4152,6 +4191,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OverviewStats"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_topics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Client Error */

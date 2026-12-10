@@ -480,6 +480,11 @@
             "title": "Confidence",
             "type": "number"
           },
+          "corrected": {
+            "default": false,
+            "title": "Corrected",
+            "type": "boolean"
+          },
           "entities": {
             "items": {
               "$ref": "#/components/schemas/Entity"
@@ -498,6 +503,16 @@
               "llm"
             ],
             "title": "Method",
+            "type": "string"
+          },
+          "needs_person": {
+            "default": false,
+            "title": "Needs Person",
+            "type": "boolean"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
             "type": "string"
           },
           "topic": {
@@ -4694,7 +4709,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Post Messages Id Corrections",
+        "summary": "Post Correction",
         "tags": [
           "messages"
         ]
@@ -4935,6 +4950,7 @@
     },
     "/api/v1/review-items/count": {
       "get": {
+        "description": "Nothing can wait for approval before M5: no draft replies exist, and no mailbox may send\n(ADR-0012). When review items exist this counts the tenant's pending ones.",
         "operationId": "get_review_items_count",
         "responses": {
           "200": {
@@ -5622,6 +5638,42 @@
         "summary": "Get Stats Overview",
         "tags": [
           "stats"
+        ]
+      }
+    },
+    "/api/v1/topics": {
+      "get": {
+        "description": "The tenant's active topics: what a correction may choose from, even with no mail yet.",
+        "operationId": "get_topics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Topics",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Topics",
+        "tags": [
+          "messages"
         ]
       }
     },
