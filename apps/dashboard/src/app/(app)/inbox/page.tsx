@@ -180,12 +180,25 @@ function Detail({ id }: { id: string }) {
     enabled: message.isSuccess,
   });
   const topics = topicNames.data ?? [];
+  const confirm = useAction(
+    (topic: string) =>
+      unwrap(
+        api.POST("/api/v1/messages/{id}/corrections", {
+          params: { path: { id } },
+          body: { field: "topic", new_value: topic, reason: "" },
+        }),
+      ),
+    {
+      success: "Thank you, saved.",
+      refresh: [["messages"], ["message", id]],
+    },
+  );
 
   return (
     <Loadable query={message} rows={8}>
       {(m) => (
         <div className="flex flex-col gap-4 p-[22px]">
-          <div>
+          <div className="sticky top-0 z-10 -mx-[22px] -mt-[22px] border-b border-line-strong bg-surface px-[22px] py-3.5">
             <p className="text-[13px] text-muted">
               <span title={mask(m.from_email)} data-testid="sender">
                 {mask(senderName(m))}
@@ -193,6 +206,26 @@ function Detail({ id }: { id: string }) {
               · {formatTime(m.received_at)}
             </p>
             <h2 className="mt-1 font-display text-xl leading-snug font-bold">{mask(m.subject)}</h2>
+            {can("messages:correct") && (
+              <div
+                className="mt-2.5 flex flex-wrap items-center gap-2.5"
+                data-testid="label-actions"
+              >
+                <Button
+                  disabled={!m.classification || confirm.isPending}
+                  onClick={() => setDialog("topic")}
+                >
+                  Change topic
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={!m.classification || confirm.isPending}
+                  onClick={() => confirm.mutate(m.classification?.topic ?? "")}
+                >
+                  Topic is correct
+                </Button>
+              </div>
+            )}
           </div>
           <p className="rounded-box bg-surface-2 p-3.5 text-[14.5px] leading-relaxed text-ink-2">
             {mask(m.body_text)}
@@ -225,15 +258,6 @@ function Detail({ id }: { id: string }) {
                 <dt className="text-muted">Topic</dt>
                 <dd className="font-semibold">
                   {m.classification.topic} · {m.classification.intent}
-                  {can("messages:correct") && (
-                    <button
-                      type="button"
-                      className="ml-2 min-h-6 text-[13px] font-semibold text-blue-link underline"
-                      onClick={() => setDialog("topic")}
-                    >
-                      Change topic
-                    </button>
-                  )}
                 </dd>
                 <dt className="text-muted">Found in email</dt>
                 <dd className="font-mono text-[13px]">
