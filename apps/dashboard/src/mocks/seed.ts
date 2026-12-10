@@ -201,6 +201,7 @@ export function seedMessages(): Schemas["MessageDetail"][] {
       status,
       has_attachments: id === "e3",
       body_text,
+      mailbox_type: "company",
       attachments:
         id === "e3"
           ? [{ id: "f1", name: "invoice.pdf", mime: "application/pdf", scan: "clean" }]
@@ -213,6 +214,8 @@ export function seedMessages(): Schemas["MessageDetail"][] {
         method: "llm",
         needs_person: false,
         corrected: false,
+        action_level: "action_needed",
+        agreement: 3,
         reason: "Asks where a refund is",
       },
       customer: { id: `c-${id}`, display, match_method: display, summary },

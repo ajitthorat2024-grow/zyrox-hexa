@@ -7,7 +7,7 @@ import pytest
 
 from zyrox.classify import DEFAULT_TOPICS, INTENTS, decide, rules
 from zyrox.classify import entities as ents
-from zyrox.classify.topics import TOPIC_SETS
+from zyrox.classify.topics import TOPIC_SETS, intents_for
 from zyrox.guardrails import injection_score, mask_pii
 from zyrox.llm import FakeBackend, LlmUnavailable, get_client
 
@@ -89,10 +89,10 @@ def test_the_models_order_id_is_kept_only_if_the_mail_says_it() -> None:
 
 GOOD = json.dumps(
     {
+        "action_level": "action_needed",
         "topic": "Delivery",
         "intent": "DELIVERY_ISSUE",
         "order_id": "88231",
-        "confidence": 0.93,
         "reason": "Parcel has not arrived",
     }
 )
@@ -108,7 +108,7 @@ def test_the_model_decides_when_no_rule_is_certain() -> None:
         False,
     )
     assert ("order_id", "88231") in {(e.type, e.value) for e in d.entities}
-    assert d.model and d.prompt_version == 3
+    assert d.model and d.prompt_version == 4
 
 
 def test_the_prompt_lists_every_topic_with_what_it_means() -> None:
@@ -129,8 +129,8 @@ def test_the_prompt_lists_every_topic_with_what_it_means() -> None:
     assert "choose Other" in system
 
 
-def test_the_demo_topic_set_fits_a_personal_inbox_and_support_stays_the_default() -> None:
-    assert [n for n, _ in TOPIC_SETS["demo"]] == [
+def test_each_mailbox_type_has_its_own_topics_and_the_company_set_is_the_default() -> None:
+    assert [n for n, _ in TOPIC_SETS["personal"]] == [
         "Job alert",
         "Bank/transaction",
         "Order/delivery",
@@ -139,8 +139,9 @@ def test_the_demo_topic_set_fits_a_personal_inbox_and_support_stays_the_default(
         "Personal/needs reply",
         "Other",
     ]
-    assert TOPIC_SETS["support"] is DEFAULT_TOPICS
-    assert all(description for _, description in TOPIC_SETS["demo"])
+    assert TOPIC_SETS["company"] is DEFAULT_TOPICS
+    assert all(description for _, description in TOPIC_SETS["personal"])
+    assert intents_for("company") == INTENTS and "NEEDS_REPLY" not in INTENTS
 
 
 def test_the_schema_allows_only_this_tenants_topics_and_the_fixed_intents() -> None:
@@ -159,19 +160,100 @@ def test_personal_numbers_are_masked_and_the_mail_is_fenced_before_the_model_see
 
 
 def test_an_invented_topic_gets_one_retry_then_goes_to_a_person() -> None:
-    bad = json.dumps({"topic": "Weather", "intent": "OTHER", "confidence": 0.9, "reason": "x"})
+    bad = json.dumps(
+        {"action_level": "info_only", "topic": "Weather", "intent": "OTHER", "reason": "x"}
+    )
     client = llm(bad)
     d = run("Hi", "just saying hello", client)
     assert d.needs_person and d.flags == ["model_output_invalid"] and d.topic == "Other"
     assert client.backend.calls == 2
 
 
-def test_low_confidence_goes_to_a_person_but_keeps_the_guess() -> None:
-    weak = json.dumps(
-        {"topic": "Sales", "intent": "SALES_ENQUIRY", "confidence": 0.3, "reason": "unsure"}
+def answer(topic: str, intent: str = "OTHER", level: str = "info_only") -> str:
+    return json.dumps(
+        {"action_level": level, "topic": topic, "intent": intent, "order_id": None, "reason": "r"}
     )
-    d = run("Hi", "something vague", llm(weak))
-    assert d.needs_person and d.flags == ["low_confidence"] and d.topic == "Sales"
+
+
+def rotating(*answers: str) -> Any:
+    """A model that gives these answers in turn, one per call."""
+    turn = iter(answers)
+    return get_client(fake=FakeBackend(lambda *_: next(turn)))
+
+
+def test_three_identical_answers_are_trusted_and_use_the_sampling_temperature() -> None:
+    client = llm(GOOD)
+    d = run("Parcel", "My parcel for order 88231 never came, weather was fine", client)
+    assert (d.agreement, d.needs_person, d.flags, d.confidence) == (3, False, [], 1.0)
+    assert client.backend.calls == 3 and client.backend.temperatures == [0.7, 0.7, 0.7]
+    assert d.action_level == "action_needed"
+
+
+def test_two_of_three_goes_to_a_person_but_keeps_the_majority_answer() -> None:
+    client = rotating(answer("Sales"), answer("Billing"), answer("Sales"))
+    d = run("Hi", "something vague", client)
+    assert (d.topic, d.agreement, d.needs_person, d.flags) == ("Sales", 2, True, ["low_agreement"])
+    assert round(d.confidence, 2) == 0.67
+
+
+def test_three_different_answers_go_to_a_person() -> None:
+    client = rotating(answer("Sales"), answer("Billing"), answer("Orders"))
+    d = run("Hi", "something vague", client)
+    assert (d.agreement, d.needs_person) == (1, True)
+
+
+def test_a_different_action_level_or_intent_also_breaks_agreement() -> None:
+    client = rotating(
+        answer("Sales", level="info_only"),
+        answer("Sales", level="action_needed"),
+        answer("Sales", level="info_only"),
+    )
+    assert run("Hi", "vague", client).agreement == 2
+    client = rotating(
+        answer("Sales", "OTHER"), answer("Sales", "GENERAL_QUESTION"), answer("Sales")
+    )
+    assert run("Hi", "vague", client).agreement == 2
+
+
+def test_the_models_own_confidence_plays_no_part_in_routing() -> None:
+    sure = json.dumps(
+        {
+            "action_level": "info_only",
+            "topic": "Sales",
+            "intent": "OTHER",
+            "reason": "r",
+            "confidence": 0.05,
+        }
+    )
+    d = run("Hi", "something vague", llm(sure))
+    assert d.needs_person is False and d.agreement == 3
+
+
+def test_a_personal_mailbox_uses_personal_topics_and_intents_and_no_support_rules() -> None:
+    personal = [n for n, _ in TOPIC_SETS["personal"]]
+    client = llm(answer("Bank/transaction", "NO_ACTION"))
+    d = decide(
+        "Payment received",
+        "I want a refund for order 4410",  # a support phrase: personal mail never uses the rules
+        personal,
+        "Ajit",
+        client,
+        final_attempt=False,
+        mailbox_type="personal",
+    )
+    assert (d.method, d.topic, d.intent, d.entities) == ("llm", "Bank/transaction", "NO_ACTION", [])
+    props = client.schemas[0]["properties"]
+    assert props["topic"]["enum"] == personal
+    assert props["intent"]["enum"] == [
+        "NEEDS_REPLY",
+        "VERIFY_ACCOUNT",
+        "PAYMENT_DUE",
+        "NO_ACTION",
+        "OTHER",
+    ]
+    assert props["action_level"]["enum"] == ["action_needed", "info_only", "promotional"]
+    system, user = client.seen[0][0]["content"], client.seen[0][1]["content"]
+    assert "person's own inbox" in system and "NEEDS_REPLY: a person is waiting" in user
 
 
 def test_no_model_means_a_person_looks_not_a_retry_storm() -> None:

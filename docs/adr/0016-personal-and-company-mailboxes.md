@@ -34,8 +34,11 @@ Real use on the owner's own Gmail showed two things:
   (the owner must do or answer something), `info_only`, or `promotional`. It is stored on the
   classification and is what the Inbox "Needs you" filter and the daily digest read.
 - **Routing uses agreement, not confidence.** The classifier asks the model three times (temperature
-  0.7). Three identical answers are "auto". Anything else goes to a person, with the flag
-  `low_agreement`. Self-reported confidence is still stored but is no longer used to route.
+  0.7). Three identical answers (action level, topic and intent all equal) are "auto". Anything
+  else goes to a person, with the flag `low_agreement`, and keeps the majority answer as a
+  suggestion. The model is no longer asked for a confidence at all. The stored `confidence` is now
+  `agreement / 3` (1.0, 0.667 or 0.333), and `classifications.agreement` holds the count. Cost: three
+  model calls per email that rules do not settle (the second and third reuse the cached prompt).
 - **Personal assistant output (action_needed in personal mailboxes only).** A two-line summary, a
   one-line "why it matters", a due date if the mail states one, and a suggested reply saved as a
   **draft**. Nothing is sent: `send_mode` stays `draft_only` (ADR-0012), the draft is a database row,
@@ -46,8 +49,11 @@ Real use on the owner's own Gmail showed two things:
 
 ## What changes in the frozen design
 
-- New column `channel_accounts.mailbox_type`; new columns on `classifications` (`action_level`,
-  `agreement`) and a new `assistant_notes` table (the summary and draft). Each is its own migration.
+- New columns `channel_accounts.mailbox_type` and `topics.mailbox_type` (topic names are unique per
+  tenant and type), and `classifications.action_level` / `agreement` (migration 0014). A later PR adds
+  the `assistant_notes` table for the summary and draft.
+- `scripts/use_topic_set.py` (ADR-0015) is replaced by `scripts/set_mailbox_type.py`: the type is a
+  property of the mailbox, and the topic set follows it.
 - The company path and its API shapes do not change. Personal-mailbox intents extend the intent
   list the API may return.
 

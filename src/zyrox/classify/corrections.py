@@ -13,7 +13,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from zyrox.classify.topics import INTENTS, ensure_topics
+from zyrox.classify.topics import ensure_topics, intents_for
 
 MAX_REASON = 500
 Outcome = Literal["ok", "missing", "unclassified", "unknown_value", "bad_reason"]
@@ -36,10 +36,14 @@ def correct(
     why = reason.strip()
     if len(why) > MAX_REASON:
         return "bad_reason"
-    exists = session.execute(
-        text("select 1 from inbound_messages where id = :m and state = 'ready'"), {"m": message_id}
+    mailbox = session.execute(
+        text(
+            "select a.mailbox_type from inbound_messages m join channel_accounts a"
+            " on a.id = m.channel_account_id where m.id = :m and m.state = 'ready'"
+        ),
+        {"m": message_id},
     ).scalar_one_or_none()
-    if exists is None:
+    if mailbox is None:
         return "missing"
     current = session.execute(
         text("select topic, intent from classifications where inbound_message_id = :m for update"),
@@ -47,7 +51,11 @@ def correct(
     ).one_or_none()
     if current is None:
         return "unclassified"
-    allowed = ensure_topics(session) if field == "topic" else list(INTENTS)
+    allowed = (
+        ensure_topics(session, str(mailbox))
+        if field == "topic"
+        else list(intents_for(str(mailbox)))
+    )
     if new_value not in allowed:
         return "unknown_value"
     old_value = str(current.topic if field == "topic" else current.intent)

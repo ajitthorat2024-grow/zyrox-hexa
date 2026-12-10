@@ -69,10 +69,12 @@ def get_messages(
     response_model=list[str],
     responses=PROBLEM,
 )
-def get_topics(engine: EngineDep, who: IdentityDep) -> list[str]:
-    """The tenant's active topics: what a correction may choose from, even with no mail yet."""
+def get_topics(
+    engine: EngineDep, who: IdentityDep, mailbox_type: s.MailboxType = "company"
+) -> list[str]:
+    """A mailbox type's active topics: what a correction may choose from, even with no mail yet."""
     with tenant_session(engine, who.tenant_id) as session:
-        return classify.ensure_topics(session)
+        return classify.ensure_topics(session, mailbox_type)
 
 
 @router.get(
@@ -106,6 +108,7 @@ def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -
     return s.MessageDetail(
         **_summary(found.row),
         body_text=found.body_text,
+        mailbox_type="personal" if found.mailbox_type == "personal" else "company",
         attachments=[],  # attachment scanning arrives in M4
         classification=found.classification,
         customer=None,
