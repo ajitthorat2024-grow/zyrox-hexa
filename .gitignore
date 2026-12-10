@@ -33,3 +33,6 @@ playwright-report/
 !tests/fixtures/emails/*.eml
 local-mail/
 infra/local/prometheus/metrics_token
+
+# Claude Code agent pack: local reports and personal settings
+.claude/reports/
