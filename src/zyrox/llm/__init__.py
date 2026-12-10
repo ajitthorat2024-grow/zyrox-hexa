@@ -8,17 +8,22 @@ from zyrox.llm.client import (
     LlmUnavailable,
     get_client,
 )
+from zyrox.llm.embeddings import Embedder, FakeEmbedder, OllamaEmbedder, get_embedder
 from zyrox.llm.prompts import Prompt, PromptError, fence, load
 
 __all__ = [
     "CallInfo",
+    "Embedder",
     "FakeBackend",
+    "FakeEmbedder",
     "LlmClient",
     "LlmOutputInvalid",
     "LlmUnavailable",
+    "OllamaEmbedder",
     "Prompt",
     "PromptError",
     "fence",
     "get_client",
+    "get_embedder",
     "load",
 ]
