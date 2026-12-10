@@ -43,6 +43,7 @@ def get_messages(
     topic: str | None = None,
     status: s.MessageStatus | None = None,
     q: str | None = None,
+    needs_you: bool = False,
     cursor: str | None = None,
     limit: int | None = None,
 ) -> s.Page[s.MessageSummary]:
@@ -54,7 +55,13 @@ def get_messages(
             raise AuthError(400, "bad_cursor", "That page marker is not valid.")
     with tenant_session(engine, who.tenant_id) as session:
         rows = inbox.list_messages(
-            session, topic=topic, status=status, q=q, after=after, limit=size + 1
+            session,
+            topic=topic,
+            status=status,
+            q=q,
+            after=after,
+            limit=size + 1,
+            needs_you=needs_you,
         )
     page = rows[:size]
     return s.Page[s.MessageSummary](
@@ -91,6 +98,18 @@ def get_topic_counts(
 
 
 @router.get(
+    "/messages/digest",
+    operation_id="get_messages_digest",
+    response_model=s.Digest,
+    responses=PROBLEM,
+)
+def get_digest(engine: EngineDep, who: IdentityDep) -> s.Digest:
+    """The last day's mail by what it asks of the owner: "N emails need you today"."""
+    with tenant_session(engine, who.tenant_id) as session:
+        return s.Digest(**inbox.service.digest(session))
+
+
+@router.get(
     "/messages/{id}",
     operation_id="get_messages_id",
     response_model=s.MessageDetail,
@@ -110,6 +129,7 @@ def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -
         body_text=found.body_text,
         mailbox_type="personal" if found.mailbox_type == "personal" else "company",
         attachments=[],  # attachment scanning arrives in M4
+        assist=found.assist,
         classification=found.classification,
         customer=None,
         reply=None,

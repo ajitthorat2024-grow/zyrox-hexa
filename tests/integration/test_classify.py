@@ -67,6 +67,7 @@ def admin(
         for table in (
             "jobs",
             "corrections",
+            "assistant_notes",
             "classifications",
             "topics",
             "spam_verdicts",

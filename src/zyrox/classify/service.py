@@ -37,7 +37,7 @@ from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
 from zyrox.llm import LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
-from zyrox.queue import Handler, Job, PermanentError
+from zyrox.queue import Handler, Job, PermanentError, enqueue
 
 log = logging.getLogger("zyrox.classify")
 
@@ -237,6 +237,15 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                     "agree": decision.agreement,
                 },
             ).scalar_one_or_none()
+            if (
+                stored is not None
+                and mailbox_type == "personal"
+                and decision.action_level == ("action_needed")
+            ):
+                # Summary and a draft reply, written by a separate job (never sent; ADR-0016).
+                enqueue(
+                    session, "assist", {"message_id": str(message_id)}, dedupe_key=str(message_id)
+                )
             if stored is not None:
                 record_system_event(
                     session,

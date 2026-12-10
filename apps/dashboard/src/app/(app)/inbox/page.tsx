@@ -198,6 +198,26 @@ function Detail({ id }: { id: string }) {
             {mask(m.body_text)}
           </p>
           {m.attachments.length > 0 && <Attachments items={m.attachments} />}
+          {m.assist && (
+            <div className="rounded-box border border-line-strong p-3.5" data-testid="assist">
+              <CapsHeading>Needs you</CapsHeading>
+              <p className="leading-relaxed whitespace-pre-line">{mask(m.assist.summary)}</p>
+              <p className="mt-2 text-[14px] text-ink-2">
+                <strong>Why it matters:</strong> {mask(m.assist.why_it_matters)}
+              </p>
+              {m.assist.due_date && (
+                <p className="mt-1 text-[14px] text-ink-2">
+                  <strong>Due:</strong> {m.assist.due_date}
+                </p>
+              )}
+              <p className="mt-3 text-[13px] font-bold text-muted">
+                Suggested reply · a draft, never sent
+              </p>
+              <p className="mt-1 rounded-box bg-surface-2 p-3 leading-relaxed whitespace-pre-line">
+                {mask(m.assist.draft_reply)}
+              </p>
+            </div>
+          )}
           <div>
             <CapsHeading>What the AI understood</CapsHeading>
             {m.classification ? (
@@ -299,6 +319,7 @@ export default function InboxPage() {
   const { params, set } = useUrlState();
   const topic = params.get("topic") ?? "All";
   const q = params.get("q") ?? "";
+  const needsYou = params.get("show") === "needs_you";
 
   const counts = useQuery({
     queryKey: ["messages", "counts"],
@@ -306,7 +327,7 @@ export default function InboxPage() {
     refetchInterval: LIVE_REFETCH_MS,
   });
   const list = useInfiniteQuery({
-    queryKey: ["messages", "list", topic, q],
+    queryKey: ["messages", "list", topic, q, needsYou],
     refetchInterval: LIVE_REFETCH_MS,
     queryFn: ({ pageParam }) =>
       unwrap(
@@ -315,6 +336,7 @@ export default function InboxPage() {
             query: {
               topic: topic === "All" ? undefined : topic,
               q: q || undefined,
+              needs_you: needsYou || undefined,
               cursor: pageParam,
               limit: 50,
             },
@@ -346,6 +368,15 @@ export default function InboxPage() {
       <PageHeader
         title="Inbox"
         intro="Every email that reached you and passed the spam filter. AI topics and automatic replies are not switched on yet, so every email waits for a person."
+      />
+      <FilterChips
+        label="Show"
+        value={needsYou ? "needs_you" : "all"}
+        onChange={(value) => set({ show: value === "needs_you" ? "needs_you" : null, msg: null })}
+        options={[
+          { value: "all", label: "All emails" },
+          { value: "needs_you", label: "Needs you" },
+        ]}
       />
       <FilterChips
         label="Filter by AI topic"

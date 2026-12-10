@@ -67,3 +67,18 @@ Real use on the owner's own Gmail showed two things:
 `python -m scripts.classify_eval` found **no labelled messages** in the Acme Retail tenant at the
 time of writing, so there is no accuracy to record yet. The only correction in the database belongs
 to the end-to-end test tenant. Once labels exist, the numbers go in the PR that uses them.
+
+## Addendum: the personal assistant (C)
+
+- A separate `assist` job runs after `classify`, only when the mailbox is `personal` and the
+  `action_level` is `action_needed`. It stores a 2-line summary, a one-line "why it matters", a due
+  date if the email states one, and a suggested reply in `assistant_notes` (migration 0015).
+- The reply is a **draft only**. The job never calls `zyrox.effects.dispatch`, the mailbox stays
+  `draft_only`, and the API marks the draft `draft_only: true`. Nothing is sent.
+- Retention: `assistant_notes` cascades with `inbound_messages`, so the daily purge removes it with
+  the mail after 90 days. The same masking (G3) and injection check apply before the model sees the
+  mail; a suspicious mail gets no notes. If the model is down or invalid, there are simply no notes
+  and the email still shows in "Needs you" from its action level.
+- Logs and the audit event hold ids, a model name and yes/no flags only (`has_due_date`, `sent`).
+- Inbox: `GET /messages?needs_you=true`, notes in the message detail, and `GET /messages/digest`
+  (last 24 hours: needs you, for information, promotional, not sorted yet).
