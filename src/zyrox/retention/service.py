@@ -131,6 +131,8 @@ def purge_tenant(
     else:
         result.more = True
 
+    with tenant_session(engine, tenant_id) as session:  # model-call traces follow the same window
+        session.execute(text("delete from llm_calls where created_at < :c"), {"c": cutoff})
     _audit(engine, tenant_id, days, result)
     log.info(
         "retention_run tenant=%s messages=%d spam=%d failed=%d more=%s",

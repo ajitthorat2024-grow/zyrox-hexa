@@ -86,6 +86,8 @@ def main() -> int:
             for statement in (
                 text("delete from jobs where tenant_id = :t"),
                 text("delete from corrections where tenant_id = :t"),
+                text("delete from llm_calls where tenant_id = :t"),
+                text("delete from eval_runs where tenant_id = :t"),
                 text("delete from classifications where tenant_id = :t"),
                 text("delete from spam_verdicts where tenant_id = :t"),
                 text("delete from sender_blocklist where tenant_id = :t"),

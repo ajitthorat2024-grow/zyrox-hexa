@@ -32,3 +32,4 @@ playwright-report/
 *.emlx
 !tests/fixtures/emails/*.eml
 local-mail/
+infra/local/prometheus/metrics_token

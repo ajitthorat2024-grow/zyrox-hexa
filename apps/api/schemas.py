@@ -192,6 +192,32 @@ class AssistNotes(BaseModel):
     draft_only: bool = True
 
 
+class LlmCall(BaseModel):
+    """One model call: numbers and names only, never mail text."""
+
+    at: datetime
+    prompt: str
+    prompt_version: int
+    model: str
+    mailbox_type: MailboxType
+    latency_ms: int
+    tokens_in: int
+    tokens_out: int
+    agreement: int | None = None
+    result: Literal["ok", "invalid", "unavailable"]
+    retries: int
+
+
+class AiOps(BaseModel):
+    classified_24h: int
+    auto_share: float | None = None  # 0 to 1: settled without a person
+    latency_p95_ms: int | None = None
+    error_rate: float | None = None  # 0 to 1: failed model calls
+    eval_accuracy: float | None = None  # 0 to 1: the last evaluation
+    eval_labelled: int = 0
+    recent_calls: list[LlmCall]
+
+
 class Digest(BaseModel):
     needs_you: int
     info_only: int

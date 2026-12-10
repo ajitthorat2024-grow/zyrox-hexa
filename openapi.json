@@ -60,6 +60,76 @@
         "title": "AiHealth",
         "type": "object"
       },
+      "AiOps": {
+        "properties": {
+          "auto_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Share"
+          },
+          "classified_24h": {
+            "title": "Classified 24H",
+            "type": "integer"
+          },
+          "error_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Rate"
+          },
+          "eval_accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Accuracy"
+          },
+          "eval_labelled": {
+            "default": 0,
+            "title": "Eval Labelled",
+            "type": "integer"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          },
+          "recent_calls": {
+            "items": {
+              "$ref": "#/components/schemas/LlmCall"
+            },
+            "title": "Recent Calls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "classified_24h",
+          "recent_calls"
+        ],
+        "title": "AiOps",
+        "type": "object"
+      },
       "AnswerSource": {
         "properties": {
           "doc": {
@@ -1226,6 +1296,86 @@
           "paused"
         ],
         "title": "KillSwitch",
+        "type": "object"
+      },
+      "LlmCall": {
+        "description": "One model call: numbers and names only, never mail text.",
+        "properties": {
+          "agreement": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "mailbox_type": {
+            "enum": [
+              "company",
+              "personal"
+            ],
+            "title": "Mailbox Type",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "ok",
+              "invalid",
+              "unavailable"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "retries": {
+            "title": "Retries",
+            "type": "integer"
+          },
+          "tokens_in": {
+            "title": "Tokens In",
+            "type": "integer"
+          },
+          "tokens_out": {
+            "title": "Tokens Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "prompt",
+          "prompt_version",
+          "model",
+          "mailbox_type",
+          "latency_ms",
+          "tokens_in",
+          "tokens_out",
+          "result",
+          "retries"
+        ],
+        "title": "LlmCall",
         "type": "object"
       },
       "LoginRequest": {
@@ -2748,6 +2898,38 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai-ops": {
+      "get": {
+        "description": "Five headline numbers for this tenant over the last 24 hours, and its recent model calls.",
+        "operationId": "get_ai_ops",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiOps"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Ai Health",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/aiops/health": {
       "get": {
         "operationId": "get_aiops_health",

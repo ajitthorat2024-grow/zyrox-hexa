@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     embeddings_url: str = ""
     smtp_url: str = "smtp://127.0.0.1:1025"
     langfuse_host: str = ""
+    # Prometheus presents this as a bearer token. Empty switches /metrics off (404).
+    metrics_token: SecretStr = SecretStr("")
+    worker_metrics_port: int = 9102
     send_kill_switch: bool = False
 
     @model_validator(mode="after")

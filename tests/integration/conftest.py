@@ -58,6 +58,8 @@ def make_person(owner_engine: Engine) -> Iterator[Callable[..., Person]]:
     with owner_engine.begin() as connection:
         for tenant in tenants:
             for table in (
+                "llm_calls",
+                "eval_runs",
                 "audit_events",
                 "topics",
                 "user_sessions",
