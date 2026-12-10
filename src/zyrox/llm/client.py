@@ -47,7 +47,9 @@ class Reply(BaseModel):
 class Backend(Protocol):
     name: str
 
-    def chat(self, messages: list[Message], schema: dict[str, Any]) -> Reply: ...
+    def chat(
+        self, messages: list[Message], schema: dict[str, Any], temperature: float = 0.0
+    ) -> Reply: ...
 
 
 class FakeBackend:
@@ -58,9 +60,13 @@ class FakeBackend:
     def __init__(self, responder: Callable[[list[Message], dict[str, Any]], str] | None = None):
         self._responder = responder
         self.calls = 0
+        self.temperatures: list[float] = []
 
-    def chat(self, messages: list[Message], schema: dict[str, Any]) -> Reply:
+    def chat(
+        self, messages: list[Message], schema: dict[str, Any], temperature: float = 0.0
+    ) -> Reply:
         self.calls += 1
+        self.temperatures.append(temperature)
         if self._responder is None:
             raise LlmUnavailable("LLM_MODE=fake has no model; set LLM_MODE=ollama to use one")
         return Reply(text=self._responder(messages, schema))
@@ -90,7 +96,9 @@ class _Http:
 class OllamaBackend(_Http):
     name = "ollama"
 
-    def chat(self, messages: list[Message], schema: dict[str, Any]) -> Reply:
+    def chat(
+        self, messages: list[Message], schema: dict[str, Any], temperature: float = 0.0
+    ) -> Reply:
         body = self.post(
             "/api/chat",
             {
@@ -98,7 +106,7 @@ class OllamaBackend(_Http):
                 "messages": messages,
                 "stream": False,
                 "format": schema,  # structured output
-                "options": {"temperature": 0, "num_ctx": NUM_CTX},
+                "options": {"temperature": temperature, "num_ctx": NUM_CTX},
             },
         )
         try:
@@ -114,13 +122,15 @@ class OllamaBackend(_Http):
 class VllmBackend(_Http):
     name = "vllm"
 
-    def chat(self, messages: list[Message], schema: dict[str, Any]) -> Reply:
+    def chat(
+        self, messages: list[Message], schema: dict[str, Any], temperature: float = 0.0
+    ) -> Reply:
         body = self.post(
             "/v1/chat/completions",
             {
                 "model": self.model,
                 "messages": messages,
-                "temperature": 0,
+                "temperature": temperature,
                 "response_format": {
                     "type": "json_schema",
                     "json_schema": {"name": "answer", "schema": schema},
@@ -144,7 +154,14 @@ class LlmClient:
         self.model = model
         self._prompt_dir = prompt_dir
 
-    def complete_json(self, prompt_id: str, data: dict[str, Any], schema: type[T]) -> T:
+    def complete_json(
+        self,
+        prompt_id: str,
+        data: dict[str, Any],
+        schema: type[T],
+        *,
+        temperature: float = 0.0,
+    ) -> T:
         prompt = prompts.load(prompt_id, self._prompt_dir)
         messages: list[Message] = [
             {"role": "system", "content": prompt.render_system(data)},
@@ -153,7 +170,7 @@ class LlmClient:
         json_schema = schema.model_json_schema()
         for attempt in range(RETRIES_ON_INVALID + 1):
             started = time.monotonic()
-            reply = self.backend.chat(messages, json_schema)
+            reply = self.backend.chat(messages, json_schema, temperature)
             log.info(
                 "llm_call prompt=%s v=%d backend=%s model=%s ms=%d in=%d out=%d attempt=%d",
                 prompt.id,

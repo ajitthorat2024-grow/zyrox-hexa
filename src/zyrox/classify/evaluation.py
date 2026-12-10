@@ -32,6 +32,9 @@ class Report:
     seconds: float = 0.0
     calls: int = 0
     confusion: Counter[tuple[str, str]] = field(default_factory=Counter)
+    # Of the messages the classifier trusted ("auto") and those it sent to a person: how many, how
+    # many right. Only filled by a live run, which is the only one that has a routing decision.
+    routed: dict[str, list[int]] = field(default_factory=dict)
 
     @property
     def accuracy(self) -> float:
@@ -60,7 +63,7 @@ def evaluate(
         labelled = session.execute(
             text(
                 "select l.inbound_message_id as id, l.new_value as truth, f.old_value as first_ai,"
-                " m.subject, m.text_ref from"
+                " m.subject, m.text_ref, a.mailbox_type from"
                 " (select distinct on (inbound_message_id) inbound_message_id, new_value"
                 "    from corrections where field = 'topic'"
                 "    order by inbound_message_id, created_at desc) l"
@@ -68,15 +71,19 @@ def evaluate(
                 "    from corrections where field = 'topic'"
                 "    order by inbound_message_id, created_at asc) f using (inbound_message_id)"
                 " join inbound_messages m on m.id = l.inbound_message_id and m.state = 'ready'"
+                " join channel_accounts a on a.id = m.channel_account_id"
                 " order by m.received_at"
             )
         ).all()
-        topics = ensure_topics(session)
-        described = descriptions(session)
+        sets = {
+            kind: (ensure_topics(session, kind), descriptions(session, kind))
+            for kind in {str(r.mailbox_type) for r in labelled}
+        }
         tenant_name = str(session.execute(text("select name from tenants")).scalar_one())
 
     pairs: list[tuple[str, str]] = []
     timing = Report()
+    routed: dict[str, list[int]] = {"auto": [0, 0], "to a person": [0, 0]}
     flagged = 0
     for row in labelled:
         if stored:
@@ -86,16 +93,29 @@ def evaluate(
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
         started = time.monotonic()
+        topics, described = sets[str(row.mailbox_type)]
         decision = decide(
-            row.subject, body, topics, tenant_name, llm, final_attempt=True, described=described
+            row.subject,
+            body,
+            topics,
+            tenant_name,
+            llm,
+            final_attempt=True,
+            described=described,
+            mailbox_type=str(row.mailbox_type),
         )
         timing.seconds += time.monotonic() - started
         timing.calls += 1
         answered = decision.method != "rule" or not decision.flags
         flagged += decision.needs_person
-        pairs.append((str(row.truth), decision.topic if answered else NO_ANSWER))
+        predicted = decision.topic if answered else NO_ANSWER
+        pairs.append((str(row.truth), predicted))
+        group = routed["to a person" if decision.needs_person else "auto"]
+        group[0] += 1
+        group[1] += predicted == str(row.truth)
     report = score(pairs)
     report.seconds, report.calls, report.needs_person = timing.seconds, timing.calls, flagged
+    report.routed = {name: counts for name, counts in routed.items() if counts[0]}
     return report
 
 
@@ -108,8 +128,10 @@ def format_report(report: Report) -> str:
         f"flagged for a person: {report.needs_person}",
         f"average seconds per message: {report.average_seconds:.1f}",
         "",
-        "confusion (label -> predicted): count",
     ]
+    for name, (total, right) in report.routed.items():
+        lines.append(f"{name}: {total} messages, {right} correct ({right / total:.0%})")
+    lines += ["", "confusion (label -> predicted): count"]
     for (truth, predicted), count in sorted(report.confusion.items(), key=lambda i: (-i[1], i[0])):
         mark = "  " if truth == predicted else "! "
         lines.append(f"{mark}{truth} -> {predicted}: {count}")

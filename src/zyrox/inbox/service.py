@@ -37,6 +37,7 @@ class Detail:
     body_text: str
     trace_id: str
     classification: dict[str, Any] | None = None
+    mailbox_type: str = "company"
 
 
 def _row(r: Any) -> Row:
@@ -120,8 +121,10 @@ def counts(session: Session, range_: str | None) -> dict[str, int]:
 def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | None:
     r = session.execute(
         text(
-            "select id, from_name, from_addr, subject, received_at, has_attachments, text_ref,"
-            " trace_id from inbound_messages where id = :id and state = 'ready'"
+            "select m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments,"
+            " m.text_ref, m.trace_id, a.mailbox_type from inbound_messages m"
+            " join channel_accounts a on a.id = m.channel_account_id"
+            " where m.id = :id and m.state = 'ready'"
         ),
         {"id": message_id},
     ).one_or_none()
@@ -132,8 +135,8 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
         body = str(json.loads(store.get(r.text_ref)).get("reply", ""))
     c = session.execute(
         text(
-            "select topic, intent, entities, confidence, method, needs_person, reason from"
-            " classifications where inbound_message_id = :id"
+            "select topic, intent, entities, confidence, method, needs_person, reason,"
+            " action_level, agreement from classifications where inbound_message_id = :id"
         ),
         {"id": message_id},
     ).one_or_none()
@@ -147,10 +150,12 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
             "method": c.method,
             "needs_person": c.needs_person,
             "reason": c.reason,
+            "action_level": c.action_level,
+            "agreement": c.agreement,
             "corrected": session.execute(
                 text("select exists (select 1 from corrections where inbound_message_id = :id)"),
                 {"id": message_id},
             ).scalar_one(),
         }
     row = dataclasses.replace(_row(r), topic=c.topic if c is not None else "")
-    return Detail(row, body, r.trace_id, classification)
+    return Detail(row, body, r.trace_id, classification, str(r.mailbox_type))

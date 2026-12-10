@@ -1,14 +1,20 @@
-"""The `classify` job (ADR-0013): rules first, then the model, with guardrails G3 and G4.
+"""The `classify` job (ADR-0013, ADR-0016): rules first, then the model, with guardrails G3 and G4.
+
+The mailbox type (company or personal), set by a person, picks the topics and intents. For the
+model tier the email is classified three times at temperature 0.7; only three identical answers are
+trusted ("auto"). Anything less goes to a person, with the flag `low_agreement`. The model's own
+confidence is not asked for and plays no part in routing.
 
 Mail that cannot be classified safely is not dropped: it is stored as topic `Other` with
 `needs_person` set and a short reason, so a person looks at it. That covers: no model configured,
-the model unreachable after all retries, an invalid model answer, a low-confidence answer, and a
+the model unreachable after all retries, an invalid model answer, answers that disagree, and a
 message that looks like it is trying to instruct the model. Nothing here sends mail, and no mail
 text is logged or put in the audit event: ids, topic names, method and numbers only.
 """
 
 import json
 import logging
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 from uuid import UUID
@@ -18,7 +24,14 @@ from sqlalchemy import Engine, text
 
 from zyrox.classify import entities as ent
 from zyrox.classify import rules
-from zyrox.classify.topics import INTENTS, OTHER, descriptions, ensure_topics
+from zyrox.classify.topics import (
+    ACTION_LEVELS,
+    OTHER,
+    PERSONAL_INTENTS,
+    descriptions,
+    ensure_topics,
+    intents_for,
+)
 from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
@@ -29,9 +42,14 @@ from zyrox.queue import Handler, Job, PermanentError
 log = logging.getLogger("zyrox.classify")
 
 MAX_TEXT_CHARS = 4000
-MIN_LLM_CONFIDENCE = 0.6
+AGREEMENT_RUNS = 3
+SAMPLE_TEMPERATURE = 0.7
 RULE_CONFIDENCE = 0.9
 Method = Literal["rule", "ml", "llm"]
+KIND = {
+    "company": "a company's customer-support inbox. The writers are its customers.",
+    "personal": "a person's own inbox. The reader is the owner, not a support team.",
+}
 
 
 @dataclass
@@ -46,6 +64,8 @@ class Decision:
     flags: list[str] = field(default_factory=list)
     model: str | None = None
     prompt_version: int | None = None
+    action_level: str | None = None
+    agreement: int | None = None
 
 
 def _needs_person(flag: str, reason: str, found: list[ent.Entity]) -> Decision:
@@ -57,15 +77,22 @@ def topic_lines(topics: list[str], described: dict[str, str]) -> str:
     return "\n".join(f"- {t}: {described[t]}" if described.get(t) else f"- {t}" for t in topics)
 
 
-def answer_model(topics: list[str]) -> type[BaseModel]:
-    """The schema the model must fill: only this tenant's topics and the fixed intents (G4)."""
+def intent_lines(mailbox_type: str) -> str:
+    if mailbox_type == "personal":
+        return "\n".join(f"- {name}: {meaning}" for name, meaning in PERSONAL_INTENTS)
+    return ", ".join(intents_for(mailbox_type))
+
+
+def answer_model(topics: list[str], intents: tuple[str, ...] | None = None) -> type[BaseModel]:
+    """The schema the model must fill: only this mailbox's topics and intents (G4)."""
     literal: Any = Literal  # a Literal built from runtime values
+    allowed: tuple[str, ...] = intents or intents_for("company")
     return create_model(
         "ClassifyAnswer",
+        action_level=(literal[ACTION_LEVELS], ...),
         topic=(literal[tuple(topics)], ...),
-        intent=(literal[INTENTS], ...),
+        intent=(literal[allowed], ...),
         order_id=(str | None, None),
-        confidence=(float, Field(ge=0, le=1)),
         reason=(str, Field(max_length=200)),
     )
 
@@ -79,33 +106,37 @@ def decide(
     *,
     final_attempt: bool,
     described: dict[str, str] | None = None,
+    mailbox_type: str = "company",
 ) -> Decision:
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
-    found = ent.extract(content)
+    company = mailbox_type == "company"
+    found = ent.extract(content) if company else []
     if injection_score(content) >= INJECTION_THRESHOLD:
         return _needs_person(
             "prompt_injection_suspected", "The email looks like it is giving the AI orders", found
         )
-    hit = rules.match(content, topics)
+    hit = rules.match(content, topics) if company else None
     if hit is not None:
         return Decision(
             hit.topic, hit.intent, RULE_CONFIDENCE, "rule", "Matched a known phrase", found
         )
 
-    schema = answer_model(topics)
+    schema = answer_model(topics, intents_for(mailbox_type))
+    data = {
+        "tenant_name": tenant_name,
+        "mailbox_kind": KIND[mailbox_type],
+        "topics": topic_lines(topics, described or {}),
+        "intents": intent_lines(mailbox_type),
+        "email": fence(mask_pii(content)),
+    }
+    answers: list[Any] = []
     try:
-        answer = cast(
-            Any,
-            llm.complete_json(
-                "classify",
-                {
-                    "tenant_name": tenant_name,
-                    "topics": topic_lines(topics, described or {}),
-                    "email": fence(mask_pii(content)),
-                },
-                schema,
-            ),
-        )
+        for _ in range(AGREEMENT_RUNS):
+            answers.append(
+                cast(
+                    Any, llm.complete_json("classify", data, schema, temperature=SAMPLE_TEMPERATURE)
+                )
+            )
     except LlmOutputInvalid:
         return _needs_person("model_output_invalid", "The AI gave no usable answer", found)
     except LlmUnavailable:
@@ -114,21 +145,30 @@ def decide(
         if final_attempt:
             return _needs_person("model_unavailable", "The AI model could not be reached", found)
         raise
-    order = ent.order_id_if_real(answer.order_id, content)
-    if order is not None and order not in found:
-        found.insert(0, order)
-    weak = answer.confidence < MIN_LLM_CONFIDENCE
+
+    votes = Counter((a.action_level, a.topic, a.intent) for a in answers)
+    (level, topic, intent), agreement = votes.most_common(1)[0]
+    chosen = next(
+        a for a in answers if (a.action_level, a.topic, a.intent) == (level, topic, intent)
+    )
+    if company:
+        order = ent.order_id_if_real(chosen.order_id, content)
+        if order is not None and order not in found:
+            found.insert(0, order)
+    unsure = agreement < AGREEMENT_RUNS
     return Decision(
-        answer.topic,
-        answer.intent,
-        round(float(answer.confidence), 3),
+        topic,
+        intent,
+        round(agreement / AGREEMENT_RUNS, 3),
         "llm",
-        str(answer.reason),
+        "The AI's answers did not agree" if unsure else str(chosen.reason),
         found,
-        weak,
-        ["low_confidence"] if weak else [],
+        unsure,
+        ["low_agreement"] if unsure else [],
         llm.model,
         load("classify").version,
+        level,
+        agreement,
     )
 
 
@@ -138,7 +178,9 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
         with tenant_session(engine, job.tenant_id) as session:
             row = session.execute(
                 text(
-                    "select m.state, m.subject, m.text_ref, c.id as done from inbound_messages m"
+                    "select m.state, m.subject, m.text_ref, c.id as done, a.mailbox_type"
+                    " from inbound_messages m"
+                    " join channel_accounts a on a.id = m.channel_account_id"
                     " left join classifications c on c.inbound_message_id = m.id where m.id = :i"
                 ),
                 {"i": message_id},
@@ -147,8 +189,9 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                 raise PermanentError("the message no longer exists")
             if row.state != "ready" or row.done is not None:
                 return  # not ready, or already classified: running twice changes nothing
-            topics = ensure_topics(session)
-            described = descriptions(session)
+            mailbox_type = str(row.mailbox_type)
+            topics = ensure_topics(session, mailbox_type)
+            described = descriptions(session, mailbox_type)
             tenant_name = str(session.execute(text("select name from tenants")).scalar_one())
         body = ""
         if row.text_ref:
@@ -162,6 +205,7 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
             llm,
             final_attempt=job.attempts >= job.max_attempts,
             described=described,
+            mailbox_type=mailbox_type,
         )
 
         with tenant_session(engine, job.tenant_id) as session:
@@ -169,8 +213,9 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                 text(
                     "insert into classifications (tenant_id, inbound_message_id, topic, intent,"
                     " entities, confidence, method, needs_person, reason, flags, model,"
-                    " prompt_version) values (:t, :m, :topic, :intent, cast(:ents as jsonb),"
-                    " :conf, :method, :np, :reason, cast(:flags as jsonb), :model, :pv)"
+                    " prompt_version, action_level, agreement) values (:t, :m, :topic, :intent,"
+                    " cast(:ents as jsonb), :conf, :method, :np, :reason, cast(:flags as jsonb),"
+                    " :model, :pv, :level, :agree)"
                     " on conflict (inbound_message_id) do nothing returning id"
                 ),
                 {
@@ -188,6 +233,8 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                     "flags": json.dumps(decision.flags),
                     "model": decision.model,
                     "pv": decision.prompt_version,
+                    "level": decision.action_level,
+                    "agree": decision.agreement,
                 },
             ).scalar_one_or_none()
             if stored is not None:
@@ -201,16 +248,19 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                     {
                         "topic": decision.topic,
                         "intent": decision.intent,
+                        "action_level": decision.action_level,
                         "method": decision.method,
-                        "confidence": decision.confidence,
+                        "agreement": decision.agreement,
                         "flags": decision.flags,
                     },
                 )
         log.info(
-            "classified id=%s method=%s topic=%s needs_person=%s",
+            "classified id=%s method=%s topic=%s level=%s agreement=%s needs_person=%s",
             message_id,
             decision.method,
             decision.topic,
+            decision.action_level,
+            decision.agreement,
             decision.needs_person,
         )
 

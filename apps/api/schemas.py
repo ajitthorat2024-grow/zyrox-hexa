@@ -152,6 +152,9 @@ class Entity(BaseModel):
     value: str
 
 
+MailboxType = Literal["company", "personal"]
+
+
 class Classification(BaseModel):
     topic: str
     intent: str
@@ -161,6 +164,8 @@ class Classification(BaseModel):
     needs_person: bool = False
     reason: str = ""
     corrected: bool = False
+    action_level: Literal["action_needed", "info_only", "promotional"] | None = None
+    agreement: int | None = None  # how many of the 3 model runs agreed (1 to 3)
 
 
 class CustomerMatch(BaseModel):
@@ -179,6 +184,7 @@ class Reply(BaseModel):
 class MessageDetail(MessageSummary):
     body_text: str
     attachments: list[Attachment]
+    mailbox_type: MailboxType = "company"
     classification: Classification | None  # empty until the message is classified
     customer: CustomerMatch | None
     reply: Reply | None

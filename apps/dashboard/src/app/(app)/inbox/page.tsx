@@ -34,6 +34,11 @@ const STATUS: Record<Schemas["MessageSummary"]["status"], { label: string; tone:
   with_person: { label: "Sent to a person", tone: "danger" },
 };
 
+const ACTION_WORDS = {
+  action_needed: "Yes, action needed",
+  info_only: "No, for information",
+  promotional: "No, promotional",
+} as const;
 const confidenceWord = (value: number) => (value >= 0.9 ? "high" : value >= 0.7 ? "medium" : "low");
 
 function CorrectTopic({
@@ -159,7 +164,7 @@ function senderName(m: { from_name: string; from_email: string }) {
   return m.from_name.trim() || m.from_email;
 }
 
-function Detail({ id, topics }: { id: string; topics: string[] }) {
+function Detail({ id }: { id: string }) {
   const { can } = useSession();
   const { mask } = useRedact();
   const [dialog, setDialog] = useState<"topic" | "escalate" | null>(null);
@@ -167,6 +172,14 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
     queryKey: ["message", id],
     queryFn: () => unwrap(api.GET("/api/v1/messages/{id}", { params: { path: { id } } })),
   });
+  // A correction may only pick from the topics of the mailbox the email arrived in.
+  const kind = message.data?.mailbox_type ?? "company";
+  const topicNames = useQuery({
+    queryKey: ["topics", kind],
+    queryFn: () => unwrap(api.GET("/api/v1/topics", { params: { query: { mailbox_type: kind } } })),
+    enabled: message.isSuccess,
+  });
+  const topics = topicNames.data ?? [];
 
   return (
     <Loadable query={message} rows={8}>
@@ -206,10 +219,19 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
                 <dd className="font-mono text-[13px]">
                   {m.classification.entities.map((e) => `${e.type} ${e.value}`).join(" · ")}
                 </dd>
-                <dt className="text-muted">Confidence</dt>
+                {m.classification.action_level && (
+                  <>
+                    <dt className="text-muted">Needs you?</dt>
+                    <dd className="font-semibold">{ACTION_WORDS[m.classification.action_level]}</dd>
+                  </>
+                )}
+                <dt className="text-muted">
+                  {m.classification.agreement ? "Agreement" : "Confidence"}
+                </dt>
                 <dd className="font-semibold">
-                  {m.classification.confidence.toFixed(2)} (
-                  {confidenceWord(m.classification.confidence)})
+                  {m.classification.agreement
+                    ? `${m.classification.agreement} of 3 AI answers agreed`
+                    : `${m.classification.confidence.toFixed(2)} (${confidenceWord(m.classification.confidence)})`}
                 </dd>
                 {m.classification.reason && (
                   <>
@@ -283,10 +305,6 @@ export default function InboxPage() {
     queryFn: () => unwrap(api.GET("/api/v1/messages/topic-counts", { params: { query: {} } })),
     refetchInterval: LIVE_REFETCH_MS,
   });
-  const topicNames = useQuery({
-    queryKey: ["topics"],
-    queryFn: () => unwrap(api.GET("/api/v1/topics")),
-  });
   const list = useInfiniteQuery({
     queryKey: ["messages", "list", topic, q],
     refetchInterval: LIVE_REFETCH_MS,
@@ -322,7 +340,6 @@ export default function InboxPage() {
 
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const selected = params.get("msg") ?? items[0]?.id;
-  const topics = topicNames.data ?? [];
 
   return (
     <>
@@ -398,7 +415,7 @@ export default function InboxPage() {
         </Card>
         <Card className="flex-[2_1_360px]" aria-label="Selected email">
           {selected ? (
-            <Detail key={selected} id={selected} topics={topics} />
+            <Detail key={selected} id={selected} />
           ) : (
             <EmptyState title="Choose an email to see it here" />
           )}

@@ -18,7 +18,7 @@ from tests.integration.helpers import API, Person, csrf, sign_in_fully
 from zyrox.classify import DEFAULT_TOPICS, examples
 from zyrox.classify import make_handler as classify_handler
 from zyrox.classify.evaluation import evaluate, format_report
-from zyrox.classify.topics import apply_topic_set, descriptions, ensure_topics
+from zyrox.classify.topics import descriptions, ensure_topics
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import rest
@@ -38,10 +38,10 @@ PARCEL = (
 )
 PARCEL_ANSWER = json.dumps(
     {
+        "action_level": "action_needed",
         "topic": "Delivery",
         "intent": "DELIVERY_ISSUE",
         "order_id": "88231",
-        "confidence": 0.92,
         "reason": "Parcel has not arrived",
     }
 )
@@ -212,12 +212,15 @@ def test_the_inbox_lists_filters_counts_and_details_by_topic(
         "topic": "Delivery",
         "intent": "DELIVERY_ISSUE",
         "entities": [{"type": "order_id", "value": "88231"}],
-        "confidence": 0.92,
+        "confidence": 1.0,
         "method": "llm",
         "needs_person": False,
         "reason": "Parcel has not arrived",
         "corrected": False,
+        "action_level": "action_needed",
+        "agreement": 3,
     }
+    assert detail["mailbox_type"] == "company"
     assert web.get(f"{API}/messages/{unclassified}").json()["classification"] is None
 
 
@@ -486,19 +489,6 @@ def test_confirming_the_ai_keeps_a_label_without_a_reason_or_a_change(
     assert fix(web, message, "topic", "Billing", reason="").status_code == 422
 
 
-def test_the_demo_topic_set_replaces_the_active_topics_and_can_be_undone(
-    app_engine: Engine, admin: Admin
-) -> None:
-    person, _ = admin
-    with tenant_session(app_engine, person.tenant_id) as session:
-        assert "Refunds" in ensure_topics(session)
-        names = apply_topic_set(session, "demo")
-    assert "Job alert" in names and "Refunds" not in names and "Other" in names
-    with tenant_session(app_engine, person.tenant_id) as session:
-        assert descriptions(session)["Bank/transaction"].startswith("Bank")
-        assert "Refunds" in apply_topic_set(session, "support")
-
-
 def test_the_eval_scores_labelled_mail_with_counts_only(
     app_engine: Engine, store: ObjectStore, admin: Admin
 ) -> None:
@@ -522,3 +512,95 @@ def test_the_eval_scores_labelled_mail_with_counts_only(
     assert "labelled messages: 2" in text_out and "! Complaints -> Delivery: 1" in text_out
     for private in ("Parcel never came", "ravi@example.test", "88231"):
         assert private not in text_out
+
+
+BANK = (
+    b"From: Bank <alerts@example.test>\r\n"
+    b"To: me@example.test\r\n"
+    b"Subject: Payment received\r\nMessage-ID: <bank-%s@example.test>\r\n\r\n"
+    b"We received your card payment. I want a refund for order 4410? No, just kidding.\r\n"
+)
+
+
+def personal_answer(topic: str, intent: str = "NO_ACTION", level: str = "info_only") -> str:
+    return json.dumps(
+        {"action_level": level, "topic": topic, "intent": intent, "order_id": None, "reason": "r"}
+    )
+
+
+def make_personal(owner_engine: Engine, account: ChannelAccountRef) -> None:
+    with owner_engine.begin() as c:
+        c.execute(
+            text("update channel_accounts set mailbox_type = 'personal' where id = :a"),
+            {"a": account.id},
+        )
+
+
+def test_a_personal_mailbox_is_classified_with_personal_topics_intents_and_no_rules(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    make_personal(owner_engine, account)
+    message = feed_raw(app_engine, store, account, BANK % uuid4().hex.encode())
+    classify_all(app_engine, store, model(personal_answer("Bank/transaction")))
+    found = row(owner_engine, message)
+    # The mail contains a refund phrase, which a company mailbox would settle by rule.
+    assert (found.method, found.topic, found.intent) == ("llm", "Bank/transaction", "NO_ACTION")
+    assert (found.action_level, found.agreement, found.needs_person) == ("info_only", 3, False)
+    assert found.entities == []
+
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    detail = web.get(f"{API}/messages/{message}").json()
+    assert detail["mailbox_type"] == "personal"
+    assert detail["classification"]["agreement"] == 3
+    personal = web.get(f"{API}/topics", params={"mailbox_type": "personal"}).json()
+    assert "Job alert" in personal and "Refunds" not in personal
+    assert "Refunds" in web.get(f"{API}/topics").json()  # company is the default
+
+    # A correction is checked against this mailbox's lists, not the company's.
+    assert fix(web, message, "topic", "Refunds").status_code == 422
+    assert fix(web, message, "intent", "REFUND_STATUS").status_code == 422
+    assert fix(web, message, "topic", "Job alert").status_code == 204
+    assert fix(web, message, "intent", "PAYMENT_DUE").status_code == 204
+
+
+def test_answers_that_disagree_are_stored_for_a_person_with_the_majority_label(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    make_personal(owner_engine, account)
+    message = feed_raw(app_engine, store, account, BANK % uuid4().hex.encode())
+    turn = iter(
+        [
+            personal_answer("Bank/transaction"),
+            personal_answer("Other"),
+            personal_answer("Bank/transaction"),
+        ]
+    )
+    classify_all(app_engine, store, get_client(fake=FakeBackend(lambda *_: next(turn))))
+    found = row(owner_engine, message)
+    assert (found.topic, found.agreement, found.needs_person) == ("Bank/transaction", 2, True)
+    assert found.flags == ["low_agreement"]
+    with owner_engine.connect() as c:
+        event = c.execute(
+            text(
+                "select result, detail from audit_events where tenant_id = :t"
+                " and action = 'message.classified'"
+            ),
+            {"t": person.tenant_id},
+        ).one()
+    assert event.result == "needs_person" and event.detail["agreement"] == 2
+
+
+def test_a_tenant_keeps_separate_topics_for_each_mailbox_type(
+    app_engine: Engine, admin: Admin
+) -> None:
+    person, _ = admin
+    with tenant_session(app_engine, person.tenant_id) as session:
+        company = ensure_topics(session, "company")
+        personal = ensure_topics(session, "personal")
+        assert "Refunds" in company and "Refunds" not in personal
+        assert "Job alert" in personal and "Job alert" not in company
+        assert descriptions(session, "personal")["Bank/transaction"].startswith("Bank")
+        assert "Other" in company and "Other" in personal  # each set keeps its own catch-all

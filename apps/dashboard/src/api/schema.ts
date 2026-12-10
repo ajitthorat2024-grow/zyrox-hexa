@@ -1041,7 +1041,7 @@ export interface paths {
         };
         /**
          * Get Topics
-         * @description The tenant's active topics: what a correction may choose from, even with no mail yet.
+         * @description A mailbox type's active topics: what a correction may choose from, even with no mail yet.
          */
         get: operations["get_topics"];
         put?: never;
@@ -1353,6 +1353,10 @@ export interface components {
         };
         /** Classification */
         Classification: {
+            /** Action Level */
+            action_level?: ("action_needed" | "info_only" | "promotional") | null;
+            /** Agreement */
+            agreement?: number | null;
             /** Confidence */
             confidence: number;
             /**
@@ -1667,6 +1671,12 @@ export interface components {
             has_attachments: boolean;
             /** Id */
             id: string;
+            /**
+             * Mailbox Type
+             * @default company
+             * @enum {string}
+             */
+            mailbox_type: "company" | "personal";
             /**
              * Received At
              * Format: date-time
@@ -4206,7 +4216,9 @@ export interface operations {
     };
     get_topics: {
         parameters: {
-            query?: never;
+            query?: {
+                mailbox_type?: "company" | "personal";
+            };
             header?: never;
             path?: never;
             cookie?: never;

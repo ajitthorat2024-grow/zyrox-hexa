@@ -476,6 +476,33 @@
       },
       "Classification": {
         "properties": {
+          "action_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "action_needed",
+                  "info_only",
+                  "promotional"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Level"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
+          },
           "confidence": {
             "title": "Confidence",
             "type": "number"
@@ -1257,6 +1284,15 @@
           },
           "id": {
             "title": "Id",
+            "type": "string"
+          },
+          "mailbox_type": {
+            "default": "company",
+            "enum": [
+              "company",
+              "personal"
+            ],
+            "title": "Mailbox Type",
             "type": "string"
           },
           "received_at": {
@@ -5643,8 +5679,24 @@
     },
     "/api/v1/topics": {
       "get": {
-        "description": "The tenant's active topics: what a correction may choose from, even with no mail yet.",
+        "description": "A mailbox type's active topics: what a correction may choose from, even with no mail yet.",
         "operationId": "get_topics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mailbox_type",
+            "required": false,
+            "schema": {
+              "default": "company",
+              "enum": [
+                "company",
+                "personal"
+              ],
+              "title": "Mailbox Type",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
