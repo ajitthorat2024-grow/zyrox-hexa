@@ -1,6 +1,20 @@
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { PASSWORD, codeFor, emailFor, secretFor } from "./authenticator";
+
+/** What the database holds for the test tenant's labels, read straight from Postgres. */
+function savedCorrections(): string[] {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const run = spawnSync("uv", ["run", "python", "-m", "scripts.e2e_rows"], {
+    cwd: root,
+    encoding: "utf-8",
+  });
+  if (run.status !== 0) throw new Error("Could not read the labels: " + run.stderr);
+  return run.stdout.trim().split(/\r?\n/);
+}
 
 async function signIn(page: Page) {
   await page.goto("/login");
@@ -53,6 +67,10 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
   await expect(page.getByText("Billing · REFUND_STATUS")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Checked by a person")).toBeVisible();
+  // The label is really in the corrections table of this tenant (not only shown on screen).
+  const saved = savedCorrections();
+  expect(saved[0]).toBe("corrections=1");
+  expect(saved[1]).toMatch(/^topic:.+->Billing$/);
 
   await page.goto("/spam");
   await expect(page.getByText("Out of office")).toBeVisible();
