@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from zyrox.classify.topics import INTENTS, ensure_topics
 
 MAX_REASON = 500
-Outcome = Literal["ok", "missing", "unclassified", "unchanged", "unknown_value", "bad_reason"]
+Outcome = Literal["ok", "missing", "unclassified", "unknown_value", "bad_reason"]
 # The column is chosen from this fixed map, never from the request.
 _UPDATE = {
     "topic": "update classifications set topic = :v where inbound_message_id = :m",
@@ -34,7 +34,7 @@ def correct(
     reason: str,
 ) -> Outcome:
     why = reason.strip()
-    if not why or len(why) > MAX_REASON:
+    if len(why) > MAX_REASON:
         return "bad_reason"
     exists = session.execute(
         text("select 1 from inbound_messages where id = :m and state = 'ready'"), {"m": message_id}
@@ -51,9 +51,13 @@ def correct(
     if new_value not in allowed:
         return "unknown_value"
     old_value = str(current.topic if field == "topic" else current.intent)
-    if new_value == old_value:
-        return "unchanged"
-    session.execute(text(_UPDATE[field]), {"v": new_value, "m": message_id})
+    confirming = new_value == old_value  # "the AI was right": kept as a label, no reason needed
+    if not why:
+        if not confirming:
+            return "bad_reason"
+        why = "Confirmed"
+    if not confirming:
+        session.execute(text(_UPDATE[field]), {"v": new_value, "m": message_id})
     session.execute(
         text(
             "insert into corrections (tenant_id, inbound_message_id, user_id, field, old_value,"
@@ -72,13 +76,14 @@ def correct(
     session.execute(
         text(
             "insert into audit_events (tenant_id, actor_kind, actor_user_id, action, result,"
-            " subject_type, subject_id, detail) values (:t, 'user', :u, 'message.corrected', 'ok',"
+            " subject_type, subject_id, detail) values (:t, 'user', :u, :a, 'ok',"
             " 'inbound_message', :m, cast(:d as jsonb))"
         ),
         {
             "t": tenant_id,
             "u": user_id,
             "m": str(message_id),
+            "a": "message.confirmed" if confirming else "message.corrected",
             "d": json.dumps({"field": field, "from": old_value, "to": new_value}),
         },
     )

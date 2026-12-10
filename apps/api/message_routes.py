@@ -117,7 +117,6 @@ def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -
 _CORRECTION_PROBLEMS = {
     "missing": (404, "not_found", "No such message."),
     "unclassified": (409, "not_classified_yet", "This email has not been classified yet."),
-    "unchanged": (409, "nothing_to_change", "That is already the value."),
     "unknown_value": (422, "unknown_value", "That is not one of the allowed values."),
     "bad_reason": (422, "reason_required", "Say why, in 1 to 500 characters."),
 }

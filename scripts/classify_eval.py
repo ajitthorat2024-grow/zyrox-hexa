@@ -1,0 +1,50 @@
+"""Score the classifier against your own labels: `python -m scripts.classify_eval`.
+
+Label messages in the Inbox (Change topic, or "Topic is correct"). This script re-runs the
+classifier on every labelled message with the current prompt and model, then prints accuracy, a
+confusion table and the average seconds per message. Counts and topic names only: no mail text.
+`--stored` scores what the AI said the first time instead, without calling the model.
+"""
+
+import argparse
+import sys
+
+from sqlalchemy import create_engine, text
+
+from zyrox.classify.evaluation import evaluate, format_report
+from zyrox.common.config import get_settings
+from zyrox.common.db import make_engine
+from zyrox.common.storage import ObjectStore
+from zyrox.llm import get_client
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tenant", default="Acme Retail", help="the tenant's name")
+    parser.add_argument("--stored", action="store_true", help="score the first AI answers")
+    args = parser.parse_args(argv)
+    settings = get_settings()
+    with create_engine(settings.migration_database_url.get_secret_value()).connect() as owner:
+        tenant = owner.execute(
+            text("select id from tenants where name = :n"), {"n": args.tenant}
+        ).scalar()
+    if tenant is None:
+        print("No such tenant.", file=sys.stderr)
+        return 1
+    print(f"mode={settings.llm_mode} model={settings.llm_model}")
+    report = evaluate(
+        make_engine(),
+        ObjectStore.from_settings(settings),
+        get_client(settings),
+        tenant,
+        stored=args.stored,
+    )
+    if not report.labelled:
+        print("No labelled messages yet. Label some in the Inbox first.")
+        return 1
+    print(format_report(report))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

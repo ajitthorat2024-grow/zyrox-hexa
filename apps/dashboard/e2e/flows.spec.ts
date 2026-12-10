@@ -35,7 +35,7 @@ test("inbox: selection is in the URL, and a topic correction updates in place", 
   await dialog.getByLabel(/Why is it wrong/).fill("Asks about a charge");
   await dialog.getByRole("button", { name: "Save correction" }).click();
   await expect(priya).toContainText("Billing");
-  await expect(page.getByText("Corrected by a person")).toBeVisible();
+  await expect(page.getByText("Checked by a person")).toBeVisible();
 });
 
 test("inbox: / focuses the search, which filters the list", async ({ page }) => {
