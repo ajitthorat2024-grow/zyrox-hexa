@@ -220,6 +220,7 @@ def test_the_inbox_lists_filters_counts_and_details_by_topic(
         "corrected": False,
         "action_level": "action_needed",
         "agreement": 3,
+        "runs": 3,
     }
     assert detail["mailbox_type"] == "company"
     assert web.get(f"{API}/messages/{unclassified}").json()["classification"] is None
@@ -547,14 +548,15 @@ def test_a_personal_mailbox_is_classified_with_personal_topics_intents_and_no_ru
     found = row(owner_engine, message)
     # The mail contains a refund phrase, which a company mailbox would settle by rule.
     assert (found.method, found.topic, found.intent) == ("llm", "Bank/transaction", "NO_ACTION")
-    assert (found.action_level, found.agreement, found.needs_person) == ("info_only", 3, False)
+    assert (found.action_level, found.agreement, found.runs) == ("info_only", 1, 1)
+    assert found.needs_person is False
     assert found.entities == []
 
     web = TestClient(app)
     sign_in_fully(web, person)
     detail = web.get(f"{API}/messages/{message}").json()
     assert detail["mailbox_type"] == "personal"
-    assert detail["classification"]["agreement"] == 3
+    assert (detail["classification"]["agreement"], detail["classification"]["runs"]) == (1, 1)
     personal = web.get(f"{API}/topics", params={"mailbox_type": "personal"}).json()
     assert "Job alert" in personal and "Refunds" not in personal
     assert "Refunds" in web.get(f"{API}/topics").json()  # company is the default
@@ -574,9 +576,9 @@ def test_answers_that_disagree_are_stored_for_a_person_with_the_majority_label(
     message = feed_raw(app_engine, store, account, BANK % uuid4().hex.encode())
     turn = iter(
         [
-            personal_answer("Bank/transaction"),
+            personal_answer("Bank/transaction", level="action_needed"),
             personal_answer("Other"),
-            personal_answer("Bank/transaction"),
+            personal_answer("Bank/transaction", level="action_needed"),
         ]
     )
     classify_all(app_engine, store, get_client(fake=FakeBackend(lambda *_: next(turn))))

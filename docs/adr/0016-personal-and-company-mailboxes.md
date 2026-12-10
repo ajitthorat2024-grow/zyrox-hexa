@@ -82,3 +82,11 @@ to the end-to-end test tenant. Once labels exist, the numbers go in the PR that 
 - Logs and the audit event hold ids, a model name and yes/no flags only (`has_due_date`, `sent`).
 - Inbox: `GET /messages?needs_you=true`, notes in the message detail, and `GET /messages/digest`
   (last 24 hours: needs you, for information, promotional, not sorted yet).
+
+## Addendum: speed (B of the second round)
+
+Three runs per email took about 21.5 s. Now the first run is at temperature 0 and is trusted alone,
+unless it is borderline: action needed, topic "Personal/needs reply" or Other, or a JSON retry was
+needed. Only then two more samples at temperature 0.7 are taken and all three must agree (else
+`low_agreement`, to a person). `classifications.runs` (1 or 3) records which path an answer took.
+Measured on 32 real emails: about 8.0 s per email, 5 of 32 (16 %) needed extra runs.

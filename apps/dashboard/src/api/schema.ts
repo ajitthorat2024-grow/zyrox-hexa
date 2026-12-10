@@ -1422,6 +1422,8 @@ export interface components {
              * @default
              */
             reason: string;
+            /** Runs */
+            runs?: number | null;
             /** Topic */
             topic: string;
         };

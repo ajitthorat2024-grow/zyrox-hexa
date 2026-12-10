@@ -250,7 +250,7 @@ function Detail({ id }: { id: string }) {
                 </dt>
                 <dd className="font-semibold">
                   {m.classification.agreement
-                    ? `${m.classification.agreement} of 3 AI answers agreed`
+                    ? `${m.classification.agreement} of ${m.classification.runs ?? 3} AI answers agreed`
                     : `${m.classification.confidence.toFixed(2)} (${confidenceWord(m.classification.confidence)})`}
                 </dd>
                 {m.classification.reason && (

@@ -160,7 +160,7 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
     c = session.execute(
         text(
             "select topic, intent, entities, confidence, method, needs_person, reason,"
-            " action_level, agreement from classifications where inbound_message_id = :id"
+            " action_level, agreement, runs from classifications where inbound_message_id = :id"
         ),
         {"id": message_id},
     ).one_or_none()
@@ -176,6 +176,7 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
             "reason": c.reason,
             "action_level": c.action_level,
             "agreement": c.agreement,
+            "runs": c.runs,
             "corrected": session.execute(
                 text("select exists (select 1 from corrections where inbound_message_id = :id)"),
                 {"id": message_id},

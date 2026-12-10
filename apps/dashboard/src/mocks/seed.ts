@@ -216,6 +216,7 @@ export function seedMessages(): Schemas["MessageDetail"][] {
         corrected: false,
         action_level: id === "e7" ? "action_needed" : "info_only",
         agreement: 3,
+        runs: 3,
         reason: "Asks where a refund is",
       },
       assist:
