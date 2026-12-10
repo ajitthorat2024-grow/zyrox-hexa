@@ -279,3 +279,23 @@ test("settings: changing a limit asks first, and loosening waits for a second ad
   await page.getByRole("dialog").getByRole("button", { name: "Change limits" }).click();
   await expect(page.getByText("waiting for a second admin")).toBeVisible();
 });
+
+test("inbox: Needs you filters the list and shows the summary and a draft that is never sent", async ({
+  page,
+}) => {
+  await signedIn(page);
+  await page.goto("/inbox");
+  await page.getByRole("button", { name: "Needs you" }).click();
+  await expect(page).toHaveURL(/show=needs_you/);
+  await expect(region(page, "Emails")).toContainText("Deepak Nair");
+  await expect(region(page, "Emails")).not.toContainText("Priya Iyer");
+  const assist = page.getByTestId("assist");
+  await expect(assist).toContainText("Why it matters");
+  await expect(assist).toContainText("a draft, never sent");
+});
+
+test("digest: says how many emails need you today", async ({ page }) => {
+  await signedIn(page);
+  await page.goto("/digest");
+  await expect(page.getByTestId("digest-headline")).toHaveText("1 email needs you today");
+});

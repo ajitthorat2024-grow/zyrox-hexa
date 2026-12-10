@@ -318,15 +318,27 @@ export const handlers = [
   route("get", "/messages", ({ url }) => {
     const topic = url.searchParams.get("topic");
     const q = url.searchParams.get("q")?.toLowerCase();
+    const needsYou = url.searchParams.get("needs_you") === "true";
     const matches = db.messages.filter(
       (message) =>
         (!topic || message.topic === topic) &&
+        (!needsYou || message.classification?.action_level === "action_needed") &&
         (!q ||
           [message.from_name, message.from_email, message.subject].some((text) =>
             text.toLowerCase().includes(q),
           )),
     );
     return page(matches, url);
+  }),
+  route("get", "/messages/digest", () => {
+    const today = db.messages.map((message) => message.classification?.action_level);
+    const count = (level: string) => today.filter((value) => value === level).length;
+    return HttpResponse.json({
+      needs_you: count("action_needed"),
+      info_only: count("info_only"),
+      promotional: count("promotional"),
+      unsorted: 0,
+    });
   }),
   route("get", "/messages/:id", ({ params }) => {
     const message = db.messages.find((candidate) => candidate.id === params.id);

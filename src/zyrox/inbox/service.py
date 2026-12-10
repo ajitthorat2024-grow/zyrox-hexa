@@ -38,6 +38,7 @@ class Detail:
     trace_id: str
     classification: dict[str, Any] | None = None
     mailbox_type: str = "company"
+    assist: dict[str, Any] | None = None
 
 
 def _row(r: Any) -> Row:
@@ -68,6 +69,7 @@ def list_messages(
     q: str | None,
     after: tuple[datetime, UUID] | None,
     limit: int,
+    needs_you: bool = False,
 ) -> list[Row]:
     if status and status != "with_person":
         return []  # nothing is answered automatically before M5
@@ -83,6 +85,7 @@ def list_messages(
             " c.topic from inbound_messages m"
             " left join classifications c on c.inbound_message_id = m.id where m.state = 'ready'"
             " and (cast(:topic as text) is null or c.topic = :topic)"
+            " and (not :needs_you or c.action_level = 'action_needed')"
             " and (cast(:q as text) is null or m.subject ilike :q or m.from_addr ilike :q"
             "   or m.from_name ilike :q)"
             " and (cast(:ts as timestamptz) is null or (m.received_at, m.id) < (:ts, :id))"
@@ -90,6 +93,7 @@ def list_messages(
         ),
         {
             "topic": wanted,
+            "needs_you": needs_you,
             "q": needle,
             "ts": None if after is None else after[0],
             "id": None if after is None else after[1],
@@ -116,6 +120,26 @@ def counts(session: Session, range_: str | None) -> dict[str, int]:
         if r.topic:  # unclassified mail counts under All only
             result[str(r.topic)] = int(r.n)
     return result
+
+
+def digest(session: Session) -> dict[str, int]:
+    """Mail from the last day, by what it asks of the owner: the daily digest's numbers."""
+    since = datetime.now(UTC) - RANGES["today"]
+    rows = session.execute(
+        text(
+            "select c.action_level as level, count(*) as n from inbound_messages m"
+            " left join classifications c on c.inbound_message_id = m.id"
+            " where m.state = 'ready' and m.received_at >= :since group by c.action_level"
+        ),
+        {"since": since},
+    ).all()
+    by = {str(r.level or "unsorted"): int(r.n) for r in rows}
+    return {
+        "needs_you": by.get("action_needed", 0),
+        "info_only": by.get("info_only", 0),
+        "promotional": by.get("promotional", 0),
+        "unsorted": by.get("unsorted", 0),
+    }
 
 
 def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | None:
@@ -157,5 +181,20 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
                 {"id": message_id},
             ).scalar_one(),
         }
+    note = session.execute(
+        text(
+            "select summary, why_it_matters, due_date, draft_reply from assistant_notes"
+            " where inbound_message_id = :id"
+        ),
+        {"id": message_id},
+    ).one_or_none()
+    assist = None
+    if note is not None:
+        assist = {
+            "summary": note.summary,
+            "why_it_matters": note.why_it_matters,
+            "due_date": note.due_date,
+            "draft_reply": note.draft_reply,
+        }
     row = dataclasses.replace(_row(r), topic=c.topic if c is not None else "")
-    return Detail(row, body, r.trace_id, classification, str(r.mailbox_type))
+    return Detail(row, body, r.trace_id, classification, str(r.mailbox_type), assist)

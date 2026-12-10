@@ -652,6 +652,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messages/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Digest
+         * @description The last day's mail by what it asks of the owner: "N emails need you today".
+         */
+        get: operations["get_messages_digest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages/topic-counts": {
         parameters: {
             query?: never;
@@ -1220,6 +1240,25 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * AssistNotes
+         * @description What the assistant wrote for mail that needs the owner. The reply is a draft: never sent.
+         */
+        AssistNotes: {
+            /**
+             * Draft Only
+             * @default true
+             */
+            draft_only: boolean;
+            /** Draft Reply */
+            draft_reply: string;
+            /** Due Date */
+            due_date?: string | null;
+            /** Summary */
+            summary: string;
+            /** Why It Matters */
+            why_it_matters: string;
+        };
         /** Attachment */
         Attachment: {
             /** Id */
@@ -1508,6 +1547,17 @@ export interface components {
             /** Retention Days */
             retention_days: number;
         };
+        /** Digest */
+        Digest: {
+            /** Info Only */
+            info_only: number;
+            /** Needs You */
+            needs_you: number;
+            /** Promotional */
+            promotional: number;
+            /** Unsorted */
+            unsorted: number;
+        };
         /** Draft */
         Draft: {
             /** Body */
@@ -1657,6 +1707,7 @@ export interface components {
         };
         /** MessageDetail */
         MessageDetail: {
+            assist?: components["schemas"]["AssistNotes"] | null;
             /** Attachments */
             attachments: components["schemas"]["Attachment"][];
             /** Body Text */
@@ -3377,6 +3428,7 @@ export interface operations {
                 topic?: string | null;
                 status?: ("auto_replied" | "waiting_approval" | "with_person") | null;
                 q?: string | null;
+                needs_you?: boolean;
                 cursor?: string | null;
                 limit?: number | null;
             };
@@ -3456,6 +3508,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_messages_digest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Digest"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

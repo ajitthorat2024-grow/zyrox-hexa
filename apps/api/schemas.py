@@ -181,10 +181,28 @@ class Reply(BaseModel):
     sent_at: datetime | None = None
 
 
+class AssistNotes(BaseModel):
+    """What the assistant wrote for mail that needs the owner. The reply is a draft: never sent."""
+
+    summary: str
+    why_it_matters: str
+    due_date: date | None = None
+    draft_reply: str
+    draft_only: bool = True
+
+
+class Digest(BaseModel):
+    needs_you: int
+    info_only: int
+    promotional: int
+    unsorted: int
+
+
 class MessageDetail(MessageSummary):
     body_text: str
     attachments: list[Attachment]
     mailbox_type: MailboxType = "company"
+    assist: AssistNotes | None = None
     classification: Classification | None  # empty until the message is classified
     customer: CustomerMatch | None
     reply: Reply | None

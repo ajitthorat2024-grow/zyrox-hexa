@@ -5,6 +5,7 @@ import { expectNoSeriousAxeIssues, signedIn } from "./helpers";
 const SCREENS = [
   { path: "/", heading: /Good (morning|afternoon|evening), Neha/, ready: "Aisha Khan" },
   { path: "/inbox", heading: "Inbox", ready: "What the AI understood" },
+  { path: "/digest", heading: "Daily digest", ready: "you today" },
   { path: "/approvals", heading: "Needs your approval", ready: "AI draft reply" },
   { path: "/spam", heading: "Spam and auto-mail", ready: "win-prize@luckydraw.biz" },
   { path: "/chats", heading: "Chats", ready: "Customer record" },

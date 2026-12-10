@@ -214,10 +214,21 @@ export function seedMessages(): Schemas["MessageDetail"][] {
         method: "llm",
         needs_person: false,
         corrected: false,
-        action_level: "action_needed",
+        action_level: id === "e7" ? "action_needed" : "info_only",
         agreement: 3,
         reason: "Asks where a refund is",
       },
+      assist:
+        id === "e7"
+          ? {
+              summary: "The parcel shows as delivered but never arrived. The sender asks for help.",
+              why_it_matters: "Ignoring it may mean the parcel is lost for good.",
+              due_date: null,
+              draft_reply:
+                "Hi Deepak, thank you for telling us. We are checking with the courier. Regards",
+              draft_only: true,
+            }
+          : null,
       customer: { id: `c-${id}`, display, match_method: display, summary },
       reply: {
         state:

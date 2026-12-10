@@ -5,6 +5,7 @@ import {
   Activity,
   Bell,
   BookOpen,
+  CalendarDays,
   CircleCheck,
   Inbox,
   LayoutGrid,
@@ -52,6 +53,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/", label: "Overview", icon: LayoutGrid },
       { href: "/inbox", label: "Inbox", icon: Inbox },
+      { href: "/digest", label: "Daily digest", icon: CalendarDays },
       { href: "/approvals", label: "Needs approval", icon: CircleCheck, badge: "approvals" },
       { href: "/spam", label: "Spam", icon: ShieldX, badge: "spam" },
       { href: "/chats", label: "Chats", icon: MessageSquare },

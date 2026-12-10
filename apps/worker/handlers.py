@@ -3,6 +3,7 @@
 from sqlalchemy import Engine
 
 from zyrox.classify import make_handler as classify_handler
+from zyrox.classify.assist import make_handler as assist_handler
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import gmail
 from zyrox.connectors.sync import make_handler as imap_handler
@@ -21,6 +22,7 @@ def build_handlers(
         "preprocess": preprocess_handler(store),
         "spam_check": spam_handler(store),
         "classify": classify_handler(engine, store, model),
+        "assist": assist_handler(engine, store, model),
         "imap_sync": imap_handler(engine, store),
         "gmail_sync": gmail.make_sync_handler(engine, store),
         "gmail_watch": gmail.make_watch_handler(engine),

@@ -160,6 +160,47 @@
         "title": "AssignRequest",
         "type": "object"
       },
+      "AssistNotes": {
+        "description": "What the assistant wrote for mail that needs the owner. The reply is a draft: never sent.",
+        "properties": {
+          "draft_only": {
+            "default": true,
+            "title": "Draft Only",
+            "type": "boolean"
+          },
+          "draft_reply": {
+            "title": "Draft Reply",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "why_it_matters": {
+            "title": "Why It Matters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "why_it_matters",
+          "draft_reply"
+        ],
+        "title": "AssistNotes",
+        "type": "object"
+      },
       "Attachment": {
         "properties": {
           "id": {
@@ -877,6 +918,34 @@
         "title": "DataSettingsPatch",
         "type": "object"
       },
+      "Digest": {
+        "properties": {
+          "info_only": {
+            "title": "Info Only",
+            "type": "integer"
+          },
+          "needs_you": {
+            "title": "Needs You",
+            "type": "integer"
+          },
+          "promotional": {
+            "title": "Promotional",
+            "type": "integer"
+          },
+          "unsorted": {
+            "title": "Unsorted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "needs_you",
+          "info_only",
+          "promotional",
+          "unsorted"
+        ],
+        "title": "Digest",
+        "type": "object"
+      },
       "Draft": {
         "properties": {
           "body": {
@@ -1239,6 +1308,16 @@
       },
       "MessageDetail": {
         "properties": {
+          "assist": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssistNotes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "attachments": {
             "items": {
               "$ref": "#/components/schemas/Attachment"
@@ -4424,6 +4503,16 @@
           },
           {
             "in": "query",
+            "name": "needs_you",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Needs You",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -4603,6 +4692,38 @@
         "summary": "Post Message",
         "tags": [
           "ingest"
+        ]
+      }
+    },
+    "/api/v1/messages/digest": {
+      "get": {
+        "description": "The last day's mail by what it asks of the owner: \"N emails need you today\".",
+        "operationId": "get_messages_digest",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Digest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Digest",
+        "tags": [
+          "messages"
         ]
       }
     },
