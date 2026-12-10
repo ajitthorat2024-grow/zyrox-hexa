@@ -1,6 +1,6 @@
 # ADR-0018: Fast ML tier for the classifier (tier 2)
 
-Status: proposed (2026-12-11). Follows ADR-0011 (LLM client), ADR-0013 (classifier tiers),
+Status: accepted (2026-12-11), with the bar raised to 50 labels and 95% accuracy. Follows ADR-0011 (LLM client), ADR-0013 (classifier tiers),
 ADR-0014 (corrections), ADR-0015 (eval), ADR-0016 (mailbox types), ADR-0017 (observability).
 
 ## Context
@@ -25,13 +25,13 @@ The bge-m3 embedding client already exists (PR #42, Ollama `/api/embed`, 1024 nu
    classifier already sees, with personal numbers masked). Re-classifying reuses it.
 4. **Per-tenant, per-mailbox-type model.** scikit-learn `LogisticRegression` trained from that
    tenant's corrections plus its confirmed ("Topic is correct") labels, joined to their embeddings.
-   Trained by a job (`scripts.train_fast_tier` and a worker job when new labels arrive), stored in
-   the tenant's own row as a small serialized blob (`fast_models`: tenant, mailbox type, version,
-   trained_on count, threshold, accuracy on held-out data). No pickle from outside: the file is
-   written and read only by our code, and the table is tenant-scoped.
-5. **Cold start.** The tier is off for a tenant and mailbox type until there are at least 30
-   labelled examples with at least 2 per topic it would predict, and held-out accuracy of at least
-   85%. Below that, mail goes to the LLM as today.
+   Trained by a job (`scripts.train_fast_tier`, and a worker job after corrections, at most once per
+   10 minutes per tenant). Stored in the tenant's own `fast_models` row as **JSON coefficients**
+   (topics, weights, intercepts; no pickle anywhere), with tenant, mailbox type, version, trained_on
+   count, threshold and cross-validated accuracy.
+5. **Cold start.** The tier is off for a tenant and mailbox type until there are at least 50
+   labelled examples with at least 2 per topic it would predict, and cross-validated accuracy of at
+   least 95% (every label is tested once; a 20% hold-out of 50 items is too noisy). Below that, mail goes to the LLM as today.
 6. **Threshold per tenant.** Tier 2 answers only when its top probability is at or above the
    tenant's threshold (starting at 0.90, chosen from the held-out data so the mistakes it would make
    stay under 5%). A wrong guess here is cheaper than at the LLM: it can only set topic and intent,
@@ -61,7 +61,10 @@ The bge-m3 embedding client already exists (PR #42, Ollama `/api/embed`, 1024 nu
   deleted with the mail. They are never logged or exported.
 - Accuracy can drift if labels are biased; the eval and the AI Health page are how we notice.
 
-## Open questions for Ajit
-1. Are 30 labelled examples (2 or more per topic) and 85% held-out accuracy the right starting
-   bar, or do you prefer a higher one?
-2. Is keeping `action_needed` mail always on the LLM acceptable, even if that limits the speed gain?
+## Decisions by Ajit (2026-12-11)
+Also agreed: the answer's `method` is the existing `ml` value; the embedding is made when the classify
+step runs; intent and action level of a tier-2 answer come from the topic's most common labelled
+value; labels older than the 90-day retention drop out with their mail.
+
+1. The tier switches on at 50 labelled examples (2 or more per topic) and 95% held-out accuracy.
+2. `action_needed` mail always goes to the LLM and the assistant, even when tier 2 is sure.

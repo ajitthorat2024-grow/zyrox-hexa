@@ -26,7 +26,7 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 ## M4 Understand (remaining)
 
 ### M4.4 Fast ML tier for the classifier
-- **Status:** todo
+- **Status:** planned
 - **Branch:** `feat/m4-4-fast-ml-tier`
 - **Needs:** nothing
 - **Spec:** Developer Guide 9.7 (tier 2), `docs/08-m4-plan.md` PR 4, ADR-0013, ADR-0015.
