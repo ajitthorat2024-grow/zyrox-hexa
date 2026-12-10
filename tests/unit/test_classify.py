@@ -7,6 +7,7 @@ import pytest
 
 from zyrox.classify import DEFAULT_TOPICS, INTENTS, decide, rules
 from zyrox.classify import entities as ents
+from zyrox.classify.topics import TOPIC_SETS
 from zyrox.guardrails import injection_score, mask_pii
 from zyrox.llm import FakeBackend, LlmUnavailable, get_client
 
@@ -107,7 +108,39 @@ def test_the_model_decides_when_no_rule_is_certain() -> None:
         False,
     )
     assert ("order_id", "88231") in {(e.type, e.value) for e in d.entities}
-    assert d.model and d.prompt_version == 1
+    assert d.model and d.prompt_version == 3
+
+
+def test_the_prompt_lists_every_topic_with_what_it_means() -> None:
+    client = llm(GOOD)
+    decide(
+        "Parcel",
+        "never came",
+        TOPICS,
+        "Acme Retail",
+        client,
+        final_attempt=False,
+        described={"Delivery": "Late or lost parcels"},
+    )
+    system, user = client.seen[0][0]["content"], client.seen[0][1]["content"]
+    assert "- Delivery: Late or lost parcels" in user and "- Refunds" in user
+    assert all(f"- {name}" in user for name in TOPICS)
+    assert "customer emails" not in system  # the wording must fit a personal inbox too
+    assert "choose Other" in system
+
+
+def test_the_demo_topic_set_fits_a_personal_inbox_and_support_stays_the_default() -> None:
+    assert [n for n, _ in TOPIC_SETS["demo"]] == [
+        "Job alert",
+        "Bank/transaction",
+        "Order/delivery",
+        "Newsletter/promo",
+        "Account/security",
+        "Personal/needs reply",
+        "Other",
+    ]
+    assert TOPIC_SETS["support"] is DEFAULT_TOPICS
+    assert all(description for _, description in TOPIC_SETS["demo"])
 
 
 def test_the_schema_allows_only_this_tenants_topics_and_the_fixed_intents() -> None:
@@ -204,3 +237,12 @@ def test_masking_keeps_order_numbers_and_prices() -> None:
     masked = mask_pii(text)
     assert "order 4410 cost Rs 42,990" in masked
     assert masked.endswith("**********42 a***@b***.test") and "1111-1111" not in masked
+
+
+def test_scoring_counts_right_wrong_and_missing_answers() -> None:
+    from zyrox.classify.evaluation import NO_ANSWER, score
+
+    report = score([("A", "A"), ("A", "B"), ("B", "B"), ("B", NO_ANSWER)])
+    assert (report.labelled, report.correct, report.no_answer) == (4, 2, 1)
+    assert report.accuracy == 0.5 and report.confusion[("A", "B")] == 1
+    assert score([]).accuracy == 0.0

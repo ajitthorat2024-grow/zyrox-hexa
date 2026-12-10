@@ -49,16 +49,17 @@ function CorrectTopic({
 }) {
   const [topic, setTopic] = useState(current);
   const [reason, setReason] = useState("");
+  const changed = topic !== current;
   const correct = useAction(
     () =>
       unwrap(
         api.POST("/api/v1/messages/{id}/corrections", {
           params: { path: { id } },
-          body: { field: "topic", new_value: topic, reason: reason.trim() },
+          body: { field: "topic", new_value: topic, reason: changed ? reason.trim() : "" },
         }),
       ),
     {
-      success: "Topic corrected. Thank you, this trains the AI.",
+      success: changed ? "Topic corrected. Thank you, this trains the AI." : "Thank you, saved.",
       refresh: [["messages"], ["message", id]],
       onSuccess: onClose,
     },
@@ -72,17 +73,19 @@ function CorrectTopic({
           ))}
         </select>
       </Field>
-      <Field label="Why is it wrong? (required)">
+      <Field
+        label={changed ? "Why is it wrong? (required)" : "Why is it wrong? (not needed to confirm)"}
+      >
         <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       <ModalActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="primary"
-          disabled={!reason.trim() || topic === current || correct.isPending}
+          disabled={(changed && !reason.trim()) || correct.isPending}
           onClick={() => correct.mutate()}
         >
-          Save correction
+          {changed ? "Save correction" : "Topic is correct"}
         </Button>
       </ModalActions>
     </Modal>
@@ -217,7 +220,7 @@ function Detail({ id, topics }: { id: string; topics: string[] }) {
                 {m.classification.corrected && (
                   <>
                     <dt className="text-muted">Checked</dt>
-                    <dd className="font-semibold">Corrected by a person</dd>
+                    <dd className="font-semibold">Checked by a person</dd>
                   </>
                 )}
                 {m.classification.needs_person && (

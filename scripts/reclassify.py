@@ -1,0 +1,61 @@
+"""Classify a tenant's mail again: `python -m scripts.reclassify` (the worker does the work).
+
+Drops the AI's earlier answer for every ready message and queues a `classify` job. Messages a
+person has labelled (a correction or confirmation) are left alone, so a human label is never
+overwritten. Prints counts only. Local development only.
+"""
+
+import argparse
+import sys
+
+from sqlalchemy import create_engine, text
+
+from zyrox.common.config import get_settings
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tenant", default="Acme Retail", help="the tenant's name")
+    args = parser.parse_args(argv)
+    settings = get_settings()
+    if settings.environment != "local":
+        print("Refusing: this is a local development tool.", file=sys.stderr)
+        return 1
+    engine = create_engine(settings.migration_database_url.get_secret_value())
+    with engine.begin() as c:
+        tenant = c.execute(
+            text("select id from tenants where name = :n"), {"n": args.tenant}
+        ).scalar()
+        if tenant is None:
+            print("No such tenant.", file=sys.stderr)
+            return 1
+        ids = (
+            c.execute(
+                text(
+                    "select m.id from inbound_messages m where m.tenant_id = :t"
+                    " and m.state = 'ready' and not exists"
+                    " (select 1 from corrections k where k.inbound_message_id = m.id)"
+                ),
+                {"t": tenant},
+            )
+            .scalars()
+            .all()
+        )
+        for message in ids:
+            c.execute(
+                text("delete from classifications where inbound_message_id = :m"), {"m": message}
+            )
+            c.execute(
+                text(
+                    "insert into jobs (tenant_id, kind, payload, dedupe_key) values"
+                    " (:t, 'classify', jsonb_build_object('message_id', cast(:m as text)), :m)"
+                    " on conflict do nothing"
+                ),
+                {"t": tenant, "m": str(message)},
+            )
+    print(f"queued {len(ids)} messages; the worker will classify them")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

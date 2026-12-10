@@ -43,16 +43,16 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
   await expect(page.getByText("Most are already answered")).toHaveCount(0);
 
   // A person corrects the topic: it is saved on the server and shown, with the reason required.
-  await expect(page.getByText("Corrected by a person")).toHaveCount(0);
+  await expect(page.getByText("Checked by a person")).toHaveCount(0);
   await page.getByRole("button", { name: "Change topic" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Topic").selectOption("Billing");
   await dialog.getByLabel(/Why is it wrong/).fill("It is about a charge");
   await dialog.getByRole("button", { name: "Save correction" }).click();
-  await expect(page.getByText("Corrected by a person")).toBeVisible();
+  await expect(page.getByText("Checked by a person")).toBeVisible();
   await expect(page.getByText("Billing · REFUND_STATUS")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Corrected by a person")).toBeVisible();
+  await expect(page.getByText("Checked by a person")).toBeVisible();
 
   await page.goto("/spam");
   await expect(page.getByText("Out of office")).toBeVisible();

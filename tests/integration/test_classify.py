@@ -17,6 +17,8 @@ from apps.api.main import app
 from tests.integration.helpers import API, Person, csrf, sign_in_fully
 from zyrox.classify import DEFAULT_TOPICS, examples
 from zyrox.classify import make_handler as classify_handler
+from zyrox.classify.evaluation import evaluate, format_report
+from zyrox.classify.topics import apply_topic_set, descriptions, ensure_topics
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import rest
@@ -355,7 +357,6 @@ def test_bad_corrections_are_refused_and_change_nothing(
     refused = [
         (fix(web, message, "topic", "Weather"), 422, "unknown_value"),
         (fix(web, message, "intent", "COMPLAINT_ABOUT_WEATHER"), 422, "unknown_value"),
-        (fix(web, message, "topic", "Delivery"), 409, "nothing_to_change"),
         (fix(web, message, "topic", "Billing", "   "), 422, "reason_required"),
         (fix(web, message, "topic", "Billing", "x" * 501), 422, "reason_required"),
         (fix(web, uuid4(), "topic", "Billing"), 404, "not_found"),
@@ -450,3 +451,74 @@ def test_the_topic_list_has_every_active_topic_even_with_no_mail(admin: Admin) -
     sign_in_fully(web, person)
     names = web.get(f"{API}/topics").json()
     assert sorted(names) == sorted(name for name, _ in DEFAULT_TOPICS)
+
+
+def test_confirming_the_ai_keeps_a_label_without_a_reason_or_a_change(
+    app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    message = classified_parcel(app_engine, store, account)
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    assert fix(web, message, "topic", "Delivery", reason="").status_code == 204
+    assert row(owner_engine, message).topic == "Delivery"
+    with owner_engine.connect() as c:
+        saved = c.execute(
+            text(
+                "select old_value, new_value, reason from corrections where inbound_message_id = :m"
+            ),
+            {"m": message},
+        ).one()
+        actions = (
+            c.execute(
+                text(
+                    "select action from audit_events where tenant_id = :t"
+                    " and action in ('message.confirmed', 'message.corrected')"
+                ),
+                {"t": person.tenant_id},
+            )
+            .scalars()
+            .all()
+        )
+    assert (saved.old_value, saved.new_value, saved.reason) == ("Delivery", "Delivery", "Confirmed")
+    assert actions == ["message.confirmed"]
+    # Changing a topic still needs a reason.
+    assert fix(web, message, "topic", "Billing", reason="").status_code == 422
+
+
+def test_the_demo_topic_set_replaces_the_active_topics_and_can_be_undone(
+    app_engine: Engine, admin: Admin
+) -> None:
+    person, _ = admin
+    with tenant_session(app_engine, person.tenant_id) as session:
+        assert "Refunds" in ensure_topics(session)
+        names = apply_topic_set(session, "demo")
+    assert "Job alert" in names and "Refunds" not in names and "Other" in names
+    with tenant_session(app_engine, person.tenant_id) as session:
+        assert descriptions(session)["Bank/transaction"].startswith("Bank")
+        assert "Refunds" in apply_topic_set(session, "support")
+
+
+def test_the_eval_scores_labelled_mail_with_counts_only(
+    app_engine: Engine, store: ObjectStore, admin: Admin
+) -> None:
+    person, account = admin
+    right = classified_parcel(app_engine, store, account)  # the AI says Delivery
+    wrong = classified_parcel(app_engine, store, account)
+    classified_parcel(app_engine, store, account)  # unlabelled: not scored
+    web = TestClient(app)
+    sign_in_fully(web, person)
+    assert fix(web, right, "topic", "Delivery", reason="").status_code == 204
+    assert fix(web, wrong, "topic", "Complaints", reason="it is a complaint").status_code == 204
+
+    live = evaluate(app_engine, store, model(PARCEL_ANSWER), person.tenant_id)
+    assert (live.labelled, live.correct, live.calls) == (2, 1, 2)
+    assert live.confusion == {("Delivery", "Delivery"): 1, ("Complaints", "Delivery"): 1}
+    first = evaluate(app_engine, store, model(PARCEL_ANSWER), person.tenant_id, stored=True)
+    assert (first.labelled, first.correct, first.calls) == (2, 1, 0)  # what the AI said first
+    down = evaluate(app_engine, store, get_client(), person.tenant_id)  # fake mode: no model
+    assert (down.correct, down.no_answer) == (0, 2)
+    text_out = format_report(live)
+    assert "labelled messages: 2" in text_out and "! Complaints -> Delivery: 1" in text_out
+    for private in ("Parcel never came", "ravi@example.test", "88231"):
+        assert private not in text_out

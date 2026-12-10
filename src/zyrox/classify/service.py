@@ -18,7 +18,7 @@ from sqlalchemy import Engine, text
 
 from zyrox.classify import entities as ent
 from zyrox.classify import rules
-from zyrox.classify.topics import INTENTS, OTHER, ensure_topics
+from zyrox.classify.topics import INTENTS, OTHER, descriptions, ensure_topics
 from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
@@ -52,6 +52,11 @@ def _needs_person(flag: str, reason: str, found: list[ent.Entity]) -> Decision:
     return Decision(OTHER, "OTHER", 0.0, "rule", reason, found, True, [flag])
 
 
+def topic_lines(topics: list[str], described: dict[str, str]) -> str:
+    """One line per topic, with what it means, so the model can tell them apart."""
+    return "\n".join(f"- {t}: {described[t]}" if described.get(t) else f"- {t}" for t in topics)
+
+
 def answer_model(topics: list[str]) -> type[BaseModel]:
     """The schema the model must fill: only this tenant's topics and the fixed intents (G4)."""
     literal: Any = Literal  # a Literal built from runtime values
@@ -73,6 +78,7 @@ def decide(
     llm: LlmClient,
     *,
     final_attempt: bool,
+    described: dict[str, str] | None = None,
 ) -> Decision:
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
     found = ent.extract(content)
@@ -94,7 +100,7 @@ def decide(
                 "classify",
                 {
                     "tenant_name": tenant_name,
-                    "topics": ", ".join(topics),
+                    "topics": topic_lines(topics, described or {}),
                     "email": fence(mask_pii(content)),
                 },
                 schema,
@@ -142,6 +148,7 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
             if row.state != "ready" or row.done is not None:
                 return  # not ready, or already classified: running twice changes nothing
             topics = ensure_topics(session)
+            described = descriptions(session)
             tenant_name = str(session.execute(text("select name from tenants")).scalar_one())
         body = ""
         if row.text_ref:
@@ -154,6 +161,7 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
             tenant_name,
             llm,
             final_attempt=job.attempts >= job.max_attempts,
+            described=described,
         )
 
         with tenant_session(engine, job.tenant_id) as session:
