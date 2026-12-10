@@ -13,6 +13,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
 
@@ -148,6 +149,16 @@ class VllmBackend(_Http):
             raise LlmUnavailable("model server sent an unexpected answer") from None
 
 
+@dataclass(frozen=True)
+class CallInfo:
+    """What one `complete_json` call cost. Numbers only: never any text."""
+
+    attempts: int
+    latency_ms: int
+    prompt_tokens: int
+    completion_tokens: int
+
+
 class LlmClient:
     def __init__(self, backend: Backend, model: str, prompt_dir: Path | None = None) -> None:
         self.backend = backend
@@ -162,28 +173,45 @@ class LlmClient:
         *,
         temperature: float = 0.0,
     ) -> T:
+        return self.complete_json_traced(prompt_id, data, schema, temperature=temperature)[0]
+
+    def complete_json_traced(
+        self,
+        prompt_id: str,
+        data: dict[str, Any],
+        schema: type[T],
+        *,
+        temperature: float = 0.0,
+    ) -> tuple[T, CallInfo]:
+        """Like `complete_json`, also saying how many tries and how long it took."""
         prompt = prompts.load(prompt_id, self._prompt_dir)
         messages: list[Message] = [
             {"role": "system", "content": prompt.render_system(data)},
             {"role": "user", "content": prompt.render_user(data)},
         ]
         json_schema = schema.model_json_schema()
+        spent_ms = tokens_in = tokens_out = 0
         for attempt in range(RETRIES_ON_INVALID + 1):
             started = time.monotonic()
             reply = self.backend.chat(messages, json_schema, temperature)
+            took = int((time.monotonic() - started) * 1000)
+            spent_ms += took
+            tokens_in += reply.prompt_tokens
+            tokens_out += reply.completion_tokens
             log.info(
                 "llm_call prompt=%s v=%d backend=%s model=%s ms=%d in=%d out=%d attempt=%d",
                 prompt.id,
                 prompt.version,
                 self.backend.name,
                 self.model,
-                int((time.monotonic() - started) * 1000),
+                took,
                 reply.prompt_tokens,
                 reply.completion_tokens,
                 attempt + 1,
             )
             try:
-                return schema.model_validate_json(reply.text)  # G4: the schema is the gate
+                answer = schema.model_validate_json(reply.text)  # G4: the schema is the gate
+                return answer, CallInfo(attempt + 1, spent_ms, tokens_in, tokens_out)
             except (ValidationError, json.JSONDecodeError):
                 log.warning("llm_invalid_output prompt=%s attempt=%d", prompt.id, attempt + 1)
         raise LlmOutputInvalid(f"prompt '{prompt.id}' gave no valid answer")

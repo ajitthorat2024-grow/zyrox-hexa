@@ -1,9 +1,10 @@
 """The `classify` job (ADR-0013, ADR-0016): rules first, then the model, with guardrails G3 and G4.
 
 The mailbox type (company or personal), set by a person, picks the topics and intents. For the
-model tier the email is classified three times at temperature 0.7; only three identical answers are
-trusted ("auto"). Anything less goes to a person, with the flag `low_agreement`. The model's own
-confidence is not asked for and plays no part in routing.
+model tier the email is classified once at temperature 0. Only a borderline answer (action needed,
+"Personal/needs reply", Other, or a JSON retry) gets two more samples at temperature 0.7; those need
+all three to agree, or it goes to a person with the flag `low_agreement`. The model's own confidence
+is not asked for and plays no part in routing.
 
 Mail that cannot be classified safely is not dropped: it is stored as topic `Other` with
 `needs_person` set and a short reason, so a person looks at it. That covers: no model configured,
@@ -44,6 +45,9 @@ log = logging.getLogger("zyrox.classify")
 MAX_TEXT_CHARS = 4000
 AGREEMENT_RUNS = 3
 SAMPLE_TEMPERATURE = 0.7
+FIRST_TEMPERATURE = 0.0
+# After the first (temperature 0) answer, these are the cases worth two more samples.
+BORDERLINE_TOPICS = frozenset({"Personal/needs reply", OTHER})
 RULE_CONFIDENCE = 0.9
 Method = Literal["rule", "ml", "llm"]
 KIND = {
@@ -66,6 +70,12 @@ class Decision:
     prompt_version: int | None = None
     action_level: str | None = None
     agreement: int | None = None
+    runs: int | None = None
+
+
+def borderline(answer: Any, retried: bool) -> bool:
+    """Is the single temperature-0 answer one that deserves a second opinion?"""
+    return retried or answer.action_level == "action_needed" or answer.topic in BORDERLINE_TOPICS
 
 
 def _needs_person(flag: str, reason: str, found: list[ent.Entity]) -> Decision:
@@ -131,12 +141,18 @@ def decide(
     }
     answers: list[Any] = []
     try:
-        for _ in range(AGREEMENT_RUNS):
-            answers.append(
-                cast(
-                    Any, llm.complete_json("classify", data, schema, temperature=SAMPLE_TEMPERATURE)
+        first, info = llm.complete_json_traced(
+            "classify", data, schema, temperature=FIRST_TEMPERATURE
+        )
+        answers.append(cast(Any, first))
+        if borderline(first, info.attempts > 1):
+            for _ in range(AGREEMENT_RUNS - 1):
+                answers.append(
+                    cast(
+                        Any,
+                        llm.complete_json("classify", data, schema, temperature=SAMPLE_TEMPERATURE),
+                    )
                 )
-            )
     except LlmOutputInvalid:
         return _needs_person("model_output_invalid", "The AI gave no usable answer", found)
     except LlmUnavailable:
@@ -155,11 +171,12 @@ def decide(
         order = ent.order_id_if_real(chosen.order_id, content)
         if order is not None and order not in found:
             found.insert(0, order)
-    unsure = agreement < AGREEMENT_RUNS
+    runs = len(answers)
+    unsure = agreement < runs
     return Decision(
         topic,
         intent,
-        round(agreement / AGREEMENT_RUNS, 3),
+        round(agreement / runs, 3),
         "llm",
         "The AI's answers did not agree" if unsure else str(chosen.reason),
         found,
@@ -169,6 +186,7 @@ def decide(
         load("classify").version,
         level,
         agreement,
+        runs,
     )
 
 
@@ -213,9 +231,10 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                 text(
                     "insert into classifications (tenant_id, inbound_message_id, topic, intent,"
                     " entities, confidence, method, needs_person, reason, flags, model,"
-                    " prompt_version, action_level, agreement) values (:t, :m, :topic, :intent,"
+                    " prompt_version, action_level, agreement, runs) values (:t, :m, :topic,"
+                    " :intent,"
                     " cast(:ents as jsonb), :conf, :method, :np, :reason, cast(:flags as jsonb),"
-                    " :model, :pv, :level, :agree)"
+                    " :model, :pv, :level, :agree, :runs)"
                     " on conflict (inbound_message_id) do nothing returning id"
                 ),
                 {
@@ -235,6 +254,7 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                     "pv": decision.prompt_version,
                     "level": decision.action_level,
                     "agree": decision.agreement,
+                    "runs": decision.runs,
                 },
             ).scalar_one_or_none()
             if (
@@ -260,16 +280,18 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
                         "action_level": decision.action_level,
                         "method": decision.method,
                         "agreement": decision.agreement,
+                        "runs": decision.runs,
                         "flags": decision.flags,
                     },
                 )
         log.info(
-            "classified id=%s method=%s topic=%s level=%s agreement=%s needs_person=%s",
+            "classified id=%s method=%s topic=%s level=%s agreement=%s/%s needs_person=%s",
             message_id,
             decision.method,
             decision.topic,
             decision.action_level,
             decision.agreement,
+            decision.runs,
             decision.needs_person,
         )
 

@@ -165,7 +165,8 @@ class Classification(BaseModel):
     reason: str = ""
     corrected: bool = False
     action_level: Literal["action_needed", "info_only", "promotional"] | None = None
-    agreement: int | None = None  # how many of the 3 model runs agreed (1 to 3)
+    agreement: int | None = None  # how many of the model runs agreed
+    runs: int | None = None  # 1 (not borderline) or 3 (two more samples were taken)
 
 
 class CustomerMatch(BaseModel):

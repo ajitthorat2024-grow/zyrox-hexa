@@ -1,6 +1,7 @@
 """LLM client, prompt loader, JSON schemas (ADR-0011)."""
 
 from zyrox.llm.client import (
+    CallInfo,
     FakeBackend,
     LlmClient,
     LlmOutputInvalid,
@@ -10,6 +11,7 @@ from zyrox.llm.client import (
 from zyrox.llm.prompts import Prompt, PromptError, fence, load
 
 __all__ = [
+    "CallInfo",
     "FakeBackend",
     "LlmClient",
     "LlmOutputInvalid",

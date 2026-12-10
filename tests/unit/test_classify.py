@@ -181,36 +181,74 @@ def rotating(*answers: str) -> Any:
     return get_client(fake=FakeBackend(lambda *_: next(turn)))
 
 
-def test_three_identical_answers_are_trusted_and_use_the_sampling_temperature() -> None:
-    client = llm(GOOD)
+def test_a_borderline_answer_gets_two_more_samples_and_three_agreeing_are_trusted() -> None:
+    client = llm(GOOD)  # action_needed is borderline
     d = run("Parcel", "My parcel for order 88231 never came, weather was fine", client)
-    assert (d.agreement, d.needs_person, d.flags, d.confidence) == (3, False, [], 1.0)
-    assert client.backend.calls == 3 and client.backend.temperatures == [0.7, 0.7, 0.7]
+    assert (d.agreement, d.runs, d.needs_person, d.flags, d.confidence) == (3, 3, False, [], 1.0)
+    assert client.backend.calls == 3 and client.backend.temperatures == [0.0, 0.7, 0.7]
     assert d.action_level == "action_needed"
 
 
+def test_a_clear_answer_costs_one_call_at_temperature_zero() -> None:
+    client = llm(answer("Sales"))
+    d = run("Hi", "something vague", client)
+    assert (d.agreement, d.runs, d.needs_person, d.confidence) == (1, 1, False, 1.0)
+    assert client.backend.calls == 1 and client.backend.temperatures == [0.0]
+
+
+@pytest.mark.parametrize(
+    "first",
+    [answer("Other"), answer("Sales", level="action_needed")],
+)
+def test_other_action_needed_and_needs_reply_are_borderline(first: str) -> None:
+    client = rotating(first, first, first)
+    assert run("Hi", "vague", client).runs == 3
+
+
+def test_the_needs_reply_topic_is_borderline_too() -> None:
+    from types import SimpleNamespace
+
+    from zyrox.classify.service import borderline
+
+    reply = SimpleNamespace(action_level="info_only", topic="Personal/needs reply")
+    assert borderline(reply, False)
+    assert not borderline(SimpleNamespace(action_level="info_only", topic="Sales"), False)
+
+
+def test_a_json_retry_makes_the_answer_borderline() -> None:
+    good = answer("Sales")
+    client = rotating("not json", good, good, good)
+    d = run("Hi", "vague", client)
+    assert (d.runs, d.agreement, d.needs_person) == (3, 3, False)
+
+
 def test_two_of_three_goes_to_a_person_but_keeps_the_majority_answer() -> None:
-    client = rotating(answer("Sales"), answer("Billing"), answer("Sales"))
+    needed = {"level": "action_needed"}
+    client = rotating(answer("Sales", **needed), answer("Billing"), answer("Sales", **needed))
     d = run("Hi", "something vague", client)
     assert (d.topic, d.agreement, d.needs_person, d.flags) == ("Sales", 2, True, ["low_agreement"])
     assert round(d.confidence, 2) == 0.67
 
 
 def test_three_different_answers_go_to_a_person() -> None:
-    client = rotating(answer("Sales"), answer("Billing"), answer("Orders"))
+    needed = {"level": "action_needed"}
+    client = rotating(answer("Sales", **needed), answer("Billing"), answer("Orders"))
     d = run("Hi", "something vague", client)
     assert (d.agreement, d.needs_person) == (1, True)
 
 
 def test_a_different_action_level_or_intent_also_breaks_agreement() -> None:
     client = rotating(
-        answer("Sales", level="info_only"),
         answer("Sales", level="action_needed"),
         answer("Sales", level="info_only"),
+        answer("Sales", level="action_needed"),
     )
     assert run("Hi", "vague", client).agreement == 2
+    needed = {"level": "action_needed"}
     client = rotating(
-        answer("Sales", "OTHER"), answer("Sales", "GENERAL_QUESTION"), answer("Sales")
+        answer("Sales", "OTHER", **needed),
+        answer("Sales", "GENERAL_QUESTION", **needed),
+        answer("Sales", **needed),
     )
     assert run("Hi", "vague", client).agreement == 2
 
@@ -226,7 +264,7 @@ def test_the_models_own_confidence_plays_no_part_in_routing() -> None:
         }
     )
     d = run("Hi", "something vague", llm(sure))
-    assert d.needs_person is False and d.agreement == 3
+    assert d.needs_person is False and d.confidence == 1.0
 
 
 def test_a_personal_mailbox_uses_personal_topics_and_intents_and_no_support_rules() -> None:
