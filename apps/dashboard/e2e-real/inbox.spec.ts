@@ -58,6 +58,13 @@ test("mail sent through the real pipeline shows in Inbox and Spam, and release m
 
   // A person corrects the topic: it is saved on the server and shown, with the reason required.
   await expect(page.getByText("Checked by a person")).toHaveCount(0);
+  // Both label buttons sit at the top of the panel, next to the subject and above the body.
+  const actions = page.getByTestId("label-actions");
+  await expect(actions.getByRole("button", { name: "Change topic" })).toBeVisible();
+  await expect(actions.getByRole("button", { name: "Topic is correct" })).toBeVisible();
+  const actionsBox = await actions.boundingBox();
+  const bodyBox = await page.getByText("no refund").first().boundingBox();
+  expect(actionsBox && bodyBox && actionsBox.y < bodyBox.y).toBe(true);
   await page.getByRole("button", { name: "Change topic" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Topic").selectOption("Billing");
