@@ -24,7 +24,7 @@ Write the task plan to `.claude/reports/<task-id>-plan.md` (this folder is ignor
 - **Interfaces**: function signatures, endpoint paths and JSON shapes, table columns. The QA agent writes tests against these, so be exact.
 - **Acceptance tests**: a numbered list of behaviours, each one line ("A retired document is never returned by search"). Include tenant isolation for every new table, idempotency for every job, and "no mail text in logs" where mail is handled.
 - **Steps**: small ordered steps, each under ~150 lines of change. The whole PR stays under ~400 lines; if it cannot, split the task into `M4.5a`, `M4.5b` and say so.
-- **Risks and open questions**: anything the spec does not decide. Never guess business rules (refund limits, thresholds); list them as questions for Ajit.
+- **Risks and open questions**: anything the spec does not decide. Never guess business rules (refund limits, thresholds); list them as questions for Ajit. In autonomous mode (the lead says `auto`) also propose the safest default for each question (reversible, stricter, least data changed) so the lead can log it in `docs/decisions-log.md`. Mark any question about pricing, privacy or data, or a client-facing promise as **STOP: Ajit must answer**; it never gets a default.
 
 Then update the task's **Status** line in `plan.md` to `planned`.
 

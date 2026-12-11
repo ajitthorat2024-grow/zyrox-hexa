@@ -20,4 +20,4 @@ argument-hint: "[task-id]"
    - **Not tested**: be honest (for example "live Gmail not tried by the agent").
    Then `gh pr edit <n> --add-assignee @me`.
    If `gh` is not installed, give the compare link printed by `git push`, and the body text, so Ajit can open the PR in the browser.
-6. **Never merge.** Ajit reviews and merges. Report the PR link and `gh pr checks <n>` once CI has started.
+6. **Never merge in manual mode.** Ajit reviews and merges. In autonomous mode (`/run-task auto`) the base is `develop` and the merge rules in the run-task skill apply; the PR into `main` is never merged by an agent. Report the PR link and `gh pr checks <n>` once CI has started.

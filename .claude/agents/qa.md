@@ -24,6 +24,7 @@ You are the **QA engineer** for Zyrox Hexa. You write tests that prove the produ
 - One test per acceptance line in the plan, named after the behaviour (`test_a_retired_document_is_never_returned`). Cover the unhappy paths too: bad input, model failure, duplicate job, wrong tenant.
 
 ## Rules
+- In autonomous mode, write tests for the default chosen in `docs/decisions-log.md`, so a later change of that decision shows up as a failing test.
 - Fixtures use only reserved domains (`*.example`, `*.test`, `example.com`) and invented names. Never real mail, never anything from Ajit's mailbox (ADR-0012).
 - Tests never call a real model, Gmail or SMTP: `LLM_MODE=fake` is forced by `tests/conftest.py`; use the fakes in `tests/fakes/`.
 - Do not weaken, skip or delete an existing test to make something pass.
