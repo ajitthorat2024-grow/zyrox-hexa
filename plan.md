@@ -26,9 +26,9 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 ## M4 Understand (remaining)
 
 ### M4.4 Fast ML tier for the classifier
-- **Status:** in progress (M4.4a merged; M4.4b in review, PR #47; M4.4c todo: retrain job and eval split)
+- **Status:** in progress (M4.4a merged; M4.4b merged, PR #47; M4.4c todo: retrain job and eval split)
 - **Branch:** `feat/m4-4-fast-ml-tier`
-- **Follow-up chore M4.4b-followups:** planned (branch `chore/m4-4b-followups`; plan in `.claude/reports/auto-plan.md`)
+- **Follow-up chore M4.4b-followups:** done (PR #48 merged into develop)
 - **Needs:** nothing
 - **Spec:** Developer Guide 9.7 (tier 2), `docs/08-m4-plan.md` PR 4, ADR-0013, ADR-0015.
 - **Build:** one embedding per cleaned email (bge-m3), a per-tenant scikit-learn logistic regression
