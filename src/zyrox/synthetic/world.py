@@ -79,11 +79,12 @@ def _customers(seed: int, count: int) -> tuple[Customer, ...]:
     made: list[Customer] = []
     for i in range(count):
         first, last = stream.choice(FIRST_NAMES), stream.choice(LAST_NAMES)
+        domain = f"mail-{stream.randint(1, 4)}.example"
         made.append(
             Customer(
                 key=f"C{i + 1:05d}",
                 name=f"{first} {last}",
-                email=f"{first}.{last}.{i + 1:03d}@mail-{stream.randint(1, 4)}.example".lower(),
+                email=f"{first}.{last}.{i + 1:03d}@{domain}".lower(),
                 phone=f"+91 98765 4{phones[i]:04d}",
                 city=stream.choice(CITIES),
                 tier=stream.choice(TIERS),
