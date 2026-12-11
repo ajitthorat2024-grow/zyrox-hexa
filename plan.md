@@ -26,7 +26,7 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 ## M4 Understand (remaining)
 
 ### M4.4 Fast ML tier for the classifier
-- **Status:** in progress (M4.4a merged; M4.4b merged, PR #47; M4.4c in review: retrain job and eval split, plan in .claude/reports/auto-plan.md)
+- **Status:** done (M4.4a, M4.4b PR #47, M4.4c PR #49 merged)
 - **Branch:** `feat/m4-4-fast-ml-tier`
 - **Follow-up chore M4.4b-followups:** done (PR #48 merged into develop)
 - **Needs:** nothing
