@@ -1,0 +1,178 @@
+{
+ "intents": {
+  "REFUND_STATUS": {
+   "topic": "Refunds",
+   "action": "action_needed",
+   "weight": 10,
+   "en": [
+    "Refund status for {refund}|Hello, I asked for a refund of Rs {amount} on order {order} and have not got it yet. Where does {refund} stand?",
+    "Where is my refund?|Hi, my refund for the {item} (order {order}) is still pending. Please confirm when Rs {amount} will reach my account."
+   ],
+   "hi": [
+    "Refund kab milega|Mera refund {refund} abhi tak nahi aaya hai. Rs {amount} kab tak mil jayega, kripya batao.",
+    "Refund ka status|Bhai, order {order} ka paisa wapas nahi mila. Mujhe refund ka status bata do, aap jaldi dekho."
+   ]
+  },
+  "REFUND_REQUEST": {
+   "topic": "Refunds",
+   "action": "action_needed",
+   "weight": 7,
+   "en": [
+    "Refund request for order {order}|I would like to return the {item} from order {order} and get my Rs {amount} back. It is not what I wanted.",
+    "Please refund order {order}|The {item} I received is not working. I want a full refund of Rs {amount} for order {order}."
+   ],
+   "hi": [
+    "Refund chahiye|Mujhe order {order} ka refund chahiye. {item} sahi nahi hai, Rs {amount} wapas karo.",
+    "Return karna hai|Mera {item} kharab hai. Order {order} wapas lena hai aur paisa mujhe dena, kripya jaldi karo."
+   ]
+  },
+  "ORDER_STATUS": {
+   "topic": "Orders",
+   "action": "action_needed",
+   "weight": 12,
+   "en": [
+    "Where is order {order}?|Hello, I placed order {order} for the {item} and want to know its status. Has it shipped yet?",
+    "Order update please|Hi, can you share an update on {order}? It was meant to arrive in {city}."
+   ],
+   "hi": [
+    "Order ka status|Mera order {order} abhi kahan hai? Mujhe status bata do, kab tak aayega?",
+    "Order kab aayega|Bhai, {item} ka order {order} abhi tak nahi mila. Kya aap status bata sakte ho?"
+   ]
+  },
+  "CANCEL_ORDER": {
+   "topic": "Orders",
+   "action": "action_needed",
+   "weight": 5,
+   "en": [
+    "Cancel order {order}|Please cancel order {order} for the {item}. I ordered it by mistake and have not received it.",
+    "Need to cancel {order}|Hello, I want to cancel {order} before it ships. Please confirm the cancellation."
+   ],
+   "hi": [
+    "Order cancel karo|Mujhe order {order} cancel karna hai. Abhi shipped nahi hua hai, kripya ruk jao.",
+    "Cancel kar do|Bhai, mera {item} ka order {order} cancel karo. Paisa wapas bhej do, shukriya."
+   ]
+  },
+  "ADDRESS_CHANGE": {
+   "topic": "Orders",
+   "action": "action_needed",
+   "weight": 4,
+   "en": [
+    "Change delivery address|Please update the address for {order}. The new address is in {city}, near the main market.",
+    "Wrong address on {order}|Hello, the address on order {order} is wrong. Can you update it before dispatch?"
+   ],
+   "hi": [
+    "Address badalna hai|Mujhe order {order} ka address change karna hai. Naya address {city} mein hai, kripya update karo.",
+    "Address galat hai|Mera address galat hai order {order} mein. Aap ise abhi sahi kar do."
+   ]
+  },
+  "DELIVERY_ISSUE": {
+   "topic": "Delivery",
+   "action": "action_needed",
+   "weight": 14,
+   "en": [
+    "Late delivery of {order}|Hello, order {order} was due last week and the {item} has still not arrived in {city}. Please look into it.",
+    "Damaged item|Hi, the {item} from order {order} arrived damaged and the box was torn. What can you do about it?"
+   ],
+   "hi": [
+    "Delivery late hai|Mera {item} abhi tak nahi aaya hai. Order {order} ko kab tak bhejoge? Jaldi batao.",
+    "Parcel kharab aaya|Order {order} ka parcel kharab aaya hai. Mujhe naya bhej do, aap dekho kya ho sakta hai."
+   ]
+  },
+  "INVOICE_REQUEST": {
+   "topic": "Billing",
+   "action": "action_needed",
+   "weight": 6,
+   "en": [
+    "Invoice for order {order}|Hello, I need a GST invoice for order {order} (Rs {amount}). Could you send it by email?",
+    "Need a copy of my invoice|Hi, please send me the invoice for {order}. My company needs it for records."
+   ],
+   "hi": [
+    "Invoice bhejo|Mujhe order {order} ka invoice chahiye. Kripya mail pe bhejo, mera office mein jama karna hai.",
+    "Bill ki copy|Bhai, {order} ka bill nahi mila. Aap invoice bhej do, dhanyavad."
+   ]
+  },
+  "PAYMENT_ISSUE": {
+   "topic": "Billing",
+   "action": "action_needed",
+   "weight": 6,
+   "en": [
+    "Charged twice for {order}|Hello, my card was charged twice for order {order}. The amount was Rs {amount} each time. Please check.",
+    "Payment failed but debited|Hi, the payment for {order} failed on your site but Rs {amount} was debited. Please look into it."
+   ],
+   "hi": [
+    "Paisa kat gaya|Mera paisa do baar kat gaya hai order {order} ke liye, Rs {amount}. Aap jaldi check karo.",
+    "Payment fail hua|Payment fail ho gaya lekin paisa kat gaya. Order {order}, Rs {amount}. Mujhe wapas chahiye."
+   ]
+  },
+  "COMPLAINT": {
+   "topic": "Complaints",
+   "action": "action_needed",
+   "weight": 12,
+   "en": [
+    "Very unhappy with service|I am very unhappy. Order {order} was handled badly and nobody replied to my earlier mails. This is not acceptable.",
+    "Complaint about the {item}|The {item} from order {order} is poor quality. I expect a proper response from your team."
+   ],
+   "hi": [
+    "Bahut kharab service|Mera experience bahut kharab raha hai. Order {order} ke baad kisi ne reply nahi diya, aap kya kar rahe ho?",
+    "Shikayat hai|Bhai, {item} ki quality kharab hai. Mujhe jawab chahiye, kab tak ka wait karu?"
+   ]
+  },
+  "SALES_ENQUIRY": {
+   "topic": "Sales",
+   "action": "action_needed",
+   "weight": 12,
+   "en": [
+    "Bulk order price|Hello, we want 50 pieces of the {item} for our office in {city}. What is your best price and delivery time?",
+    "Question before buying|Hi, is the {item} available in more colours? Also do you offer a discount on two or more?"
+   ],
+   "hi": [
+    "Bulk price batao|Hum {city} mein office ke liye 50 {item} lena chahte hain. Aap best price kya doge, kripya batao.",
+    "Discount milega kya|Bhai, {item} pe discount milega kya? Mujhe do lene hain, aap rate bata do."
+   ]
+  },
+  "GENERAL_QUESTION": {
+   "topic": "Other",
+   "action": "info_only",
+   "weight": 3,
+   "en": [
+    "Store timings|Hello, what are your support hours, and do you ship to {city}? Just checking before I order.",
+    "Question about warranty|Hi, how long is the warranty on the {item}? I could not find it on the site."
+   ],
+   "hi": [
+    "Ek sawaal|Store ka time kya hai? Mujhe {city} mein delivery chahiye, kripya bata do.",
+    "Warranty kitni hai|Bhai, {item} ki warranty kitni hai? Aap mujhe bata do, shukriya."
+   ]
+  },
+  "OTHER": {
+   "topic": "Other",
+   "action": "info_only",
+   "weight": 3,
+   "en": [
+    "Feedback for your team|Hello, I just wanted to say the packaging on my last order was neat. Nothing to fix, keep it up.",
+    "Wrong mailbox?|Hi, I think I wrote to the wrong company earlier. Please ignore my older mail."
+   ],
+   "hi": [
+    "Bas feedback|Aap ki packing bahut achhi thi bhai. Kuch karna nahi hai, bas bata diya, shukriya.",
+    "Galti se mail|Mera pehle wala mail galti se chala gaya. Aap use ignore karo, ji."
+   ]
+  }
+ },
+ "spam": [
+  "You have won Rs {n} lottery|Congratulations! You are selected for a cash prize of Rs {n}. Click the link to claim now.",
+  "Cheap watches 80% off|Limited offer on luxury watches. Buy now and pay nothing today.",
+  "Urgent: verify your account|Your account will be closed. Confirm your details at once to keep access.",
+  "Make money from home|Earn Rs {n} a day working two hours. No skills needed, join today.",
+  "Cheap medicines, no prescription|Best prices on health pills, delivered quietly. Order now.",
+  "Invoice overdue, final notice|Your invoice is overdue. Open the file to avoid a penalty."
+ ],
+ "closings_en": [
+  "Thanks,",
+  "Please reply soon.",
+  "Regards,"
+ ],
+ "closings_hi": [
+  "Dhanyavad,",
+  "Please jaldi batana. Shukriya,",
+  "Shukriya ji,"
+ ]
+}

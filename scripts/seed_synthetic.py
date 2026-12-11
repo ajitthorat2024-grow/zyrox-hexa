@@ -1,11 +1,13 @@
 """Build the invented demo company (ADR-0019). Local development only.
 
 `python -m scripts.seed_synthetic customers` creates and fills the `demo_customers` database and
-prints the path of the read-only reader's secret file. `generate` (emails and labels) comes later.
+prints the path of the read-only reader's secret file. `generate` writes the labels file and a
+summary (counts only) for the invented mail.
 Refuses to run unless ENVIRONMENT is `local`. Prints counts and paths, never mail or secrets.
 """
 
 import argparse
+import json
 import os
 import sys
 
@@ -36,8 +38,34 @@ def _customers(args: argparse.Namespace) -> int:
 
 
 def _generate(args: argparse.Namespace) -> int:
-    print("generate is not built yet (the emails come in the next part).", file=sys.stderr)
-    return 2
+    from collections import Counter
+    from pathlib import Path
+
+    from zyrox.synthetic.emails import generate
+    from zyrox.synthetic.labels import labels_for, write_labels
+    from zyrox.synthetic.world import build_world
+
+    emails = generate(build_world(seed=args.seed), count=args.count, seed=args.seed)
+    labels = labels_for(emails)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    write_labels(out / "labels.jsonl", labels)
+    summary = {
+        "total": len(labels),
+        "spam": sum(e.is_spam for e in emails),
+        "with_pdf": sum(bool(e.attachments) for e in emails),
+        "topics": dict(sorted(Counter(lb.topic for lb in labels if lb.topic).items())),
+        "intents": dict(sorted(Counter(lb.intent for lb in labels if lb.intent).items())),
+        "split": dict(sorted(Counter(lb.split for lb in labels if lb.kind == "support").items())),
+    }
+    (out / "summary.json").write_text(
+        json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print(
+        f"{summary['total']} emails ({summary['spam']} spam, {summary['with_pdf']} with a PDF);"
+        f" labels and summary written to {out}"
+    )
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
