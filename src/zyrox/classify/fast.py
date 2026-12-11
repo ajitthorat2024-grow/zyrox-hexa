@@ -215,8 +215,8 @@ _LABELS = sql(
     " join inbound_messages m on m.id = k.inbound_message_id"
     " join channel_accounts a on a.id = m.channel_account_id"
     " left join classifications c on c.inbound_message_id = k.inbound_message_id"
-    " where k.field = 'topic' and a.mailbox_type = :mt"
-    " order by k.inbound_message_id, k.created_at desc"
+    " where k.field = 'topic' and k.source <> 'synthetic_eval' and a.mailbox_type = :mt"
+    " order by k.inbound_message_id, (k.source = 'human') desc, k.created_at desc"
 )
 
 

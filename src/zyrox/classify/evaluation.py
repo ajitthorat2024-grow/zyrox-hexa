@@ -23,6 +23,11 @@ from zyrox.common.storage import ObjectStore
 from zyrox.llm import LlmClient
 
 NO_ANSWER = "(no answer)"
+SOURCE_LINES = [
+    ("human", "human labels"),
+    ("synthetic", "synthetic labels (train)"),
+    ("synthetic_eval", "synthetic labels (held out)"),
+]
 
 
 @dataclass
@@ -39,6 +44,8 @@ class Report:
     routed: dict[str, list[int]] = field(default_factory=dict)
     # Method (rule, ml, llm, ...) -> [messages, correct].
     by_method: dict[str, list[int]] = field(default_factory=dict)
+    # Label source (human, synthetic, synthetic_eval) -> [messages, correct].
+    by_source: dict[str, list[int]] = field(default_factory=dict)
 
     @property
     def accuracy(self) -> float:
@@ -73,11 +80,11 @@ def evaluate(
         labelled = session.execute(
             text(
                 "select l.inbound_message_id as id, l.new_value as truth, f.old_value as first_ai,"
-                " m.subject, m.text_ref, a.mailbox_type, c.method,"
+                " l.source, m.subject, m.text_ref, a.mailbox_type, c.method,"
                 " e.model as embedding_model from"
-                " (select distinct on (inbound_message_id) inbound_message_id, new_value"
+                " (select distinct on (inbound_message_id) inbound_message_id, new_value, source"
                 "    from corrections where field = 'topic'"
-                "    order by inbound_message_id, created_at desc) l"
+                "    order by inbound_message_id, (source = 'human') desc, created_at desc) l"
                 " join (select distinct on (inbound_message_id) inbound_message_id, old_value"
                 "    from corrections where field = 'topic'"
                 "    order by inbound_message_id, created_at asc) f using (inbound_message_id)"
@@ -108,6 +115,7 @@ def evaluate(
     timing = Report()
     routed: dict[str, list[int]] = {"auto": [0, 0], "to a person": [0, 0]}
     by_method: dict[str, list[int]] = {}
+    by_source: dict[str, list[int]] = {}
     flagged = 0
     for row in labelled:
         if stored:
@@ -115,6 +123,9 @@ def evaluate(
             counts = by_method.setdefault(str(row.method or "unknown"), [0, 0])
             counts[0] += 1
             counts[1] += str(row.truth) == str(row.first_ai)
+            tally = by_source.setdefault(str(getattr(row, "source", "human")), [0, 0])
+            tally[0] += 1
+            tally[1] += str(row.truth) == str(row.first_ai)
             continue
         body = ""
         if row.text_ref:
@@ -149,8 +160,12 @@ def evaluate(
         counts = by_method.setdefault(decision.method, [0, 0])
         counts[0] += 1
         counts[1] += predicted == str(row.truth)
+        tally = by_source.setdefault(str(getattr(row, "source", "human")), [0, 0])
+        tally[0] += 1
+        tally[1] += predicted == str(row.truth)
     report = score(pairs)
     report.by_method = by_method
+    report.by_source = by_source
     report.seconds, report.calls, report.needs_person = timing.seconds, timing.calls, flagged
     report.routed = {name: counts for name, counts in routed.items() if counts[0]}
     return report
@@ -168,6 +183,10 @@ def format_report(report: Report) -> str:
     ]
     for name, (total, right) in report.routed.items():
         lines.append(f"{name}: {total} messages, {right} correct ({right / total:.0%})")
+    for source, label in SOURCE_LINES:
+        total, right = report.by_source.get(source, [0, 0])
+        if total or source == "human":
+            lines.append(f"{label}: {total}, {right} correct ({right / total if total else 0:.0%})")
     ordered = ["rule", "ml", "llm"]
     methods = [m for m in ordered if m in report.by_method]
     methods += [m for m in report.by_method if m not in ordered]

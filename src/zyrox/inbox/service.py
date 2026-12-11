@@ -178,7 +178,10 @@ def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | N
             "agreement": c.agreement,
             "runs": c.runs,
             "corrected": session.execute(
-                text("select exists (select 1 from corrections where inbound_message_id = :id)"),
+                text(
+                    "select exists (select 1 from corrections"
+                    " where inbound_message_id = :id and source = 'human')"
+                ),
                 {"id": message_id},
             ).scalar_one(),
         }
