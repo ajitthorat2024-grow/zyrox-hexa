@@ -49,7 +49,7 @@ NO_DB_ENV = {
 }
 
 # Same rule as tests/unit/test_no_real_mail_or_send_paths.py: only reserved domains are safe.
-SAFE_DOMAIN = re.compile(r"(\.test|\.example|\.invalid|\.localhost|example\.(com|org|net))$")
+SAFE_DOMAIN = re.compile(r"(\.test|\.example|\.invalid|\.localhost|(^|\.)example\.(com|org|net))$")
 # An address needs a clean start (not code like `)@x` or `a.b@c`) and a clean end (not `@np.array(`
 # or `@y.T[`); a sentence-ending dot after the domain is still an address.
 ADDRESS = re.compile(

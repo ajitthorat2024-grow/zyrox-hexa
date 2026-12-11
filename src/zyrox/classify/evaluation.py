@@ -14,6 +14,8 @@ from uuid import UUID
 
 from sqlalchemy import Engine, text
 
+from zyrox.classify.fast import FastModel, stored_vector
+from zyrox.classify.fast import load as load_fast
 from zyrox.classify.service import decide
 from zyrox.classify.topics import descriptions, ensure_topics
 from zyrox.common.db import tenant_session
@@ -35,6 +37,8 @@ class Report:
     # Of the messages the classifier trusted ("auto") and those it sent to a person: how many, how
     # many right. Only filled by a live run, which is the only one that has a routing decision.
     routed: dict[str, list[int]] = field(default_factory=dict)
+    # Method (rule, ml, llm, ...) -> [messages, correct].
+    by_method: dict[str, list[int]] = field(default_factory=dict)
 
     @property
     def accuracy(self) -> float:
@@ -57,13 +61,20 @@ def score(pairs: list[tuple[str, str]]) -> Report:
 
 
 def evaluate(
-    engine: Engine, store: ObjectStore, llm: LlmClient, tenant_id: UUID, *, stored: bool = False
+    engine: Engine,
+    store: ObjectStore,
+    llm: LlmClient,
+    tenant_id: UUID,
+    *,
+    stored: bool = False,
+    use_fast: bool = True,
 ) -> Report:
     with tenant_session(engine, tenant_id) as session:
         labelled = session.execute(
             text(
                 "select l.inbound_message_id as id, l.new_value as truth, f.old_value as first_ai,"
-                " m.subject, m.text_ref, a.mailbox_type from"
+                " m.subject, m.text_ref, a.mailbox_type, c.method,"
+                " e.model as embedding_model from"
                 " (select distinct on (inbound_message_id) inbound_message_id, new_value"
                 "    from corrections where field = 'topic'"
                 "    order by inbound_message_id, created_at desc) l"
@@ -72,6 +83,8 @@ def evaluate(
                 "    order by inbound_message_id, created_at asc) f using (inbound_message_id)"
                 " join inbound_messages m on m.id = l.inbound_message_id and m.state = 'ready'"
                 " join channel_accounts a on a.id = m.channel_account_id"
+                " left join classifications c on c.inbound_message_id = l.inbound_message_id"
+                " left join email_embeddings e on e.message_id = l.inbound_message_id"
                 " order by m.received_at"
             )
         ).all()
@@ -80,20 +93,38 @@ def evaluate(
             for kind in {str(r.mailbox_type) for r in labelled}
         }
         tenant_name = str(session.execute(text("select name from tenants")).scalar_one())
+        # Stored vectors only: the eval never embeds anything, so no mail text goes to an embedder.
+        models: dict[str, FastModel | None] = {}
+        vectors: dict[UUID, list[float] | None] = {}
+        if use_fast and not stored:
+            models = {kind: load_fast(session, kind) for kind in sets}
+            vectors = {
+                r.id: stored_vector(session, r.id)
+                for r in labelled
+                if models[str(r.mailbox_type)] is not None and r.embedding_model is not None
+            }
 
     pairs: list[tuple[str, str]] = []
     timing = Report()
     routed: dict[str, list[int]] = {"auto": [0, 0], "to a person": [0, 0]}
+    by_method: dict[str, list[int]] = {}
     flagged = 0
     for row in labelled:
         if stored:
             pairs.append((str(row.truth), str(row.first_ai)))
+            counts = by_method.setdefault(str(row.method or "unknown"), [0, 0])
+            counts[0] += 1
+            counts[1] += str(row.truth) == str(row.first_ai)
             continue
         body = ""
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
         started = time.monotonic()
         topics, described = sets[str(row.mailbox_type)]
+        model = models.get(str(row.mailbox_type))
+        vector = vectors.get(row.id)
+        if model is None or vector is None or model.embedding_model != row.embedding_model:
+            model, vector = None, None  # not comparable: rules and the LLM decide
         decision = decide(
             row.subject,
             body,
@@ -103,6 +134,8 @@ def evaluate(
             final_attempt=True,
             described=described,
             mailbox_type=str(row.mailbox_type),
+            fast=model,
+            vector=vector,
         )
         timing.seconds += time.monotonic() - started
         timing.calls += 1
@@ -113,7 +146,11 @@ def evaluate(
         group = routed["to a person" if decision.needs_person else "auto"]
         group[0] += 1
         group[1] += predicted == str(row.truth)
+        counts = by_method.setdefault(decision.method, [0, 0])
+        counts[0] += 1
+        counts[1] += predicted == str(row.truth)
     report = score(pairs)
+    report.by_method = by_method
     report.seconds, report.calls, report.needs_person = timing.seconds, timing.calls, flagged
     report.routed = {name: counts for name, counts in routed.items() if counts[0]}
     return report
@@ -131,6 +168,15 @@ def format_report(report: Report) -> str:
     ]
     for name, (total, right) in report.routed.items():
         lines.append(f"{name}: {total} messages, {right} correct ({right / total:.0%})")
+    ordered = ["rule", "ml", "llm"]
+    methods = [m for m in ordered if m in report.by_method]
+    methods += [m for m in report.by_method if m not in ordered]
+    shown = [m for m in methods if report.by_method[m][0]]
+    for method in shown:
+        total, right = report.by_method[method]
+        lines.append(f"{method}: {total} messages, {right} correct ({right / total:.0%})")
+    if "ml" in shown:
+        lines.append("note: ml accuracy is optimistic (the model saw these messages)")
     lines += ["", "confusion (label -> predicted): count"]
     for (truth, predicted), count in sorted(report.confusion.items(), key=lambda i: (-i[1], i[0])):
         mark = "  " if truth == predicted else "! "

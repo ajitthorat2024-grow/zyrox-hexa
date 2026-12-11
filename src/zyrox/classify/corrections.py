@@ -7,6 +7,7 @@ in the `corrections` row; the audit event never carries it.
 """
 
 import json
+from datetime import timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from zyrox.classify.topics import ensure_topics, intents_for
+from zyrox.queue import enqueue
 
 MAX_REASON = 500
 Outcome = Literal["ok", "missing", "unclassified", "unknown_value", "bad_reason"]
@@ -95,6 +97,14 @@ def correct(
             "d": json.dumps({"field": field, "from": old_value, "to": new_value}),
         },
     )
+    if field == "topic":  # labels retrain the fast model; one pending job per mailbox type
+        enqueue(
+            session,
+            "train_fast_tier",
+            {"mailbox_type": str(mailbox)},
+            dedupe_key=str(mailbox),
+            delay=timedelta(minutes=10),
+        )
     return "ok"
 
 
