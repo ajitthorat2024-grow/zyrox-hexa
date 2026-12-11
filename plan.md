@@ -41,7 +41,7 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
   through a Python library?
 
 ### SYN1 Synthetic Company dataset (Demo Retail)
-- **Status:** in progress
+- **Status:** code done and merged (SYN1a #50, SYN1b #51, SYN1d #52, SYN1c #53); waiting on Ajit for the Gmail import and "connected"
 - **Branch:** `feat/synthetic-company-dataset` (PR base `develop`; split SYN1a, SYN1b, SYN1d, SYN1c)
 - **Needs:** M4.4 done
 - **Spec:** ADR-0019 (to write), ADR-0012, ADR-0014, ADR-0016, `.claude/reports/auto-plan.md`.
