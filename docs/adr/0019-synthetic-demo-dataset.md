@@ -34,5 +34,5 @@ import time). `INITIAL_DAYS` does not change.
 - The CLAUDE.md line "the Gmail scope stays gmail.readonly" stays true for the app and runtime. The
   one-off seed script in `scripts/` uses `gmail.insert` for the demo mailbox only. `src/` and
   `apps/` stay on `gmail.readonly`; a test checks that `gmail.insert` appears only under `scripts/`.
-- A migration (0019) is needed for `corrections.source`; it is covered by this ADR.
+- A migration (0019) is needed for `corrections.source`; it is covered by this ADR. It also changes `ops_stats()` so the corrections metric counts only `source = 'human'` rows.
 - The demo mailbox address is never written to any tracked file.

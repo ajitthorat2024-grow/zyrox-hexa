@@ -145,6 +145,10 @@ Both have row-level security on `tenant_id`. Numbers only, never mail text.
 - `email_embeddings(message_id pk -> inbound_messages on delete cascade, tenant_id, model, embedding vector(1024), created_at)`: one bge-m3 embedding per message. Deleted with the mail (90-day retention).
 - `fast_models(id, tenant_id, mailbox_type, version, trained_on, accuracy, threshold, active, topics, model jsonb, created_at)`, unique on (tenant, mailbox type, version). `model` is JSON coefficients (topics, weights, intercepts) plus `blocked` (action_needed topics, never answered), `profile` (per topic: intent, action_level) and `embedding_model`; no pickle. `active` means the cold-start rules passed (50 labels, 2+ per topic, cross-validated accuracy of at least 0.95). The classify step serves the newest active version per tenant and mailbox type.
 
+## Label source on `corrections` (ADR-0019, migration 0019)
+
+`corrections.source text not null default 'human'`, one of `human`, `synthetic`, `synthetic_eval`. `user_id` is now nullable, but `check (source <> 'human' or user_id is not null)` keeps every human row tied to a person. Synthetic rows (the invented Demo Retail dataset) have no user. The fast tier trains on `human` and `synthetic` rows and never on `synthetic_eval`; `classify_eval` reports each source on its own line. Row-level security is unchanged.
+
 ## Seed data
 
 `scripts/seed_demo.py` should create tenant "Acme Retail", users Neha Sharma (admin), Rahul Verma (agent), Priya Kulkarni (reviewer), Amit Desai (supervisor), and the sample emails, chats, spam rows and documents shown in `design/screens/` so the screens look like the designs on first run.
