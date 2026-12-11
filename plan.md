@@ -40,6 +40,20 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
   table. Ask Ajit: compute embeddings through Ollama's `bge-m3` (no PyTorch on the laptop) or
   through a Python library?
 
+### SYN1 Synthetic Company dataset (Demo Retail)
+- **Status:** in progress
+- **Branch:** `feat/synthetic-company-dataset` (PR base `develop`; split SYN1a, SYN1b, SYN1d, SYN1c)
+- **Needs:** M4.4 done
+- **Spec:** ADR-0019 (to write), ADR-0012, ADR-0014, ADR-0016, `.claude/reports/auto-plan.md`.
+- **Build:** a seeded generator (no LLM) for 800 invented Indian retail support emails (Hinglish,
+  typos, PDFs, 10 % spam), a labels file, and a fake read-only customer database (`demo_customers`)
+  that M4.5 will read; import into the demo Gmail with `users.messages.import` (script-only
+  `gmail.insert` scope, never sends); labels into `corrections` with `source`; `classify_eval`
+  reports human and synthetic accuracy separately.
+- **Done when:** Demo Retail shows 800 mails after Ajit connects the mailbox ("connected" hand-off),
+  and `classify_eval` prints separate human and synthetic lines.
+- **ADR:** needed (ADR-0019), already accepted by Ajit in `docs/decisions-log.md`.
+
 ### M4.5 Identity resolver and read-only customer context
 - **Status:** todo
 - **Branch:** `feat/m4-5-customer-lookup`

@@ -4,7 +4,7 @@ PNPM ?= pnpm
 DASH := apps/dashboard
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: install up down migrate migrate-roundtrip seed api worker dash dashboard lint test-fast test e2e e2e-real openapi
+.PHONY: install up down migrate migrate-roundtrip seed seed-demo-customers api worker dash dashboard lint test-fast test e2e e2e-real openapi
 
 install:
 	$(UV) sync
@@ -22,6 +22,10 @@ migrate:
 # The first admin for local development. Prints the password once.
 seed:
 	$(UV) run python -m scripts.seed_admin
+
+# The invented demo customer database (read-only reader, local only; ADR-0019).
+seed-demo-customers:
+	$(UV) run python -m scripts.seed_synthetic customers
 
 # Every migration must apply, undo and apply again. Runs on a throwaway database that is dropped
 # afterwards: undoing migrations deletes data, so it never touches your real local database.
