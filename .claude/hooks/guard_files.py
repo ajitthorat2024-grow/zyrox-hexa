@@ -40,6 +40,8 @@ def main() -> None:
     name = rel.split("/")[-1]
     parts = rel.lower().split("/")
 
+    if name == "auto-run.lock":
+        decide("deny", "Only Ajit's `/run-task auto` prompt starts auto mode. Do not write this.")
     if name.startswith(".env") and name not in ALLOWED_ENV:
         decide(
             "deny",

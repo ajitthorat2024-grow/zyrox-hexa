@@ -36,3 +36,4 @@ infra/local/prometheus/metrics_token
 
 # Claude Code agent pack: local reports and personal settings
 .claude/reports/
+.claude/auto-run.lock
