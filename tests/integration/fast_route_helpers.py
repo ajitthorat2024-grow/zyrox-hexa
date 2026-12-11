@@ -18,7 +18,7 @@ from tests.integration.fast_helpers import (
 from zyrox.llm import FakeEmbedder, LlmUnavailable
 
 MODEL_NAME = "bge-m3"
-SECRET_WORDS = "invented-secret-words-for-a-failing-embedder"  # noqa: S105
+SECRET_WORDS = "invented-secret-words-for-a-failing-embedder"  # noqa: S105 (invented words, not a secret)
 
 
 class CountingEmbedder:
@@ -50,8 +50,17 @@ def crafted_model(
     profile: Mapping[str, Mapping[str, str | None]] | None = None,
     embedding_model: str = MODEL_NAME,
     with_profile: bool = True,
+    mailbox_type: str = "company",
 ) -> dict[str, object]:
-    """A two-topic model by hand. A vector from `cluster_vector(0 or 1)` gives probability ~1.0."""
+    """A two-topic model by hand. A vector from `cluster_vector(0 or 1)` gives probability ~1.0.
+
+    The default profile uses intents that exist for `mailbox_type`.
+    """
+    intents = (
+        ("DELIVERY_ISSUE", "INVOICE_REQUEST")
+        if mailbox_type == "company"
+        else ("NEEDS_REPLY", "PAYMENT_DUE")
+    )
     first = [0.0] * DIMENSIONS
     second = [0.0] * DIMENSIONS
     for position in range(0, 4):
@@ -67,8 +76,8 @@ def crafted_model(
     if with_profile:
         body["blocked"] = blocked or []
         body["profile"] = profile or {
-            topics[0]: {"intent": "DELIVERY_ISSUE", "action_level": "info_only"},
-            topics[1]: {"intent": "INVOICE_REQUEST", "action_level": "info_only"},
+            topics[0]: {"intent": intents[0], "action_level": "info_only"},
+            topics[1]: {"intent": intents[1], "action_level": "info_only"},
         }
     return body
 
@@ -83,7 +92,7 @@ def insert_model(
     threshold: float = 0.9,
     model: dict[str, object] | None = None,
 ) -> None:
-    body = model or crafted_model()
+    body = model or crafted_model(mailbox_type=mailbox_type)
     with owner.begin() as c:
         c.execute(
             text(
@@ -97,7 +106,7 @@ def insert_model(
                 "v": version,
                 "thr": threshold,
                 "act": active,
-                "topics": json.dumps({t: 25 for t in body["topics"]}),  # type: ignore[attr-defined]
+                "topics": json.dumps({t: 25 for t in body["topics"]}),  # type: ignore[attr-defined]  # Pool has checkedout at run time
                 "model": json.dumps(body),
             },
         )
@@ -112,7 +121,7 @@ def seed_profiled(
     seed_value: int = 11,
 ) -> None:
     """Labelled, embedded mail. `spec`: topic -> [(AI intent, AI action level, how many), ...]."""
-    rng = random.Random(seed_value)  # noqa: S311
+    rng = random.Random(seed_value)  # noqa: S311 (test data, not security)
     account = add_account(owner, tenant, mailbox_type)
     user = user_of(owner, tenant)
     for index, (topic, groups) in enumerate(spec.items()):
@@ -140,7 +149,7 @@ def seed_profiled(
 
 
 def store_vector(owner: Engine, tenant: UUID, message: UUID, index: int) -> None:
-    add_embedding(owner, tenant, message, cluster_vector(index, random.Random(uuid4().int)))  # noqa: S311
+    add_embedding(owner, tenant, message, cluster_vector(index, random.Random(uuid4().int)))  # noqa: S311 (test data, not security)
 
 
 def half_way_vector() -> list[float]:
@@ -153,4 +162,4 @@ def half_way_vector() -> list[float]:
 
 def vec(index: int, seed_value: int = 5) -> list[float]:
     """A confident vector for topic number `index` (a fixed seed keeps it repeatable)."""
-    return cluster_vector(index, random.Random(seed_value))  # noqa: S311
+    return cluster_vector(index, random.Random(seed_value))  # noqa: S311 (test data, not security)

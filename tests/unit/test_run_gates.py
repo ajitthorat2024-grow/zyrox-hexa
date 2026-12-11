@@ -125,3 +125,61 @@ def test_real_worker_process_is_detected(command_line: str) -> None:
 )
 def test_wrapper_text_is_not_the_worker(command_line: str) -> None:
     assert not run_gates.is_worker_command(command_line)
+
+
+# ---------- the address check ----------
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "@pytest.mark.slow",
+        '    @app.get("/x")',
+        ")@foo.bar",
+        "result = weights@np.array(v)",
+        "y = a@b.attr.more",
+        '@router.post("/a")',
+    ],
+)
+def test_code_that_looks_like_an_address_is_not_flagged(line: str) -> None:
+    assert run_gates.unsafe_domains(line) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "jane.doe@acme-corp.com",
+        "Contact bob@corp.co.in.",
+        "a@b.com, c@d.test",
+        "x@mail.example.org.evil.com",
+    ],
+)
+def test_an_address_at_a_real_looking_domain_is_flagged(line: str) -> None:
+    assert run_gates.unsafe_domains(line) != []
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["a@b.test", "a@b.example", "a@example.com", "a@x.invalid", "a@host.localhost"],
+)
+def test_reserved_domains_are_never_flagged(line: str) -> None:
+    assert run_gates.unsafe_domains(line) == []
+
+
+def test_real_mail_warnings_name_the_file_and_line_but_never_the_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    diff = (
+        "+++ b/docs/notes.md\n"
+        "@@ -0,0 +4,2 @@\n"
+        "+nothing here\n"
+        "+write to jane.doe@acme-corp.com today\n"
+    )
+
+    def fake_run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(argv, 0, diff, "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    warnings = run_gates.real_mail_warnings("main")
+    assert warnings == ["docs/notes.md:5"]
+    assert not any("@" in w or "acme" in w for w in warnings)

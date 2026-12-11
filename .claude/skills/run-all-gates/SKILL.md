@@ -16,7 +16,7 @@ ruff format, ruff lint, mypy --strict, unit tests, Semgrep, and the dashboard ch
 
 ## Full (before every PR; this is what CI runs, minus the browser sign-in test)
 1. The stack must be up: `docker compose ps`. If Postgres is not running: `make up` then `make migrate`.
-2. **Stop the worker** (`make worker`) while database tests run, or it takes the test jobs. The script refuses to run and says so if the worker is running.
+2. **Stop the worker** while database tests run, or it takes the test jobs. The script refuses to run if it is up. Ajit allows stopping and restarting the dev worker for gate runs every time, without asking: find it with `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-m apps\.worker' }`, stop only those `-m apps.worker` processes, and restart it with `make worker` after the gates.
 3. Run:
    ```
    uv run python -m scripts.run_gates --full

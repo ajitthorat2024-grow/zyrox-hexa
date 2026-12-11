@@ -50,7 +50,53 @@ NO_DB_ENV = {
 
 # Same rule as tests/unit/test_no_real_mail_or_send_paths.py: only reserved domains are safe.
 SAFE_DOMAIN = re.compile(r"(\.test|\.example|\.invalid|\.localhost|example\.(com|org|net))$")
-ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
+# An address needs a clean start (not code like `)@x` or `a.b@c`) and a clean end (not `@np.array(`
+# or `@y.T[`); a sentence-ending dot after the domain is still an address.
+ADDRESS = re.compile(
+    r"(?<![A-Za-z0-9._%+@)\]-])[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})"
+    r"(?![A-Za-z0-9_(\[@-]|\.[A-Za-z_])"
+)
+# Last label of a real domain: two letters (country) or a common generic one. Code such as
+# `a@b.attr.more` ends in neither. Residual risk: an address at a rare generic domain is missed.
+GENERIC_TLDS = frozenset(
+    [
+        "com",
+        "org",
+        "net",
+        "edu",
+        "gov",
+        "mil",
+        "int",
+        "info",
+        "biz",
+        "name",
+        "pro",
+        "app",
+        "dev",
+        "io",
+        "ai",
+        "xyz",
+        "online",
+        "site",
+        "tech",
+        "store",
+        "cloud",
+        "email",
+    ]
+)
+
+
+def unsafe_domains(line: str) -> list[str]:
+    """Domains of addresses in one line that are not reserved test domains (ADR-0012)."""
+    if line.lstrip().startswith("@"):  # a decorator
+        return []
+    found = []
+    for match in ADDRESS.finditer(line):
+        domain = match.group(1).lower()
+        last = domain.rsplit(".", 1)[-1]
+        if (len(last) == 2 or last in GENERIC_TLDS) and not SAFE_DOMAIN.search(domain):
+            found.append(domain)
+    return found
 
 
 @dataclass
@@ -263,8 +309,7 @@ def real_mail_warnings(base: str) -> list[str]:
                 match = re.search(r"\+(\d+)", line)
                 line_no = int(match.group(1)) if match else 0
             elif line.startswith("+") and current:
-                domains = [d.lower() for d in ADDRESS.findall(line)]
-                if any(not SAFE_DOMAIN.search(d) for d in domains):
+                if unsafe_domains(line[1:]):
                     found.append(f"{current}:{line_no}")
                 line_no += 1
     return sorted(set(found))

@@ -234,7 +234,7 @@ def label(
     topic: str,
     vec: list[float],
     *,
-    intent: str | None = "SOME_INTENT",
+    intent: str | None = "OTHER",  # a valid company and personal intent, so load keeps the entry
     level: str | None = "info_only",
     needed: bool = False,
     emb: str = "bge-m3",
@@ -263,7 +263,7 @@ def run_train(
 ) -> tuple[TrainReport, FakeSession]:
     session = FakeSession({"distinct on": rows, "max(version)": version})
     patch_sessions(monkeypatch, session)
-    return train(object(), TENANT, "company"), session  # type: ignore[arg-type]
+    return train(object(), TENANT, "company"), session  # type: ignore[arg-type]  # test fake
 
 
 def test_train_with_enough_clean_labels_stores_an_active_model_at_the_next_version(
@@ -328,6 +328,66 @@ def test_train_below_the_accuracy_bar_is_stored_inactive_with_the_reason(
     assert params["act"] is False and json.loads(params["topics"]) == {}
 
 
+def clustered(emb: str, dims: int, per_topic: int = 30) -> list[Any]:
+    rng = np.random.default_rng(len(emb) + dims)
+    rows = []
+    for index, topic in enumerate(("Billing", "Delivery")):
+        centre = np.zeros(dims)
+        centre[index] = 5.0
+        rows += [
+            label(topic, list(centre + rng.normal(0, 0.1, dims)), emb=emb) for _ in range(per_topic)
+        ]
+    return rows
+
+
+def test_training_uses_only_the_embedding_model_with_more_labels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [*clustered("big-model", 2), *clustered("small-model", 3, per_topic=5)]
+    report, session = run_train(monkeypatch, rows)
+    stored = json.loads(session.writes[0][1]["model"])
+    assert report.active and stored["embedding_model"] == "big-model"
+    assert all(len(w) == 2 for w in stored["weights"])  # the 3-wide vectors were not used
+    assert session.writes[0][1]["n"] == 60 and report.topics == {"Billing": 30, "Delivery": 30}
+    assert report.labelled == 70  # every row read
+    assert "left out, made by another embedding model: 10" in report.reason
+
+
+def test_equal_counts_of_two_embedding_models_go_to_the_first_by_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [*clustered("b-model", 2), *clustered("a-model", 3)]
+    report, session = run_train(monkeypatch, rows)
+    stored = json.loads(session.writes[0][1]["model"])
+    assert stored["embedding_model"] == "a-model"
+    assert all(len(w) == 3 for w in stored["weights"])
+    assert "left out, made by another embedding model: 60" in report.reason
+
+
+def test_a_blocked_topic_with_one_example_stays_blocked_and_is_not_learned(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [*good_rows(), label("Rare", [3.0, 3.0], needed=True)]
+    report, session = run_train(monkeypatch, rows)
+    stored = json.loads(session.writes[0][1]["model"])
+    assert report.active and "Rare" not in report.topics
+    assert "Rare" in stored["blocked"]  # decision log: still never answered by the fast tier
+    assert "Rare" not in stored["topics"]  # not a class of the fit
+    assert "still blocked" in report.reason and "Rare" in report.reason
+
+
+def test_a_blocked_topic_with_one_example_sends_its_mail_to_the_llm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [*good_rows(), label("Rare", [3.0, 3.0], needed=True)]
+    _, session = run_train(monkeypatch, rows)
+    stored = json.loads(session.writes[0][1]["model"])
+    row = SimpleNamespace(threshold=0.9, model=json.dumps(stored))
+    loaded = load(FakeSession({"from fast_models": row}), "company")  # type: ignore[arg-type]  # test fake
+    assert loaded is not None and "Rare" in loaded.blocked and "Rare" not in loaded.topics
+    assert "Rare" not in loaded.profile  # no entry: the fast tier cannot answer it, the LLM does
+
+
 def test_train_records_the_most_common_embedding_model(monkeypatch: pytest.MonkeyPatch) -> None:
     rows = good_rows()
     rows[0] = label("Billing", [5.0, 0.0], emb="old-model")
@@ -352,7 +412,7 @@ def stored_row(threshold: float = 0.93, **body: Any) -> Any:
 
 
 def test_load_builds_a_model_from_the_stored_row() -> None:
-    loaded = load(FakeSession({"from fast_models": stored_row()}), "company")  # type: ignore[arg-type]
+    loaded = load(FakeSession({"from fast_models": stored_row()}), "company")  # type: ignore[arg-type]  # test fake
     assert loaded is not None
     assert loaded.topics == ["Billing", "Delivery"] and loaded.threshold == 0.93
     assert loaded.blocked == frozenset({"Billing"}) and loaded.embedding_model == "bge-m3"
@@ -368,13 +428,13 @@ def test_load_asks_for_the_newest_active_version_of_the_mailbox_type() -> None:
             seen["sql"], seen["params"] = str(statement), params
             return FakeResult(None)
 
-    assert load(Spy(), "personal") is None  # type: ignore[arg-type]
+    assert load(Spy(), "personal") is None  # type: ignore[arg-type]  # test fake
     assert "and active order by version desc limit 1" in seen["sql"]
     assert seen["params"] == {"mt": "personal"}
 
 
 def test_load_returns_none_when_there_is_no_active_model() -> None:
-    assert load(FakeSession({}), "company") is None  # type: ignore[arg-type]
+    assert load(FakeSession({}), "company") is None  # type: ignore[arg-type]  # test fake
 
 
 def test_load_returns_none_for_a_4a_model_without_a_profile() -> None:
@@ -382,13 +442,98 @@ def test_load_returns_none_for_a_4a_model_without_a_profile() -> None:
         threshold=0.9,
         model=json.dumps({"topics": ["A"], "weights": [[1.0]], "intercepts": [0.0]}),
     )
-    assert load(FakeSession({"from fast_models": old}), "company") is None  # type: ignore[arg-type]
+    assert load(FakeSession({"from fast_models": old}), "company") is None  # type: ignore[arg-type]  # test fake
 
 
-def test_load_raises_on_a_malformed_row_as_the_code_behaves_today() -> None:
-    bad = SimpleNamespace(threshold=0.9, model=json.dumps({"profile": {}}))
-    with pytest.raises(KeyError):
-        load(FakeSession({"from fast_models": bad}), "company")  # type: ignore[arg-type]
+def load_row(row: Any, mailbox_type: str = "company") -> FastModel | None:
+    return load(FakeSession({"from fast_models": row}), mailbox_type)  # type: ignore[arg-type]  # test fake
+
+
+def test_load_returns_none_for_a_row_with_only_a_profile() -> None:
+    assert load_row(SimpleNamespace(threshold=0.9, model=json.dumps({"profile": {}}))) is None
+
+
+def broken_rows() -> dict[str, Any]:
+    def changed(**body: Any) -> Any:
+        row = stored_row()
+        merged = {**json.loads(row.model), **body}
+        for key in [k for k, v in body.items() if v is _MISSING]:
+            del merged[key]
+        row.model = json.dumps(merged)
+        return row
+
+    non_numeric = stored_row()
+    non_numeric.threshold = "high"
+    return {
+        "invalid json": SimpleNamespace(threshold=0.9, model="{not json"),
+        "topics missing": changed(topics=_MISSING),
+        "weights missing": changed(weights=_MISSING),
+        "intercepts missing": changed(intercepts=_MISSING),
+        "topics not a list": changed(topics=5),
+        "weights not a list": changed(weights="abc"),
+        "weights too few rows": changed(weights=[[1.0, 0.0]]),
+        "weights too wide rows ragged": changed(weights=[[1.0, 0.0], [0.0]]),
+        "intercepts wrong length": changed(intercepts=[0.0]),
+        "non-numeric threshold": non_numeric,
+        "profile not a dict": changed(profile=["Delivery"]),
+    }
+
+
+_MISSING = object()
+
+
+@pytest.mark.parametrize("name", sorted(broken_rows()))
+def test_load_returns_none_and_never_raises_for_a_malformed_row(name: str) -> None:
+    assert load_row(broken_rows()[name]) is None
+
+
+def test_a_malformed_row_logs_the_mailbox_and_a_reason_word_only(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    row = stored_row(weights="SECRET-MARKER-TEXT")
+    with caplog.at_level(logging.WARNING, logger="zyrox.classify.fast"):
+        assert load_row(row, "personal") is None
+    assert "fast model unusable" in caplog.text and "personal" in caplog.text
+    assert "SECRET-MARKER-TEXT" not in caplog.text and "Delivery" not in caplog.text
+
+
+def two_topic_row(profile: dict[str, Any]) -> Any:
+    return stored_row(
+        topics=["Billing", "Delivery"],
+        profile=profile,
+        blocked=[],
+    )
+
+
+GOOD = {"intent": "DELIVERY_ISSUE", "action_level": "info_only"}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"intent": "NOT_AN_INTENT", "action_level": "info_only"},
+        {"intent": "DELIVERY_ISSUE", "action_level": "very_urgent"},
+        {"intent": "DELIVERY_ISSUE", "action_level": None},
+    ],
+)
+def test_a_profile_entry_with_an_unknown_intent_or_level_is_dropped(bad: dict[str, Any]) -> None:
+    loaded = load_row(two_topic_row({"Delivery": GOOD, "Billing": bad}))
+    assert loaded is not None
+    answer = loaded.predict([0.0, 9.0])
+    assert answer is not None and answer[0] == "Delivery"
+    assert loaded.predict([9.0, 0.0]) is None  # Billing lost its entry: goes to the LLM
+
+
+def test_an_intent_of_the_other_mailbox_type_is_dropped() -> None:
+    other = {"intent": "NEEDS_REPLY", "action_level": "info_only"}
+    row = two_topic_row({"Delivery": GOOD, "Billing": other})
+    loaded = load_row(row, "company")
+    assert loaded is not None and loaded.predict([9.0, 0.0]) is None
+
+
+def test_a_model_whose_entries_are_all_invalid_is_not_loaded() -> None:
+    row = two_topic_row({"Delivery": {"intent": "NOPE", "action_level": "info_only"}})
+    assert load_row(row) is None
 
 
 def test_load_defaults_blocked_and_embedding_model_when_absent() -> None:
@@ -396,7 +541,7 @@ def test_load_defaults_blocked_and_embedding_model_when_absent() -> None:
     body = json.loads(plain.model)
     del body["blocked"], body["embedding_model"]
     plain.model = json.dumps(body)
-    loaded = load(FakeSession({"from fast_models": plain}), "company")  # type: ignore[arg-type]
+    loaded = load(FakeSession({"from fast_models": plain}), "company")  # type: ignore[arg-type]  # test fake
     assert loaded is not None and loaded.blocked == frozenset() and loaded.embedding_model == ""
 
 
@@ -408,7 +553,7 @@ def test_ensure_vector_returns_the_stored_embedding_without_calling_the_embedder
 ) -> None:
     patch_sessions(monkeypatch, FakeSession({"email_embeddings": "[0.1, 0.2]"}))
     embedder = FakeEmbedder()
-    assert ensure_vector(object(), embedder, TENANT, MESSAGE, "hello") == [0.1, 0.2]  # type: ignore[arg-type]
+    assert ensure_vector(object(), embedder, TENANT, MESSAGE, "hello") == [0.1, 0.2]  # type: ignore[arg-type]  # test fake
     assert embedder.calls == []
 
 
@@ -419,8 +564,8 @@ def test_ensure_vector_embeds_truncated_text_and_stores_numbers_only(
     patch_sessions(monkeypatch, reader, writer)
     embedder = FakeEmbedder()
     vector = ensure_vector(
-        object(),  # type: ignore[arg-type]
-        embedder,  # type: ignore[arg-type]
+        object(),  # type: ignore[arg-type]  # test fake
+        embedder,  # type: ignore[arg-type]  # test fake
         TENANT,
         MESSAGE,
         "x" * (fast.MAX_TEXT_CHARS + 50),
@@ -438,7 +583,7 @@ def test_an_embedder_failure_returns_none_and_logs_only_the_exception_class(
     patch_sessions(monkeypatch, FakeSession({}))
     embedder = FakeEmbedder(fail=TimeoutError("secret body text from jane@customer.example"))
     with caplog.at_level(logging.WARNING, logger="zyrox.classify.fast"):
-        assert ensure_vector(object(), embedder, TENANT, MESSAGE, "hi") is None  # type: ignore[arg-type]
+        assert ensure_vector(object(), embedder, TENANT, MESSAGE, "hi") is None  # type: ignore[arg-type]  # test fake
     assert "reason=TimeoutError" in caplog.text
     assert "secret" not in caplog.text and "customer.example" not in caplog.text
 
@@ -459,7 +604,7 @@ def ask(fast_model: FastModel | None, vector: list[float] | None, topics: list[s
         "It has not turned up for a week",
         topics,
         "Acme Shop",
-        ExplodingLlm(),  # type: ignore[arg-type]
+        ExplodingLlm(),  # type: ignore[arg-type]  # test fake
         final_attempt=False,
         fast=fast_model,
         vector=vector,

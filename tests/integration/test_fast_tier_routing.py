@@ -41,7 +41,7 @@ MARKER = "quartz-heron-ledger-seventy"
 
 
 @pytest.fixture(autouse=True)
-def clean_and_traced(owner_engine: Engine, app_engine: Engine, admin: Admin) -> Iterator[None]:  # noqa: F811
+def clean_and_traced(owner_engine: Engine, app_engine: Engine, admin: Admin) -> Iterator[None]:  # noqa: F811 (fixture used as a parameter)
     set_tracer(DbTracer(app_engine))
     yield
     set_tracer(_NoTracer())
@@ -78,7 +78,7 @@ def mail(
     app_engine: Engine,
     owner: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
     vector: list[float] | None,
     body: str = "",
 ) -> UUID:
@@ -105,7 +105,7 @@ def test_a_confident_eligible_mail_is_stored_as_ml_with_one_run_and_no_llm_call(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     insert_model(owner_engine, person.tenant_id, threshold=0.9)
@@ -123,7 +123,7 @@ def test_the_tier_two_answer_has_exactly_one_fast_ml_trace_and_no_classify_trace
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     insert_model(owner_engine, person.tenant_id)
@@ -142,7 +142,7 @@ def test_a_mail_that_goes_to_the_llm_still_has_its_classify_trace(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     mail(app_engine, owner_engine, store, admin, confident())  # no model at all
@@ -156,7 +156,7 @@ def test_the_tier_two_answer_carries_intent_and_action_level_from_the_profile(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     profile = {
@@ -174,7 +174,7 @@ def test_a_trained_model_gives_the_most_common_labelled_intent_and_level_ties_by
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     seed_profiled(
@@ -208,7 +208,7 @@ def test_action_needed_never_takes_tier_two_even_at_probability_one(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
     how: str,
 ) -> None:
     person, _ = admin
@@ -233,7 +233,7 @@ def test_a_trained_model_sends_mail_of_an_action_needed_topic_to_the_llm(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     seed_profiled(
@@ -257,7 +257,7 @@ def go_to_llm(
     app_engine: Engine,
     owner: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
     vector: Any,
 ) -> tuple[Any, Llm]:
     message = mail(app_engine, owner, store, admin, vector)
@@ -276,7 +276,7 @@ def test_below_the_threshold_the_mail_goes_to_the_llm(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     insert_model(owner_engine, admin[0].tenant_id)
     found, llm = go_to_llm(app_engine, owner_engine, store, admin, half_way_vector())
@@ -287,7 +287,7 @@ def test_an_inactive_model_is_not_used(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     insert_model(owner_engine, admin[0].tenant_id, active=False)
     found, llm = go_to_llm(app_engine, owner_engine, store, admin, confident())
@@ -298,7 +298,7 @@ def test_the_other_mailbox_types_model_is_not_used(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     insert_model(owner_engine, admin[0].tenant_id, mailbox_type="personal")
     found, llm = go_to_llm(app_engine, owner_engine, store, admin, confident())
@@ -309,7 +309,7 @@ def test_another_tenants_model_is_not_used(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
     make_person: Any,
 ) -> None:
     other = make_person(role="admin")
@@ -326,7 +326,7 @@ def test_no_model_at_all_goes_to_the_llm(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     found, llm = go_to_llm(app_engine, owner_engine, store, admin, confident())
     check_same_as_today(found, llm)
@@ -336,7 +336,7 @@ def test_a_model_from_4a_without_a_profile_counts_as_no_model(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     insert_model(owner_engine, admin[0].tenant_id, model=crafted_model(with_profile=False))
     found, llm = go_to_llm(app_engine, owner_engine, store, admin, confident())
@@ -347,7 +347,7 @@ def test_a_mail_with_no_vector_goes_to_the_llm_when_the_embedder_is_down(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     person, _ = admin
@@ -377,7 +377,7 @@ def test_a_model_built_with_another_embedding_model_is_skipped(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     insert_model(owner_engine, admin[0].tenant_id)  # built with bge-m3
     message = mail(app_engine, owner_engine, store, admin, confident())
@@ -390,7 +390,7 @@ def test_the_same_embedding_model_keeps_the_tier_on(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     insert_model(owner_engine, admin[0].tenant_id)
     message = mail(app_engine, owner_engine, store, admin, confident())
@@ -402,7 +402,7 @@ def test_a_newer_inactive_version_leaves_the_older_active_one_serving(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     insert_model(owner_engine, person.tenant_id, version=1, active=True)
@@ -416,7 +416,7 @@ def test_a_rule_match_wins_over_a_confident_fast_model(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     insert_model(owner_engine, person.tenant_id)
@@ -431,7 +431,7 @@ def test_the_injection_check_wins_over_a_confident_fast_model(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     insert_model(owner_engine, person.tenant_id)
@@ -449,7 +449,7 @@ def test_a_second_classify_of_the_same_message_does_not_embed_again(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     message = mail(app_engine, owner_engine, store, admin, None)
@@ -474,20 +474,20 @@ def test_the_handler_embeds_while_it_holds_no_database_connection_of_its_own(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
 ) -> None:
     person, _ = admin
     message = mail(app_engine, owner_engine, store, admin, None)
-    baseline = app_engine.pool.checkedout()  # type: ignore[attr-defined]
+    baseline = app_engine.pool.checkedout()  # type: ignore[attr-defined]  # Pool has checkedout at run time
     seen: list[int] = []
 
     class Spy(CountingEmbedder):
         def embed(self, texts: list[str]) -> list[list[float]]:
-            seen.append(app_engine.pool.checkedout())  # type: ignore[attr-defined]
+            seen.append(app_engine.pool.checkedout())  # type: ignore[attr-defined]  # Pool has checkedout at run time
             return super().embed(texts)
 
     handler = classify_handler(app_engine, store, Llm().client(), embedder=Spy())
-    handler(None, Job(0, person.tenant_id, "classify", {"message_id": str(message)}, 1, 3))  # type: ignore[arg-type]
+    handler(None, Job(0, person.tenant_id, "classify", {"message_id": str(message)}, 1, 3))  # type: ignore[arg-type]  # test fake
     assert seen == [baseline]
 
 
@@ -495,7 +495,7 @@ def test_no_mail_text_reaches_logs_traces_models_or_reports(
     app_engine: Engine,
     owner_engine: Engine,
     store: ObjectStore,
-    admin: Admin,  # noqa: F811
+    admin: Admin,  # noqa: F811 (fixture used as a parameter)
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     person, _ = admin

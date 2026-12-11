@@ -15,7 +15,7 @@ from zyrox.common.db import tenant_session
 
 @pytest.fixture
 def two(
-    make_person: Callable[..., Person],  # noqa: F811
+    make_person: Callable[..., Person],  # noqa: F811 (fixture used as a parameter)
     owner_engine: Engine,
 ) -> Iterator[tuple[UUID, UUID]]:
     one, other = make_person(role="admin"), make_person(role="admin")
@@ -52,7 +52,12 @@ def test_load_never_returns_the_other_mailbox_types_model(
     app_engine: Engine, owner_engine: Engine, two: tuple[UUID, UUID]
 ) -> None:
     a, _ = two
-    insert_model(owner_engine, a, mailbox_type="personal", model=crafted_model(("P1", "P2")))
+    insert_model(
+        owner_engine,
+        a,
+        mailbox_type="personal",
+        model=crafted_model(("P1", "P2"), mailbox_type="personal"),
+    )
     with tenant_session(app_engine, a) as s:
         assert load(s, "company") is None
         personal = load(s, "personal")
