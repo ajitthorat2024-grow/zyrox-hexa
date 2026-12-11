@@ -4,6 +4,7 @@ Label messages in the Inbox (Change topic, or "Topic is correct"). This script r
 classifier on every labelled message with the current prompt and model, then prints accuracy, a
 confusion table and the average seconds per message. Counts and topic names only: no mail text.
 `--stored` scores what the AI said the first time instead, without calling the model.
+`--no-fast` skips the fast ML tier, so every mail not settled by a rule goes to the model.
 """
 
 import argparse
@@ -22,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tenant", default="Acme Retail", help="the tenant's name")
     parser.add_argument("--stored", action="store_true", help="score the first AI answers")
+    parser.add_argument("--no-fast", action="store_true", help="do not use the fast ML tier")
     args = parser.parse_args(argv)
     settings = get_settings()
     with create_engine(settings.migration_database_url.get_secret_value()).connect() as owner:
@@ -38,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
         get_client(settings),
         tenant,
         stored=args.stored,
+        use_fast=not args.no_fast,
     )
     if not report.labelled:
         print("No labelled messages yet. Label some in the Inbox first.")

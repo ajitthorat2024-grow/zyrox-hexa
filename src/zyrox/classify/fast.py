@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from zyrox.classify.topics import ACTION_LEVELS, intents_for
 from zyrox.common.db import tenant_session
 from zyrox.llm import Embedder
+from zyrox.queue import Handler, Job, PermanentError
 
 log = logging.getLogger("zyrox.classify.fast")
 
@@ -175,6 +176,16 @@ def load(session: Session, mailbox_type: str) -> FastModel | None:
         ):
             _unusable(mailbox_type, "shape")
             return None
+        threshold = float(row.threshold)
+        if not (
+            np.isfinite(weights).all() and np.isfinite(intercepts).all() and np.isfinite(threshold)
+        ):
+            _unusable(mailbox_type, "non_finite")
+            return None
+        blocked = body.get("blocked", [])
+        if not isinstance(blocked, list) or not all(isinstance(b, str) for b in blocked):
+            _unusable(mailbox_type, "blocked_shape")
+            return None
         profile = _valid_profile(body["profile"], mailbox_type)
         if not profile:
             _unusable(mailbox_type, "no_valid_profile")
@@ -183,8 +194,8 @@ def load(session: Session, mailbox_type: str) -> FastModel | None:
             [str(t) for t in topics],
             weights,
             intercepts,
-            float(row.threshold),
-            frozenset(body.get("blocked", [])),
+            threshold,
+            frozenset(blocked),
             profile,
             str(body.get("embedding_model", "")),
         )
@@ -343,3 +354,15 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
         active,
     )
     return TrainReport(len(read), eligible, accuracy, threshold, active, reason, int(version))
+
+
+def make_handler(engine: Engine) -> Handler:
+    """The `train_fast_tier` job: retrain one mailbox type for the job's tenant."""
+
+    def handle(_session: Session, job: Job) -> None:
+        mailbox_type = job.payload.get("mailbox_type")
+        if mailbox_type not in ("company", "personal"):
+            raise PermanentError("unknown mailbox type")
+        train(engine, job.tenant_id, mailbox_type)
+
+    return handle

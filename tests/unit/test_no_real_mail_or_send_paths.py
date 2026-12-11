@@ -11,7 +11,7 @@ SEND_CALLS = re.compile(
 )
 MAIL_FILES = (".eml", ".mbox", ".msg", ".pst", ".emlx")
 # Reserved or documentation domains only; a real provider's address means real mail.
-SAFE_DOMAIN = re.compile(r"(\.test|\.example|\.invalid|\.localhost|example\.(com|org|net))$")
+SAFE_DOMAIN = re.compile(r"(\.test|\.example|\.invalid|\.localhost|(^|\.)example\.(com|org|net))$")
 ADDRESS = re.compile(rb"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 
 
