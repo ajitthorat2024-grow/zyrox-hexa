@@ -25,6 +25,7 @@ from sqlalchemy import Engine, text
 
 from zyrox.classify import entities as ent
 from zyrox.classify import rules
+from zyrox.classify.fast import embed_message
 from zyrox.classify.topics import (
     ACTION_LEVELS,
     OTHER,
@@ -37,7 +38,7 @@ from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
-from zyrox.llm import LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
+from zyrox.llm import Embedder, LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
 from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError, enqueue
 
@@ -194,7 +195,20 @@ def decide(
     )
 
 
-def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
+def _store_embedding(
+    engine: Engine, embedder: Embedder, tenant_id: UUID, message_id: UUID, subject: str, body: str
+) -> None:
+    """Embed the cleaned text once (reused on reclassify). A failure never fails the job."""
+    try:
+        with tenant_session(engine, tenant_id) as session:
+            embed_message(session, embedder, tenant_id, message_id, mask_pii(subject + " " + body))
+    except Exception as error:
+        log.warning("embedding skipped id=%s reason=%s", message_id, type(error).__name__)
+
+
+def make_handler(
+    engine: Engine, store: ObjectStore, llm: LlmClient, *, embedder: Embedder | None = None
+) -> Handler:
     def handle(_session: object, job: Job) -> None:
         message_id = UUID(str(job.payload["message_id"]))
         with tenant_session(engine, job.tenant_id) as session:
@@ -218,6 +232,9 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
         body = ""
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
+
+        if embedder is not None:
+            _store_embedding(engine, embedder, job.tenant_id, message_id, row.subject, body)
 
         stats: list[CallStat] = []
         try:

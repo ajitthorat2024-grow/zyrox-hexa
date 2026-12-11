@@ -138,6 +138,13 @@ create table stats_hourly (
 
 `customer_links` (which customer a message belongs to, and how it was matched) can be a column set on `classifications` (`customer_ref`, `match_method`) instead of a table; decide in the ADR.
 
+## Fast ML tier tables (ADR-0018, migration 0018)
+
+Both have row-level security on `tenant_id`. Numbers only, never mail text.
+
+- `email_embeddings(message_id pk -> inbound_messages on delete cascade, tenant_id, model, embedding vector(1024), created_at)`: one bge-m3 embedding per message. Deleted with the mail (90-day retention).
+- `fast_models(id, tenant_id, mailbox_type, version, trained_on, accuracy, threshold, active, topics, model jsonb, created_at)`, unique on (tenant, mailbox type, version). `model` is JSON coefficients (topics, weights, intercepts), no pickle. `active` means the cold-start rules passed (50 labels, 2+ per topic, cross-validated accuracy of at least 0.95). Routing does not read it until part 4b.
+
 ## Seed data
 
 `scripts/seed_demo.py` should create tenant "Acme Retail", users Neha Sharma (admin), Rahul Verma (agent), Priya Kulkarni (reviewer), Amit Desai (supervisor), and the sample emails, chats, spam rows and documents shown in `design/screens/` so the screens look like the designs on first run.
