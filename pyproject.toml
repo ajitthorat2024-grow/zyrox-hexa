@@ -40,6 +40,8 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "S", "DTZ", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# The invented demo data needs a seeded, repeatable generator; nothing here is a secret.
+"src/zyrox/synthetic/rng.py" = ["S311"]
 
 [tool.mypy]
 strict = true
