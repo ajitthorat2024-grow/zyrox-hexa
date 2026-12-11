@@ -20,6 +20,7 @@ from sqlalchemy import Engine
 from sqlalchemy import text as sql
 from sqlalchemy.orm import Session
 
+from zyrox.classify.topics import ACTION_LEVELS, intents_for
 from zyrox.common.db import tenant_session
 from zyrox.llm import Embedder
 
@@ -127,6 +128,22 @@ class FastModel:
         return topic, probability
 
 
+def _valid_profile(profile: dict[str, Any], mailbox_type: str) -> dict[str, Any]:
+    """Only the entries whose intent and action level are known; others go to the LLM."""
+    intents = set(intents_for(mailbox_type))
+    return {
+        topic: entry
+        for topic, entry in profile.items()
+        if isinstance(entry, dict)
+        and entry.get("intent") in intents
+        and entry.get("action_level") in ACTION_LEVELS
+    }
+
+
+def _unusable(mailbox_type: str, reason: str) -> None:
+    log.warning("fast model unusable mailbox=%s reason=%s", mailbox_type, reason)
+
+
 def load(session: Session, mailbox_type: str) -> FastModel | None:
     """The newest ACTIVE model of this mailbox type (RLS gives the tenant); None if unusable."""
     row = session.execute(
@@ -138,18 +155,42 @@ def load(session: Session, mailbox_type: str) -> FastModel | None:
     ).one_or_none()
     if row is None:
         return None
-    body = json.loads(row.model)
-    if "profile" not in body:  # a 4a model: unusable until retrained
+    try:
+        body = json.loads(row.model)
+        if "profile" not in body:  # a 4a model: unusable until retrained
+            return None
+        if not isinstance(body["profile"], dict):
+            _unusable(mailbox_type, "profile_shape")
+            return None
+        topics = body["topics"]
+        if not isinstance(topics, list) or not isinstance(body["weights"], list):
+            _unusable(mailbox_type, "shape")
+            return None
+        weights = np.array(body["weights"], dtype=float)
+        intercepts = np.array(body["intercepts"], dtype=float)
+        if (
+            weights.ndim != 2
+            or weights.shape[0] != len(topics)
+            or intercepts.shape != (len(topics),)
+        ):
+            _unusable(mailbox_type, "shape")
+            return None
+        profile = _valid_profile(body["profile"], mailbox_type)
+        if not profile:
+            _unusable(mailbox_type, "no_valid_profile")
+            return None
+        return FastModel(
+            [str(t) for t in topics],
+            weights,
+            intercepts,
+            float(row.threshold),
+            frozenset(body.get("blocked", [])),
+            profile,
+            str(body.get("embedding_model", "")),
+        )
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        _unusable(mailbox_type, type(error).__name__)
         return None
-    return FastModel(
-        [str(t) for t in body["topics"]],
-        np.array(body["weights"], dtype=float),
-        np.array(body["intercepts"], dtype=float),
-        float(row.threshold),
-        frozenset(body.get("blocked", [])),
-        dict(body["profile"]),
-        str(body.get("embedding_model", "")),
-    )
 
 
 # The newest topic label of each message (a correction or a "Topic is correct" confirmation), with
@@ -230,7 +271,9 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
             sql("select pg_advisory_xact_lock(hashtextextended(:k, 0))"),
             {"k": f"fast_model:{tenant_id}:{mailbox_type}"},
         )
-        rows = session.execute(_LABELS, {"mt": mailbox_type}).all()
+        read = session.execute(_LABELS, {"mt": mailbox_type}).all()
+        chosen = _common([str(r.embedding_model) for r in read])
+        rows = [r for r in read if str(r.embedding_model) == chosen]
         blocked = {r.topic for r in rows if r.needed_action}
         counts: dict[str, int] = {}
         for r in rows:
@@ -239,8 +282,16 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
         counts = {t: n for t, n in sorted(counts.items()) if n >= MIN_PER_TOPIC}
         eligible = {t: n for t, n in counts.items() if t not in blocked}
         notes = []
-        if blocked:
-            notes.append("never answered, needed action: " + ", ".join(sorted(blocked)))
+        if blocked & set(counts):
+            notes.append(
+                "never answered, needed action: " + ", ".join(sorted(blocked & set(counts)))
+            )
+        if blocked - set(counts):
+            notes.append(
+                "still blocked, under 2 examples: " + ", ".join(sorted(blocked - set(counts)))
+            )
+        if len(read) > len(rows):
+            notes.append(f"left out, made by another embedding model: {len(read) - len(rows)}")
         if thin:
             notes.append(f"left out, under {MIN_PER_TOPIC} examples: " + ", ".join(thin))
         usable = sum(eligible.values())
@@ -253,9 +304,9 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
             x = np.array([json.loads(r.vec) for r in keep], dtype=float)
             y = np.array([r.topic for r in keep])
             accuracy, threshold, model = _fit(x, y, counts, seed)
-            model["blocked"] = sorted(blocked & set(counts))
+            model["blocked"] = sorted(blocked)
             model["profile"] = _profile(keep)
-            model["embedding_model"] = _common([str(r.embedding_model) for r in keep]) or ""
+            model["embedding_model"] = chosen or ""
             if accuracy < MIN_ACCURACY:
                 notes.insert(0, f"accuracy {accuracy:.2f} is below {MIN_ACCURACY}")
         active = bool(model) and accuracy >= MIN_ACCURACY
@@ -287,8 +338,8 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
         tenant_id,
         mailbox_type,
         version,
-        len(rows),
+        len(read),
         usable,
         active,
     )
-    return TrainReport(len(rows), eligible, accuracy, threshold, active, reason, int(version))
+    return TrainReport(len(read), eligible, accuracy, threshold, active, reason, int(version))

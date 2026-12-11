@@ -27,7 +27,7 @@ def literal(vector: list[float]) -> str:
 
 def add_account(owner: Engine, tenant: UUID, mailbox_type: str = "company") -> UUID:
     with owner.begin() as c:
-        return c.execute(  # type: ignore[no-any-return]
+        return c.execute(  # type: ignore[no-any-return]  # SQLAlchemy result is untyped
             text(
                 "insert into channel_accounts (tenant_id, type, address, mailbox_type)"
                 " values (:t, 'rest', :a, :m) returning id"
@@ -91,7 +91,7 @@ def label(
         )
         c.execute(
             text(
-                "insert into corrections (tenant_id, inbound_message_id, user_id, field,"  # noqa: S608
+                "insert into corrections (tenant_id, inbound_message_id, user_id, field,"  # noqa: S608 (fixed test SQL)
                 " old_value, new_value, reason, created_at) values (:t, :m, :u, 'topic',"
                 " 'Zz_old', :topic, 'invented reason', " + when + ")"
             ),
@@ -101,7 +101,7 @@ def label(
 
 def user_of(owner: Engine, tenant: UUID) -> UUID:
     with owner.connect() as c:
-        return c.execute(  # type: ignore[no-any-return]
+        return c.execute(  # type: ignore[no-any-return]  # SQLAlchemy result is untyped
             text("select id from users where tenant_id = :t limit 1"), {"t": tenant}
         ).scalar_one()
 
@@ -118,7 +118,7 @@ def seed(
     seed_value: int = 7,
 ) -> list[UUID]:
     """Create labelled, embedded messages: `counts` maps topic name to how many."""
-    rng = random.Random(seed_value)  # noqa: S311
+    rng = random.Random(seed_value)  # noqa: S311 (test data, not security)
     acct = account or add_account(owner, tenant, mailbox_type)
     user = user_of(owner, tenant)
     made: list[UUID] = []

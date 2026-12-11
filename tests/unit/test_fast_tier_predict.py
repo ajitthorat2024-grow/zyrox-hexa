@@ -25,7 +25,7 @@ def build(**changes: object) -> FastModel:
         "embedding_model": "bge-m3",
     }
     base.update(changes)
-    return FastModel(**base)  # type: ignore[arg-type]
+    return FastModel(**base)  # type: ignore[arg-type]  # test fake
 
 
 def test_predict_returns_the_top_topic_and_its_softmax_probability() -> None:
@@ -67,4 +67,4 @@ def test_a_topic_whose_profile_has_no_action_level_can_still_be_answered() -> No
 
 def test_a_model_is_frozen() -> None:
     with pytest.raises(dataclasses.FrozenInstanceError):
-        build().threshold = 0.5  # type: ignore[misc]
+        build().threshold = 0.5  # type: ignore[misc]  # frozen dataclass
