@@ -9,3 +9,4 @@ One entry per decision, newest last. Names and counts only, never mail text or a
 
 | Date | Task | Question | Default chosen | Why this is the safest | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | M4.4b-followups | Reviewer note A4: 'a blocked topic with one example is not a class'. Drop it from the fit, or keep it blocked? | Keep it in blocked (never answered by the fast tier); only the report wording and a pinning test change. | Dropping it from the fit could let the model confidently route action_needed-type mail to another topic. Keeping it blocked is the stricter rule and changes no data. | accepted by Ajit 2026-12-11 |
