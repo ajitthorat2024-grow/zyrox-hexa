@@ -68,6 +68,37 @@ def _generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_labels(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from sqlalchemy import create_engine, text
+
+    from zyrox.common.config import get_settings
+    from zyrox.common.db import make_engine, tenant_session
+    from zyrox.synthetic.labels import read_labels
+    from zyrox.synthetic.load import load_labels
+
+    path = Path(args.labels)
+    if not path.exists():
+        print(f"No labels file at {path}. Run `generate` first.", file=sys.stderr)
+        return 1
+    # Same lookup as scripts.classify_eval: the owner connection only finds the tenant's id.
+    with create_engine(get_settings().migration_database_url.get_secret_value()).connect() as owner:
+        tenant = owner.execute(
+            text("select id from tenants where name = :n"), {"n": args.tenant}
+        ).scalar()
+    if tenant is None:
+        print("No such tenant.", file=sys.stderr)
+        return 1
+    with tenant_session(make_engine(), tenant) as session:
+        report = load_labels(session, read_labels(path))
+    print(
+        f"loaded {report.loaded}, not yet classified {report.not_yet_classified},"
+        f" spam {report.spam}, unknown {report.unknown}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     environment = os.environ.get("ENVIRONMENT", LOCAL).strip().lower()
     if environment != LOCAL:
@@ -85,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
     generate.add_argument("--count", type=int, default=800)
     generate.add_argument("--out", default="local-mail/synthetic")
     generate.set_defaults(run=_generate)
+    load = commands.add_parser("load-labels", help="put the labels into the tenant's corrections")
+    load.add_argument("--tenant", default="Demo Retail")
+    load.add_argument("--labels", default="local-mail/synthetic/labels.jsonl")
+    load.set_defaults(run=_load_labels)
     args = parser.parse_args(argv)
     return int(args.run(args))
 

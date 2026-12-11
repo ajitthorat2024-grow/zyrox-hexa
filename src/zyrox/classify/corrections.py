@@ -117,7 +117,8 @@ def examples(session: Session, limit: int = 20) -> list[tuple[UUID, str, str]]:
     rows = session.execute(
         text(
             "select distinct on (inbound_message_id, field) inbound_message_id, field, new_value,"
-            " created_at from corrections order by inbound_message_id, field, created_at desc"
+            " created_at from corrections where source = 'human'"
+            " order by inbound_message_id, field, created_at desc"
         )
     ).all()
     newest = sorted(rows, key=lambda r: r.created_at, reverse=True)[:limit]
