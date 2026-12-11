@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_the_fast_module_has_the_planned_interfaces() -> None:
     from zyrox.classify import fast
 
-    assert callable(fast.embed_message) and callable(fast.train)
-    assert list(inspect.signature(fast.embed_message).parameters) == [
-        "session",
+    assert callable(fast.ensure_vector) and callable(fast.train)
+    assert list(inspect.signature(fast.ensure_vector).parameters) == [
+        "engine",
         "embedder",
         "tenant_id",
         "message_id",

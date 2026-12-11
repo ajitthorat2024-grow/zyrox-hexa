@@ -15,6 +15,7 @@ text is logged or put in the audit event: ids, topic names, method and numbers o
 
 import json
 import logging
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
@@ -25,7 +26,8 @@ from sqlalchemy import Engine, text
 
 from zyrox.classify import entities as ent
 from zyrox.classify import rules
-from zyrox.classify.fast import embed_message
+from zyrox.classify.fast import FastModel, ensure_vector
+from zyrox.classify.fast import load as load_fast
 from zyrox.classify.topics import (
     ACTION_LEVELS,
     OTHER,
@@ -120,6 +122,8 @@ def decide(
     described: dict[str, str] | None = None,
     mailbox_type: str = "company",
     stats: list[CallStat] | None = None,
+    fast: FastModel | None = None,
+    vector: list[float] | None = None,
 ) -> Decision:
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
     company = mailbox_type == "company"
@@ -133,6 +137,27 @@ def decide(
         return Decision(
             hit.topic, hit.intent, RULE_CONFIDENCE, "rule", "Matched a known phrase", found
         )
+
+    if fast is not None and vector is not None:
+        answer = fast.predict(vector)
+        if answer is not None and answer[0] in topics:
+            topic, probability = answer
+            entry = fast.profile[topic]
+            return Decision(
+                topic,
+                entry["intent"],
+                probability,
+                "ml",
+                "Fast model",
+                found,
+                False,
+                [],
+                "fast-ml",
+                None,
+                entry.get("action_level"),
+                1,
+                1,
+            )
 
     schema = answer_model(topics, intents_for(mailbox_type))
     data = {
@@ -195,17 +220,6 @@ def decide(
     )
 
 
-def _store_embedding(
-    engine: Engine, embedder: Embedder, tenant_id: UUID, message_id: UUID, subject: str, body: str
-) -> None:
-    """Embed the cleaned text once (reused on reclassify). A failure never fails the job."""
-    try:
-        with tenant_session(engine, tenant_id) as session:
-            embed_message(session, embedder, tenant_id, message_id, mask_pii(subject + " " + body))
-    except Exception as error:
-        log.warning("embedding skipped id=%s reason=%s", message_id, type(error).__name__)
-
-
 def make_handler(
     engine: Engine, store: ObjectStore, llm: LlmClient, *, embedder: Embedder | None = None
 ) -> Handler:
@@ -229,12 +243,21 @@ def make_handler(
             topics = ensure_topics(session, mailbox_type)
             described = descriptions(session, mailbox_type)
             tenant_name = str(session.execute(text("select name from tenants")).scalar_one())
+            fast = load_fast(session, mailbox_type) if embedder is not None else None
         body = ""
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
 
-        if embedder is not None:
-            _store_embedding(engine, embedder, job.tenant_id, message_id, row.subject, body)
+        started = time.perf_counter()
+        vector = (
+            ensure_vector(
+                engine, embedder, job.tenant_id, message_id, mask_pii(row.subject + " " + body)
+            )
+            if embedder is not None
+            else None
+        )
+        if fast is not None and fast.embedding_model != str(getattr(embedder, "model", "")):
+            fast = None  # built from another embedding model: its vectors are not comparable
 
         stats: list[CallStat] = []
         try:
@@ -248,11 +271,18 @@ def make_handler(
                 described=described,
                 mailbox_type=mailbox_type,
                 stats=stats,
+                fast=fast,
+                vector=vector,
             )
         except Exception:
             trace_calls(job.tenant_id, mailbox_type, llm.model, None, stats)
             raise
-        trace_calls(job.tenant_id, mailbox_type, llm.model, decision.agreement, stats)
+        if decision.method == "ml":
+            took = round((time.perf_counter() - started) * 1000)
+            stats.append(CallStat("fast-ml", 0, took, 0, 0, "ok", None, 0))
+            trace_calls(job.tenant_id, mailbox_type, "fast-ml", None, stats)
+        else:
+            trace_calls(job.tenant_id, mailbox_type, llm.model, decision.agreement, stats)
 
         with tenant_session(engine, job.tenant_id) as session:
             stored = session.execute(

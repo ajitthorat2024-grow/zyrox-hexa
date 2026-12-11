@@ -179,7 +179,7 @@ def test_the_model_is_stored_as_json_coefficients_not_a_pickle(
     assert all(isinstance(x, float) for x in model["intercepts"])
 
 
-def test_a_topic_that_ever_needed_action_never_enters_the_model(
+def test_a_topic_that_ever_needed_action_is_blocked_never_answered(
     app_engine: Engine,
     owner_engine: Engine,
     admin: Admin,  # noqa: F811
@@ -195,7 +195,7 @@ def test_a_topic_that_ever_needed_action_never_enters_the_model(
     assert "Complaint" not in report.topics
     (stored,) = models(owner_engine, person.tenant_id)
     assert "Complaint" not in stored.topics  # type: ignore[attr-defined]
-    assert "Complaint" not in json.dumps(stored.model)  # type: ignore[attr-defined]
+    assert stored.model["blocked"] == ["Complaint"]  # type: ignore[attr-defined]
 
 
 def test_only_the_newest_label_of_a_message_counts(
