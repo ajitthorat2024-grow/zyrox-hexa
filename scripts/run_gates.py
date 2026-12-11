@@ -3,6 +3,9 @@
     uv run python -m scripts.run_gates            # quick: lint, types, unit tests, Semgrep
     uv run python -m scripts.run_gates --full     # everything CI runs that works on a laptop
 
+Full mode also runs the CI python job's test step with no database reachable (coverage 65),
+before the real-database run (coverage 90).
+
 Used by the tester agent and the `run-all-gates` skill (`.claude/`). Each gate runs as its own
 process with no shell and no pipe, so a failing tool can never look like a pass. The report goes
 to `.claude/reports/gates-latest.md` (ignored by git). It holds file names, line numbers and tool
@@ -32,6 +35,18 @@ SEMGREP = "semgrep@1.187.0"
 PIP_AUDIT = "pip-audit@2.9.0"
 TAIL_LINES = 60
 GATE_TIMEOUT_S = 45 * 60
+
+# Coverage floor of the CI "python" job (.github/workflows/ci.yml, step "Tests, and a coverage
+# floor"). A unit test fails if the two differ. CI has no database, so the local copy of that run
+# points the database at a closed port and empties REQUIRE_DB (an empty value overrides an
+# inherited REQUIRE_DB=1 because run_gate merges gate.env over os.environ).
+CI_COVERAGE_FLOOR = 65
+NO_DB_GATE_NAME = f"pytest (no database, as CI python job, coverage {CI_COVERAGE_FLOOR})"
+NO_DB_ENV = {
+    "DATABASE_URL": "postgresql+psycopg://app:x@127.0.0.1:1/platform",
+    "MIGRATION_DATABASE_URL": "postgresql+psycopg://owner:x@127.0.0.1:1/platform",
+    "REQUIRE_DB": "",
+}
 
 # Same rule as tests/unit/test_no_real_mail_or_send_paths.py: only reserved domains are safe.
 SAFE_DOMAIN = re.compile(r"(\.test|\.example|\.invalid|\.localhost|example\.(com|org|net))$")
@@ -92,6 +107,13 @@ def plan_gates(full: bool, files: list[str] | None) -> tuple[list[Gate], list[Re
     ]
     skipped: list[Result] = []
     if full:
+        gates.append(
+            Gate(
+                NO_DB_GATE_NAME,
+                [["uv", "run", "pytest", "-q", "--cov", f"--cov-fail-under={CI_COVERAGE_FLOOR}"]],
+                env=dict(NO_DB_ENV),
+            )
+        )
         gates.append(
             Gate(
                 "pytest (all, real database, coverage 90)",

@@ -1,5 +1,9 @@
 """scripts/run_gates.py picks the right gates and never treats a missing tool as a pass."""
 
+import re
+import subprocess
+from typing import Any
+
 import pytest
 
 from scripts import run_gates
@@ -45,6 +49,49 @@ def test_database_gate_requires_the_database() -> None:
     gates, _ = plan_gates(True, [])
     (db,) = [g for g in gates if "real database" in g.name]
     assert db.env == {"REQUIRE_DB": "1"}
+
+
+def test_full_mode_has_the_no_database_ci_gate_before_the_database_gate() -> None:
+    gates, _ = plan_gates(True, [])
+    order = [g.name for g in gates]
+    (gate,) = [g for g in gates if g.name == run_gates.NO_DB_GATE_NAME]
+    assert gate.name == "pytest (no database, as CI python job, coverage 65)"
+    assert gate.commands == [["uv", "run", "pytest", "-q", "--cov", "--cov-fail-under=65"]]
+    assert gate.env == {
+        "DATABASE_URL": "postgresql+psycopg://app:x@127.0.0.1:1/platform",
+        "MIGRATION_DATABASE_URL": "postgresql+psycopg://owner:x@127.0.0.1:1/platform",
+        "REQUIRE_DB": "",
+    }
+    assert order.index(gate.name) < order.index("pytest (all, real database, coverage 90)")
+
+
+def test_quick_mode_has_no_no_database_gate() -> None:
+    assert not any("no database" in name for name in names(False, []))
+
+
+def test_empty_require_db_overrides_an_inherited_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REQUIRE_DB", "1")
+    seen: dict[str, str] = {}
+
+    def fake_run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        seen.update(kwargs["env"])
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(run_gates, "resolve", lambda command: list(command))
+    gates, _ = plan_gates(True, [])
+    (gate,) = [g for g in gates if g.name == run_gates.NO_DB_GATE_NAME]
+    assert run_gate(gate).status == "PASS"
+    assert seen["REQUIRE_DB"] == ""
+
+
+def test_coverage_floor_matches_ci_yml() -> None:
+    text = (run_gates.ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    step = re.search(
+        r"name: Tests, and a coverage floor.*?run: .*?--cov-fail-under=(\d+)", text, re.DOTALL
+    )
+    assert step is not None
+    assert int(step.group(1)) == run_gates.CI_COVERAGE_FLOOR
 
 
 def test_a_missing_tool_is_reported_as_missing_not_passed() -> None:
