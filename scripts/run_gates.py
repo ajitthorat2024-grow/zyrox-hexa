@@ -248,24 +248,44 @@ def real_mail_warnings(base: str) -> list[str]:
     return sorted(set(found))
 
 
+WORKER_ARGS = re.compile(r"\s-m\s+apps\.worker(\s|$)")
+PYTHON_PROGRAM = re.compile(r'^(?:"[^"]*"|\S+)')
+
+
+def is_worker_command(command_line: str) -> bool:
+    """True only if the process itself is `python -m apps.worker`.
+
+    A shell, `nohup` or editor wrapper whose command text merely contains `apps.worker` is not
+    the worker, so the program (first word) must be Python.
+    """
+    text = command_line.strip()
+    program = PYTHON_PROGRAM.match(text)
+    if program is None:
+        return False
+    name = re.split(r"[\\/]", program.group(0).strip('"'))[-1].lower()
+    return re.fullmatch(r"python[\d.]*(\.exe)?", name) is not None and bool(
+        WORKER_ARGS.search(text)
+    )
+
+
 def worker_is_running() -> bool | None:
-    """True if `python -m apps.worker` is running on this machine. None if we cannot tell."""
+    """True if a real `python -m apps.worker` process is running. None if we cannot tell."""
     if platform.system() == "Windows":
         query = (
-            "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*apps.worker*' "
-            "-and $_.CommandLine -notlike '*Get-CimInstance*' } | Measure-Object | "
-            "Select-Object -ExpandProperty Count"
+            "Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | "
+            "ForEach-Object { $_.CommandLine }"
         )
         argv = resolve(["powershell", "-NoProfile", "-Command", query])
-        if argv is None:
-            return None
-        done = subprocess.run(argv, capture_output=True, text=True, check=False)  # noqa: S603
-        return done.stdout.strip() not in ("", "0") if done.returncode == 0 else None
-    argv = resolve(["pgrep", "-f", "-a", "python.* -m apps.worker"])
+    else:
+        argv = resolve(["ps", "-eo", "args="])
     if argv is None:
         return None
-    done = subprocess.run(argv, capture_output=True, text=True, check=False)  # noqa: S603
-    return done.returncode == 0 and bool(done.stdout.strip())
+    done = subprocess.run(  # noqa: S603 (fixed argument list, no shell)
+        argv, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
+    if done.returncode != 0:
+        return None
+    return any(is_worker_command(line) for line in done.stdout.splitlines())
 
 
 def write_report(results: list[Result], warnings: list[str], full: bool) -> None:

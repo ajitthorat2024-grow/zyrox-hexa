@@ -1,5 +1,8 @@
 """scripts/run_gates.py picks the right gates and never treats a missing tool as a pass."""
 
+import pytest
+
+from scripts import run_gates
 from scripts.run_gates import Gate, plan_gates, run_gate
 
 
@@ -47,3 +50,31 @@ def test_database_gate_requires_the_database() -> None:
 def test_a_missing_tool_is_reported_as_missing_not_passed() -> None:
     result = run_gate(Gate("imaginary", [["zyrox-no-such-tool-xyz", "--version"]]))
     assert result.status == "MISSING"
+
+
+@pytest.mark.parametrize(
+    "command_line",
+    [
+        r"C:\Users\x\zyrox-platform\.venv\Scripts\python.exe -m apps.worker",
+        r'"C:\Program Files\Python312\python.exe" -m apps.worker',
+        "python3.12 -m apps.worker",
+        "/repo/.venv/bin/python -m apps.worker --once",
+    ],
+)
+def test_real_worker_process_is_detected(command_line: str) -> None:
+    assert run_gates.is_worker_command(command_line)
+
+
+@pytest.mark.parametrize(
+    "command_line",
+    [
+        'bash.exe -c "source snap.sh && .venv/Scripts/python -m apps.worker"',
+        "nohup.exe .venv/Scripts/python -m apps.worker",
+        "powershell -Command \"Get-CimInstance | Where { $_.CommandLine -like '*apps.worker*' }\"",
+        "python -m apps.worker_tools",
+        "python -m pytest tests/unit/test_apps.worker.py",
+        "",
+    ],
+)
+def test_wrapper_text_is_not_the_worker(command_line: str) -> None:
+    assert not run_gates.is_worker_command(command_line)
