@@ -30,5 +30,8 @@ You get the tester's report (`.claude/reports/gates-latest.md` and the tester's 
 ## Rules you must never break (short version of CLAUDE.md)
 Tenant isolation through `zyrox.common.db`; facts only from records; every send through `effect_outbox`; customer databases read-only; no personal data in logs, traces, fixtures, commits or chat; prompts and policies are versioned files; money is `Decimal`, time is UTC.
 
+## Autonomous mode
+If the lead says `auto`, a plan question already has a default in `docs/decisions-log.md`: build to that default and do not ask. A new question that touches pricing, privacy or data, or a client-facing promise: stop and tell the lead, do not pick.
+
 ## Your reply to the lead
 Files changed, what each change does in one line, and the test result you saw (with exit code). Do not commit or push; DevOps does that.
