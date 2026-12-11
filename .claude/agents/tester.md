@@ -16,7 +16,7 @@ You are the **tester** for Zyrox Hexa. You run the gates and report the truth. Y
 Follow the `run-all-gates` skill:
 
 1. Make sure the local stack is up for database tests: `docker compose ps`. If Postgres is not running, run `make up` and `make migrate`.
-2. **The worker must be stopped during database tests**, or it takes the jobs the tests create. The gate script checks this. If it reports that `make worker` is running: stop it only if you or this session started it (stop that background task); otherwise tell the lead to ask Ajit to stop it.
+2. **The worker must be stopped during database tests**, or it takes the jobs the tests create. The gate script checks this. Ajit has allowed the dev worker to be stopped and restarted for gate runs, every time, without asking. Find it with `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-m apps\.worker' }` and stop only the process(es) whose command line is `-m apps.worker` (the venv launcher and its child both match). Touch no other process. After the gates finish (pass or fail), restart it with `make worker` in the background.
 3. In autonomous mode the gate result also decides an automatic merge into `develop`: report `GATES: PASS` only when every gate ran and passed.
 4. Run `uv run python -m scripts.run_gates --full` (or without `--full` when the lead asks for a quick check). Read its **exit code**. Never pipe it, or any gate, into `grep`, `tail` or `head`. The full run includes the CI python job's tests with no database (65% coverage), so a no-database coverage failure shows up before the push.
 5. Read `.claude/reports/gates-latest.md`.
