@@ -1,6 +1,6 @@
-"""The fast ML tier, part 1 (ADR-0018, M4.4a): embeddings and training. Nothing here routes mail.
+"""The fast ML tier (ADR-0018, M4.4a/b): embeddings, training, and the model the classify step asks.
 
-`embed_message` stores one embedding (numbers only) per email. `train` fits a per-tenant,
+`ensure_vector` stores one embedding (numbers only) per email. `train` fits a per-tenant,
 per-mailbox-type logistic regression on the tenant's labels (corrections and confirmations) and
 stores it as plain JSON coefficients in `fast_models`. No mail text is logged or stored; the report
 and logs hold topic names and counts only.
@@ -8,6 +8,7 @@ and logs hold topic names and counts only.
 
 import json
 import logging
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -50,17 +51,18 @@ def _vector_literal(vector: list[float]) -> str:
     return "[" + ",".join(repr(float(x)) for x in vector) + "]"
 
 
-def embed_message(
-    session: Session, embedder: Embedder, tenant_id: UUID, message_id: UUID, text: str
-) -> list[float]:
-    """The message's embedding: the stored one, or a new one made from the (cleaned) text."""
+def stored_vector(session: Session, message_id: UUID) -> list[float] | None:
+    """The message's stored embedding, or None."""
     stored = session.execute(
         sql("select embedding::text from email_embeddings where message_id = :m"),
         {"m": message_id},
     ).scalar_one_or_none()
-    if stored is not None:
-        return [float(x) for x in json.loads(stored)]
-    vector = embedder.embed([text[:MAX_TEXT_CHARS]])[0]
+    return None if stored is None else [float(x) for x in json.loads(stored)]
+
+
+def save_vector(
+    session: Session, embedder: Embedder, tenant_id: UUID, message_id: UUID, vector: list[float]
+) -> None:
     session.execute(
         sql(
             "insert into email_embeddings (message_id, tenant_id, model, embedding)"
@@ -73,13 +75,88 @@ def embed_message(
             "v": _vector_literal(vector),
         },
     )
-    return vector
+
+
+def ensure_vector(
+    engine: Engine, embedder: Embedder, tenant_id: UUID, message_id: UUID, text: str
+) -> list[float] | None:
+    """The message's embedding: stored, or made now. No database session is open while embedding.
+
+    Any failure returns None (the mail then goes on to rules and the model); only the exception
+    class is logged.
+    """
+    try:
+        with tenant_session(engine, tenant_id) as session:
+            found = stored_vector(session, message_id)
+        if found is not None:
+            return found
+        vector = embedder.embed([text[:MAX_TEXT_CHARS]])[0]
+        with tenant_session(engine, tenant_id) as session:
+            save_vector(session, embedder, tenant_id, message_id, vector)
+        return vector
+    except Exception as error:
+        log.warning("embedding skipped id=%s reason=%s", message_id, type(error).__name__)
+        return None
+
+
+@dataclass(frozen=True)
+class FastModel:
+    topics: list[str]
+    weights: Any
+    intercepts: Any
+    threshold: float
+    blocked: frozenset[str]
+    profile: dict[str, Any]
+    embedding_model: str
+
+    def predict(self, vector: list[float]) -> tuple[str, float] | None:
+        """The top topic and its probability, only if it is sure and allowed to be answered."""
+        scores = np.asarray(self.weights) @ np.asarray(vector, dtype=float) + self.intercepts
+        scores = np.exp(scores - scores.max())
+        proba = scores / scores.sum()
+        best = int(proba.argmax())
+        topic, probability = self.topics[best], float(proba[best])
+        entry = self.profile.get(topic)
+        if (
+            probability < self.threshold
+            or topic in self.blocked
+            or entry is None
+            or entry.get("action_level") == "action_needed"
+        ):
+            return None
+        return topic, probability
+
+
+def load(session: Session, mailbox_type: str) -> FastModel | None:
+    """The newest ACTIVE model of this mailbox type (RLS gives the tenant); None if unusable."""
+    row = session.execute(
+        sql(
+            "select threshold, model::text as model from fast_models"
+            " where mailbox_type = :mt and active order by version desc limit 1"
+        ),
+        {"mt": mailbox_type},
+    ).one_or_none()
+    if row is None:
+        return None
+    body = json.loads(row.model)
+    if "profile" not in body:  # a 4a model: unusable until retrained
+        return None
+    return FastModel(
+        [str(t) for t in body["topics"]],
+        np.array(body["weights"], dtype=float),
+        np.array(body["intercepts"], dtype=float),
+        float(row.threshold),
+        frozenset(body.get("blocked", [])),
+        dict(body["profile"]),
+        str(body.get("embedding_model", "")),
+    )
 
 
 # The newest topic label of each message (a correction or a "Topic is correct" confirmation), with
 # its embedding. `needed_action` is true when the AI ever judged that message action_needed.
 _LABELS = sql(
     "select distinct on (k.inbound_message_id) k.new_value as topic, e.embedding::text as vec,"
+    " e.model as embedding_model, c.intent, c.action_level,"
     " coalesce(c.action_level = 'action_needed', false) as needed_action"
     " from corrections k"
     " join email_embeddings e on e.message_id = k.inbound_message_id"
@@ -125,41 +202,68 @@ def _fit(x: Any, y: Any, counts: dict[str, int], seed: int) -> tuple[float, floa
     return accuracy, _threshold(proba, y, classes), model
 
 
+def _common(values: list[str]) -> str | None:
+    """The most common value; ties go to the first by name."""
+    counts = Counter(values)
+    return min(counts, key=lambda v: (-counts[v], v)) if counts else None
+
+
+def _profile(rows: list[Any]) -> dict[str, dict[str, str | None]]:
+    profile: dict[str, dict[str, str | None]] = {}
+    for topic in sorted({r.topic for r in rows}):
+        mine = [r for r in rows if r.topic == topic]
+        intent = _common([r.intent for r in mine if r.intent])
+        if intent is not None:
+            level = _common([r.action_level for r in mine if r.action_level])
+            profile[topic] = {"intent": intent, "action_level": level}
+    return profile
+
+
 def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEED) -> TrainReport:
-    """Train and store the next model version; `active` only if it meets the cold-start bar."""
+    """Train and store the next model version; `active` only if it meets the cold-start bar.
+
+    Everything runs in one transaction under a per-tenant, per-mailbox advisory lock, so two
+    trainings queue up: the second reads the labels the first left and takes the next version.
+    """
     with tenant_session(engine, tenant_id) as session:
+        session.execute(
+            sql("select pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": f"fast_model:{tenant_id}:{mailbox_type}"},
+        )
         rows = session.execute(_LABELS, {"mt": mailbox_type}).all()
+        blocked = {r.topic for r in rows if r.needed_action}
+        counts: dict[str, int] = {}
+        for r in rows:
+            counts[r.topic] = counts.get(r.topic, 0) + 1
+        thin = sorted(t for t, n in counts.items() if n < MIN_PER_TOPIC)
+        counts = {t: n for t, n in sorted(counts.items()) if n >= MIN_PER_TOPIC}
+        eligible = {t: n for t, n in counts.items() if t not in blocked}
+        notes = []
+        if blocked:
+            notes.append("never answered, needed action: " + ", ".join(sorted(blocked)))
+        if thin:
+            notes.append(f"left out, under {MIN_PER_TOPIC} examples: " + ", ".join(thin))
+        usable = sum(eligible.values())
+        accuracy, threshold = 0.0, DEFAULT_THRESHOLD
+        model: dict[str, Any] = {}
+        if usable < MIN_LABELS or len(eligible) < 2:
+            notes.insert(0, f"not enough labels ({usable} usable of {MIN_LABELS})")
+        else:
+            keep = [r for r in rows if r.topic in counts]
+            x = np.array([json.loads(r.vec) for r in keep], dtype=float)
+            y = np.array([r.topic for r in keep])
+            accuracy, threshold, model = _fit(x, y, counts, seed)
+            model["blocked"] = sorted(blocked & set(counts))
+            model["profile"] = _profile(keep)
+            model["embedding_model"] = _common([str(r.embedding_model) for r in keep]) or ""
+            if accuracy < MIN_ACCURACY:
+                notes.insert(0, f"accuracy {accuracy:.2f} is below {MIN_ACCURACY}")
+        active = bool(model) and accuracy >= MIN_ACCURACY
+        reason = "; ".join(["ready", *notes] if active else notes)
         version = session.execute(
             sql("select coalesce(max(version), 0) + 1 from fast_models where mailbox_type = :mt"),
             {"mt": mailbox_type},
         ).scalar_one()
-    action = {r.topic for r in rows if r.needed_action}
-    counts: dict[str, int] = {}
-    for r in rows:
-        if r.topic not in action:
-            counts[r.topic] = counts.get(r.topic, 0) + 1
-    thin = sorted(t for t, n in counts.items() if n < MIN_PER_TOPIC)
-    counts = {t: n for t, n in sorted(counts.items()) if n >= MIN_PER_TOPIC}
-    notes = []
-    if action:
-        notes.append("left out, needed action: " + ", ".join(sorted(action)))
-    if thin:
-        notes.append(f"left out, under {MIN_PER_TOPIC} examples: " + ", ".join(thin))
-    usable = sum(counts.values())
-    accuracy, threshold = 0.0, DEFAULT_THRESHOLD
-    model: dict[str, Any] = {}
-    if usable < MIN_LABELS or len(counts) < 2:
-        notes.insert(0, f"not enough labels ({usable} usable of {MIN_LABELS})")
-    else:
-        keep = [r for r in rows if r.topic in counts]
-        x = np.array([json.loads(r.vec) for r in keep], dtype=float)
-        y = np.array([r.topic for r in keep])
-        accuracy, threshold, model = _fit(x, y, counts, seed)
-        if accuracy < MIN_ACCURACY:
-            notes.insert(0, f"accuracy {accuracy:.2f} is below {MIN_ACCURACY}")
-    active = bool(model) and accuracy >= MIN_ACCURACY
-    reason = "; ".join(["ready", *notes] if active else notes)
-    with tenant_session(engine, tenant_id) as session:
         session.execute(
             sql(
                 "insert into fast_models (tenant_id, mailbox_type, version, trained_on, accuracy,"
@@ -174,7 +278,7 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
                 "acc": accuracy,
                 "thr": threshold,
                 "act": active,
-                "topics": json.dumps(counts if active else {}),
+                "topics": json.dumps(eligible if active else {}),
                 "model": json.dumps(model),
             },
         )
@@ -187,4 +291,4 @@ def train(engine: Engine, tenant_id: UUID, mailbox_type: str, *, seed: int = SEE
         usable,
         active,
     )
-    return TrainReport(len(rows), counts, accuracy, threshold, active, reason, int(version))
+    return TrainReport(len(rows), eligible, accuracy, threshold, active, reason, int(version))

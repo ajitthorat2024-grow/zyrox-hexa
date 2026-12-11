@@ -68,3 +68,8 @@ value; labels older than the 90-day retention drop out with their mail.
 
 1. The tier switches on at 50 labelled examples (2 or more per topic) and 95% held-out accuracy.
 2. `action_needed` mail always goes to the LLM and the assistant, even when tier 2 is sure.
+
+## Addendum (M4.4b)
+- The `model` JSON also holds `blocked` (action_needed topics, kept as classes but never answered), `profile` (per topic: most common intent and action level) and `embedding_model`.
+- Trainings of one tenant and mailbox type are serialised by an advisory lock (`pg_advisory_xact_lock`), so versions never collide.
+- The newest ACTIVE version is the one served; a model made with another embedding model is skipped.

@@ -18,8 +18,7 @@ from tests.integration.test_classify import (
     row,
 )
 from zyrox.classify import make_handler as classify_handler
-from zyrox.classify.fast import MAX_TEXT_CHARS, embed_message
-from zyrox.common.db import tenant_session
+from zyrox.classify.fast import MAX_TEXT_CHARS, ensure_vector
 from zyrox.common.storage import ObjectStore
 from zyrox.llm import FakeBackend, FakeEmbedder, LlmClient, LlmUnavailable, get_client
 from zyrox.llm.embeddings import Embedder
@@ -210,7 +209,7 @@ def test_no_mail_text_reaches_the_embedding_row_or_the_logs(
     assert MARKER_PHRASE not in caplog.text
 
 
-def test_embed_message_returns_the_stored_vector_and_embeds_once(
+def test_ensure_vector_returns_the_stored_vector_and_embeds_once(
     app_engine: Engine,
     owner_engine: Engine,
     admin: Admin,  # noqa: F811
@@ -220,16 +219,15 @@ def test_embed_message_returns_the_stored_vector_and_embeds_once(
         owner_engine, person.tenant_id, add_account(owner_engine, person.tenant_id)
     )
     embedder = CountingEmbedder()
-    with tenant_session(app_engine, person.tenant_id) as session:
-        first = embed_message(session, embedder, person.tenant_id, message, "invented words")
-    with tenant_session(app_engine, person.tenant_id) as session:
-        again = embed_message(session, embedder, person.tenant_id, message, "invented words")
+    first = ensure_vector(app_engine, embedder, person.tenant_id, message, "invented words")
+    again = ensure_vector(app_engine, embedder, person.tenant_id, message, "invented words")
+    assert first is not None and again is not None
     assert len(first) == 1024 and len(embedder.calls) == 1
     assert pytest.approx(first, abs=1e-4) == again
     assert len(embeddings(owner_engine, message)) == 1
 
 
-def test_embed_message_truncates_long_text_before_embedding(
+def test_ensure_vector_truncates_long_text_before_embedding(
     app_engine: Engine,
     owner_engine: Engine,
     admin: Admin,  # noqa: F811
@@ -239,8 +237,7 @@ def test_embed_message_truncates_long_text_before_embedding(
         owner_engine, person.tenant_id, add_account(owner_engine, person.tenant_id)
     )
     embedder = CountingEmbedder()
-    with tenant_session(app_engine, person.tenant_id) as session:
-        embed_message(session, embedder, person.tenant_id, message, "w " * (MAX_TEXT_CHARS * 2))
+    ensure_vector(app_engine, embedder, person.tenant_id, message, "w " * (MAX_TEXT_CHARS * 2))
     assert len(embedder.calls[0][0]) <= MAX_TEXT_CHARS
 
 

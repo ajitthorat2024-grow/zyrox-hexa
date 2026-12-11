@@ -21,7 +21,7 @@ ruff format, ruff lint, mypy --strict, unit tests, Semgrep, and the dashboard ch
    ```
    uv run python -m scripts.run_gates --full
    ```
-   Adds: all tests on the real database with the 90% coverage floor, migration apply-undo-apply (if a migration changed), API client drift check, dashboard checks and Playwright screen tests (if the dashboard changed), pip-audit.
+   Adds: the CI python job's test run with no database reachable (65% coverage floor), then all tests on the real database with the 90% coverage floor, migration apply-undo-apply (if a migration changed), API client drift check, dashboard checks and Playwright screen tests (if the dashboard changed), pip-audit.
 
 ## Reading the result
 - Exit code 0 and `ALL GATES PASSED`: done.

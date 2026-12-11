@@ -143,7 +143,7 @@ create table stats_hourly (
 Both have row-level security on `tenant_id`. Numbers only, never mail text.
 
 - `email_embeddings(message_id pk -> inbound_messages on delete cascade, tenant_id, model, embedding vector(1024), created_at)`: one bge-m3 embedding per message. Deleted with the mail (90-day retention).
-- `fast_models(id, tenant_id, mailbox_type, version, trained_on, accuracy, threshold, active, topics, model jsonb, created_at)`, unique on (tenant, mailbox type, version). `model` is JSON coefficients (topics, weights, intercepts), no pickle. `active` means the cold-start rules passed (50 labels, 2+ per topic, cross-validated accuracy of at least 0.95). Routing does not read it until part 4b.
+- `fast_models(id, tenant_id, mailbox_type, version, trained_on, accuracy, threshold, active, topics, model jsonb, created_at)`, unique on (tenant, mailbox type, version). `model` is JSON coefficients (topics, weights, intercepts) plus `blocked` (action_needed topics, never answered), `profile` (per topic: intent, action_level) and `embedding_model`; no pickle. `active` means the cold-start rules passed (50 labels, 2+ per topic, cross-validated accuracy of at least 0.95). The classify step serves the newest active version per tenant and mailbox type.
 
 ## Seed data
 
