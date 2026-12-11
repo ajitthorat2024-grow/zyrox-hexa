@@ -99,6 +99,23 @@ def _load_labels(args: argparse.Namespace) -> int:
     return 0
 
 
+def _import_gmail(args: argparse.Namespace) -> int:
+    from scripts import synthetic_gmail
+    from zyrox.synthetic.emails import generate
+    from zyrox.synthetic.world import build_world
+
+    emails = generate(build_world())
+    return int(
+        synthetic_gmail.run_import(
+            address=args.address,
+            limit=args.limit,
+            dry_run=args.dry_run,
+            emails=emails,
+            **synthetic_gmail.real_wiring(),
+        )
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     environment = os.environ.get("ENVIRONMENT", LOCAL).strip().lower()
     if environment != LOCAL:
@@ -120,7 +137,16 @@ def main(argv: list[str] | None = None) -> int:
     load.add_argument("--tenant", default="Demo Retail")
     load.add_argument("--labels", default="local-mail/synthetic/labels.jsonl")
     load.set_defaults(run=_load_labels)
+    imp = commands.add_parser(
+        "import-gmail", help="put the invented mail into the demo Gmail inbox"
+    )
+    imp.add_argument("--address", default=os.environ.get("SYNTHETIC_GMAIL_ADDRESS"), required=False)
+    imp.add_argument("--limit", type=int, default=None)
+    imp.add_argument("--dry-run", action="store_true")
+    imp.set_defaults(run=_import_gmail)
     args = parser.parse_args(argv)
+    if args.command == "import-gmail" and not args.address:
+        parser.error("--address (or SYNTHETIC_GMAIL_ADDRESS) is required")
     return int(args.run(args))
 
 
