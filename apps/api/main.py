@@ -1,5 +1,7 @@
 """API entry point: `uvicorn apps.api.main:app`."""
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -13,6 +15,10 @@ from apps.api.review_routes import router as review_router
 from apps.api.spam_routes import router as spam_router
 from apps.api.stubs import router as stub_router
 from zyrox.auth.errors import AuthError
+from zyrox.common.log_redaction import RedactQueryFilter
+
+# One-time OAuth values in a callback URL must not reach the access log.
+logging.getLogger("uvicorn.access").addFilter(RedactQueryFilter())
 
 app = FastAPI(title="ZYROX API", version="0.1.0")
 # Stubs must come after any real route, so that a real route wins.

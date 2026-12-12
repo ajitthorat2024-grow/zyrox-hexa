@@ -7,6 +7,8 @@ person is: they must already have an account here, and the same authenticator ru
 import base64
 import hashlib
 import json
+import logging
+import re
 import secrets
 from dataclasses import dataclass
 from typing import Any
@@ -21,6 +23,9 @@ from zyrox.common.config import Settings
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105  (a public URL, not a secret)
 JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs"
+log = logging.getLogger(__name__)
+_WORD = re.compile(r"[A-Za-z0-9_]{1,64}")
+LEEWAY_SECONDS = 60  # clock skew between us and Google (also covers nbf)
 ISSUERS = ("https://accounts.google.com", "accounts.google.com")
 
 
@@ -97,6 +102,18 @@ def authorization_url(settings: Settings, flow: Flow) -> str:
     return f"{AUTH_URL}?{urlencode(query)}"
 
 
+def _http_reason(response: httpx.Response) -> str:
+    """ "http_400 invalid_grant": the status and Google's error word, never its free text."""
+    reason = f"http_{response.status_code}"
+    try:
+        word = response.json().get("error")
+    except (ValueError, AttributeError):
+        return reason
+    if isinstance(word, str) and _WORD.fullmatch(word):
+        reason += f" {word}"
+    return reason
+
+
 class GoogleClient:
     """The two calls to Google. Tests replace this class, so nothing needs the internet."""
 
@@ -118,15 +135,23 @@ class GoogleClient:
                     "code_verifier": verifier,
                 },
             )
-            response.raise_for_status()
+        except httpx.HTTPError as error:
+            log.warning("google sign-in failed: exchange network")
+            raise GoogleError("google_failed") from error
+        if response.status_code >= 400:
+            log.warning("google sign-in failed: exchange %s", _http_reason(response))
+            raise GoogleError("google_failed")
+        try:
             return str(response.json()["id_token"])
-        except (httpx.HTTPError, KeyError, ValueError) as error:
+        except (KeyError, ValueError, TypeError) as error:
+            log.warning("google sign-in failed: exchange bad_reply")
             raise GoogleError("google_failed") from error
 
     def signing_key(self, id_token: str) -> Any:
         try:
             return jwt.PyJWKClient(JWKS_URL).get_signing_key_from_jwt(id_token).key
         except (jwt.PyJWTError, httpx.HTTPError, OSError) as error:
+            log.warning("google sign-in failed: key %s", type(error).__name__)
             raise GoogleError("google_failed") from error
 
 
@@ -138,11 +163,17 @@ def verify_id_token(id_token: str, key: Any, client_id: str, nonce: str) -> Clai
             key,
             algorithms=["RS256"],
             audience=client_id,
+            leeway=LEEWAY_SECONDS,
             options={"require": ["exp", "iat", "iss", "aud", "sub"]},
         )
     except jwt.PyJWTError as error:
+        log.warning("google sign-in failed: verify %s", type(error).__name__)
         raise GoogleError("google_failed") from error
-    if data.get("iss") not in ISSUERS or data.get("nonce") != nonce:
+    if data.get("iss") not in ISSUERS:
+        log.warning("google sign-in failed: verify issuer")
+        raise GoogleError("google_failed")
+    if data.get("nonce") != nonce:
+        log.warning("google sign-in failed: verify nonce")
         raise GoogleError("google_failed")
     if not data.get("email") or data.get("email_verified") is not True:
         raise GoogleError("google_unverified")
