@@ -3653,6 +3653,7 @@ export interface operations {
         parameters: {
             query?: {
                 range?: ("today" | "7d" | "30d") | null;
+                needs_you?: boolean;
             };
             header?: never;
             path?: never;

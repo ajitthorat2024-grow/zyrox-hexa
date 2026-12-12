@@ -346,8 +346,13 @@ export default function InboxPage() {
   const needsYou = params.get("show") === "needs_you";
 
   const counts = useQuery({
-    queryKey: ["messages", "counts"],
-    queryFn: () => unwrap(api.GET("/api/v1/messages/topic-counts", { params: { query: {} } })),
+    queryKey: ["messages", "counts", needsYou],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/messages/topic-counts", {
+          params: { query: { needs_you: needsYou || undefined } },
+        }),
+      ),
     refetchInterval: LIVE_REFETCH_MS,
   });
   const list = useInfiniteQuery({
