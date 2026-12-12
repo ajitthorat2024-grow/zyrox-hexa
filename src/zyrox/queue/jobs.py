@@ -37,6 +37,17 @@ class PermanentError(Exception):
     """Raise from a handler when retrying cannot help: the job goes straight to `dead`."""
 
 
+class DeferredError(Exception):
+    """Raise from a handler to try again after `delay`, however many attempts were used (ADR-0020).
+
+    Raise it `from` the real cause: the cause's class name becomes the job's `last_error`.
+    """
+
+    def __init__(self, delay: timedelta) -> None:
+        super().__init__("deferred")
+        self.delay = delay
+
+
 class UnknownJobKind(PermanentError):
     """No handler is registered for this kind of job."""
 
@@ -130,24 +141,31 @@ def _finish(session: Session, job: Job) -> bool:
 def fail(engine: Engine, job: Job, error: BaseException) -> str | None:
     """Record a failed run: retry later with back-off, or `dead` when it cannot or may not retry.
 
+    A `DeferredError` is never dead: the job waits `delay` and keeps one attempt in hand.
     Only the error's class name is stored: its message could contain email text.
     Returns the job's new status, or None if this run no longer owned the job.
     """
-    dead = isinstance(error, PermanentError) or job.attempts >= job.max_attempts
+    deferred = isinstance(error, DeferredError)
+    dead = not deferred and (isinstance(error, PermanentError) or job.attempts >= job.max_attempts)
+    named = error.__cause__ if isinstance(error, DeferredError) and error.__cause__ else error
+    delay = error.delay.total_seconds() if isinstance(error, DeferredError) else None
     with tenant_session(engine, job.tenant_id) as session:
         status = session.execute(
             text(
                 "update jobs set status = case when :dead then 'dead' else 'pending' end,"
                 " locked_at = null, last_error = :error,"
                 " run_after = now() + make_interval(secs => :delay),"
+                " attempts = case when :deferred then greatest(max_attempts - 1, 0)"
+                " else attempts end,"
                 " finished_at = case when :dead then now() end"
                 " where id = :id and status = 'running' and attempts = :attempts"
                 " returning status"
             ),
             {
                 "dead": dead,
-                "error": type(error).__name__,
-                "delay": backoff_seconds(job.attempts),
+                "deferred": deferred,
+                "error": type(named).__name__,
+                "delay": backoff_seconds(job.attempts) if delay is None else delay,
                 "id": job.id,
                 "attempts": job.attempts,
             },

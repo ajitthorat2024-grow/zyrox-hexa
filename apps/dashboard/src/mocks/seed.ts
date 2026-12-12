@@ -200,6 +200,7 @@ export function seedMessages(): Schemas["MessageDetail"][] {
       topic,
       status,
       has_attachments: id === "e3",
+      ai_state: "done",
       body_text,
       mailbox_type: "company",
       attachments:

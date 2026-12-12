@@ -138,6 +138,7 @@ class MessageSummary(BaseModel):
     topic: str
     status: MessageStatus
     has_attachments: bool
+    ai_state: Literal["done", "waiting_for_ai"] = "done"  # waiting: the AI could not be reached
 
 
 class Attachment(BaseModel):
