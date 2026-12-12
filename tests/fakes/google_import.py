@@ -45,6 +45,11 @@ class FakeGoogleImport:
         # call numbers (1-based, import calls only) -> status to answer instead of 200
         self.fail_on: dict[int, int] = {}
         self.fail_all_with: int | None = None
+        # what a failed import answers with: a dict (sent as JSON) or raw bytes (sent as is)
+        self.error_body: dict[str, Any] | bytes | None = None
+        self.network_error = False  # every import call raises a connection error
+        # the token response `scope` field; None leaves it out
+        self.granted_scope: str | None = "openid email https://www.googleapis.com/auth/gmail.insert"
         self._import_calls = 0
         self.client = httpx.Client(transport=httpx.MockTransport(self._handle))
 
@@ -67,23 +72,26 @@ class FakeGoogleImport:
         if url.host == "oauth2.googleapis.com":
             self.token_requests += 1
             self.token_forms.append(dict(httpx.QueryParams(request.content.decode())))
-            return httpx.Response(
-                200,
-                json={
-                    "access_token": ACCESS_TOKEN,
-                    "refresh_token": REFRESH_TOKEN,
-                    "expires_in": 3600,
-                    "id_token": id_token_for(self.signed_in, self.email_verified),
-                    "scope": "openid email https://www.googleapis.com/auth/gmail.insert",
-                },
-            )
+            reply: dict[str, Any] = {
+                "access_token": ACCESS_TOKEN,
+                "refresh_token": REFRESH_TOKEN,
+                "expires_in": 3600,
+                "id_token": id_token_for(self.signed_in, self.email_verified),
+            }
+            if self.granted_scope is not None:
+                reply["scope"] = self.granted_scope
+            return httpx.Response(200, json=reply)
         if request.headers.get("authorization") != f"Bearer {ACCESS_TOKEN}":
             return httpx.Response(401, json={"error": "unauthenticated"})
         if request.method == "POST" and url.path.endswith("/messages/import"):
             self._import_calls += 1
+            if self.network_error:
+                raise httpx.ConnectError("connection refused", request=request)
             status = self.fail_on.get(self._import_calls, self.fail_all_with)
             if status is not None:
-                return httpx.Response(status, json={"error": {"code": status}})
+                if isinstance(self.error_body, bytes):
+                    return httpx.Response(status, content=self.error_body)
+                return httpx.Response(status, json=self.error_body or {"error": {"code": status}})
             body = json.loads(request.content)
             raw = base64.urlsafe_b64decode(body["raw"] + "=" * (-len(body["raw"]) % 4))
             self.imported.append({"raw": raw, "labels": body.get("labelIds", []), "query": query})
@@ -112,3 +120,17 @@ class FakeSleeper:
 
     def __call__(self, seconds: float) -> None:
         self.waits.append(seconds)
+
+
+def google_error(
+    code: int, status: str, reason: str, message: str = "a free-text note"
+) -> dict[str, Any]:
+    """The JSON body Google sends with an API error."""
+    return {
+        "error": {
+            "code": code,
+            "message": message,
+            "status": status,
+            "errors": [{"reason": reason, "message": message, "domain": "global"}],
+        }
+    }
