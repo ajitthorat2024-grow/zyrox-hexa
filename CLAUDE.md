@@ -123,4 +123,4 @@ Guard rails in `.claude/settings.json` and `.claude/hooks/`: no push to `main`, 
 
 ## Real mail rule (ADR-0012)
 
-While a real mailbox is connected: never write real mail (subjects, bodies, addresses, names) into the repo, fixtures, commits, PR text, logs or chat. Fixtures use reserved example domains only. Mailboxes are `draft_only`; nothing sends except through `zyrox.effects.dispatch`. The Gmail scope stays `gmail.readonly`.
+While a real mailbox is connected: never write real mail (subjects, bodies, addresses, names) into the repo, fixtures, commits, PR text, logs or chat. Fixtures use reserved example domains only. Mailboxes are `draft_only`; nothing sends except through `zyrox.effects.dispatch`. The Gmail scope stays `gmail.readonly` (the one-off seed script in `scripts/` uses `gmail.insert` for the demo mailbox only, ADR-0019).
