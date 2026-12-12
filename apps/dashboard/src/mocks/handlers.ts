@@ -313,9 +313,17 @@ export const handlers = [
   route("get", "/topics", () =>
     HttpResponse.json(Object.keys(seed.topicCounts).filter((name) => name !== "All")),
   ),
-  route("get", "/messages/topic-counts", () =>
-    HttpResponse.json(scenario() === "empty" ? { All: 0 } : seed.topicCounts),
-  ),
+  route("get", "/messages/topic-counts", ({ url }) => {
+    if (scenario() === "empty") return HttpResponse.json({ All: 0 });
+    if (url.searchParams.get("needs_you") !== "true") return HttpResponse.json(seed.topicCounts);
+    const counts: Record<string, number> = { All: 0 };
+    for (const message of db.messages) {
+      if (message.classification?.action_level !== "action_needed") continue;
+      counts.All = (counts.All ?? 0) + 1;
+      if (message.topic) counts[message.topic] = (counts[message.topic] ?? 0) + 1;
+    }
+    return HttpResponse.json(counts);
+  }),
   route("get", "/messages", ({ url }) => {
     const topic = url.searchParams.get("topic");
     const q = url.searchParams.get("q")?.toLowerCase();

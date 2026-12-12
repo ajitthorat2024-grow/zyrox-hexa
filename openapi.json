@@ -4944,6 +4944,16 @@
               ],
               "title": "Range"
             }
+          },
+          {
+            "in": "query",
+            "name": "needs_you",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Needs You",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

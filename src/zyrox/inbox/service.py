@@ -12,12 +12,22 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import TextClause
 
 from zyrox.common.storage import ObjectStore
 
 RANGES = {"today": timedelta(days=1), "7d": timedelta(days=7), "30d": timedelta(days=30)}
+
+# The "Needs you" filter, shared by the list and the topic counts so the chips match the rows.
+NEEDS_YOU_SQL = "(not :needs_you or c.action_level = 'action_needed')"
+_READY_MAIL = text("inbound_messages m left join classifications c on c.inbound_message_id = m.id")
+_READY = "m.state = 'ready'"
+
+
+def _needs_you(flag: bool) -> TextClause:
+    return text(NEEDS_YOU_SQL).bindparams(needs_you=flag)
 
 
 @dataclass(frozen=True)
@@ -79,42 +89,53 @@ def list_messages(
         if not q
         else "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     )
+    stmt = (
+        select(
+            text(
+                "m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments,"
+                " c.topic"
+            )
+        )
+        .select_from(_READY_MAIL)
+        .where(
+            text(_READY),
+            text("(cast(:topic as text) is null or c.topic = :topic)"),
+            _needs_you(needs_you),
+            text(
+                "(cast(:q as text) is null or m.subject ilike :q or m.from_addr ilike :q"
+                " or m.from_name ilike :q)"
+            ),
+            text("(cast(:ts as timestamptz) is null or (m.received_at, m.id) < (:ts, :id))"),
+        )
+        .order_by(text("m.received_at desc, m.id desc"))
+        .limit(limit)
+    )
     rows = session.execute(
-        text(
-            "select m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments,"
-            " c.topic from inbound_messages m"
-            " left join classifications c on c.inbound_message_id = m.id where m.state = 'ready'"
-            " and (cast(:topic as text) is null or c.topic = :topic)"
-            " and (not :needs_you or c.action_level = 'action_needed')"
-            " and (cast(:q as text) is null or m.subject ilike :q or m.from_addr ilike :q"
-            "   or m.from_name ilike :q)"
-            " and (cast(:ts as timestamptz) is null or (m.received_at, m.id) < (:ts, :id))"
-            " order by m.received_at desc, m.id desc limit :limit"
-        ),
+        stmt,
         {
             "topic": wanted,
-            "needs_you": needs_you,
             "q": needle,
             "ts": None if after is None else after[0],
             "id": None if after is None else after[1],
-            "limit": limit,
         },
     ).all()
     return [_row(r) for r in rows]
 
 
-def counts(session: Session, range_: str | None) -> dict[str, int]:
+def counts(session: Session, range_: str | None, needs_you: bool = False) -> dict[str, int]:
     window = RANGES.get(range_ or "")
     since = None if window is None else datetime.now(UTC) - window
-    rows = session.execute(
-        text(
-            "select c.topic, count(*) as n from inbound_messages m"
-            " left join classifications c on c.inbound_message_id = m.id where m.state = 'ready'"
-            " and (cast(:since as timestamptz) is null or m.received_at >= :since)"
-            " group by c.topic"
-        ),
-        {"since": since},
-    ).all()
+    stmt = (
+        select(text("c.topic"), text("count(*) as n"))
+        .select_from(_READY_MAIL)
+        .where(
+            text(_READY),
+            text("(cast(:since as timestamptz) is null or m.received_at >= :since)"),
+            _needs_you(needs_you),
+        )
+        .group_by(text("c.topic"))
+    )
+    rows = session.execute(stmt, {"since": since}).all()
     result = {"All": sum(int(r.n) for r in rows)}
     for r in sorted(rows, key=lambda r: (-int(r.n), str(r.topic))):
         if r.topic:  # unclassified mail counts under All only
