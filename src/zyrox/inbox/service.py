@@ -24,6 +24,27 @@ RANGES = {"today": timedelta(days=1), "7d": timedelta(days=7), "30d": timedelta(
 NEEDS_YOU_SQL = "(not :needs_you or c.action_level = 'action_needed')"
 _READY_MAIL = text("inbound_messages m left join classifications c on c.inbound_message_id = m.id")
 _READY = "m.state = 'ready'"
+# ADR-0020: ai_state is "waiting_for_ai" when the message is ready, not classified, and its
+# classify job is waiting for a model that was unreachable. Fixed text, no values.
+_LIST_COLUMNS = text(
+    "m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments, c.topic,"
+    " (case when c.id is null and exists (select 1 from jobs j where j.tenant_id = m.tenant_id"
+    " and j.kind = 'classify' and j.status = 'pending' and j.last_error = 'LlmUnavailable'"
+    " and j.payload->>'message_id' = m.id::text)"
+    " then 'waiting_for_ai' else 'done' end) as ai_state"
+)
+_DETAIL_COLUMNS = text(
+    "m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments, m.text_ref,"
+    " m.trace_id, a.mailbox_type,"
+    " (case when c.id is null and exists (select 1 from jobs j where j.tenant_id = m.tenant_id"
+    " and j.kind = 'classify' and j.status = 'pending' and j.last_error = 'LlmUnavailable'"
+    " and j.payload->>'message_id' = m.id::text)"
+    " then 'waiting_for_ai' else 'done' end) as ai_state"
+)
+_DETAIL_MAIL = text(
+    "inbound_messages m join channel_accounts a on a.id = m.channel_account_id"
+    " left join classifications c on c.inbound_message_id = m.id"
+)
 
 
 def _needs_you(flag: bool) -> TextClause:
@@ -39,6 +60,7 @@ class Row:
     received_at: datetime
     has_attachments: bool
     topic: str = ""
+    ai_state: str = "done"  # or "waiting_for_ai"
 
 
 @dataclass(frozen=True)
@@ -53,8 +75,16 @@ class Detail:
 
 def _row(r: Any) -> Row:
     topic = getattr(r, "topic", None) or ""
+    ai_state = "waiting_for_ai" if getattr(r, "ai_state", "done") == "waiting_for_ai" else "done"
     return Row(
-        r.id, r.from_name or "", r.from_addr, r.subject, r.received_at, r.has_attachments, topic
+        r.id,
+        r.from_name or "",
+        r.from_addr,
+        r.subject,
+        r.received_at,
+        r.has_attachments,
+        topic,
+        ai_state,
     )
 
 
@@ -90,12 +120,7 @@ def list_messages(
         else "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     )
     stmt = (
-        select(
-            text(
-                "m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments,"
-                " c.topic"
-            )
-        )
+        select(_LIST_COLUMNS)
         .select_from(_READY_MAIL)
         .where(
             text(_READY),
@@ -164,15 +189,10 @@ def digest(session: Session) -> dict[str, int]:
 
 
 def detail(session: Session, store: ObjectStore, message_id: UUID) -> Detail | None:
-    r = session.execute(
-        text(
-            "select m.id, m.from_name, m.from_addr, m.subject, m.received_at, m.has_attachments,"
-            " m.text_ref, m.trace_id, a.mailbox_type from inbound_messages m"
-            " join channel_accounts a on a.id = m.channel_account_id"
-            " where m.id = :id and m.state = 'ready'"
-        ),
-        {"id": message_id},
-    ).one_or_none()
+    found = (
+        select(_DETAIL_COLUMNS).select_from(_DETAIL_MAIL).where(text("m.id = :id"), text(_READY))
+    )
+    r = session.execute(found, {"id": message_id}).one_or_none()
     if r is None:
         return None
     body = ""

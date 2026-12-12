@@ -300,6 +300,10 @@ function Detail({ id }: { id: string }) {
                   {m.customer ? `${m.customer.display} · ${m.customer.summary}` : "Not matched"}
                 </dd>
               </dl>
+            ) : m.ai_state === "waiting_for_ai" ? (
+              <p className="text-muted">
+                Waiting for the AI. It could not be reached, so we will try again soon.
+              </p>
             ) : (
               <p className="text-muted">Not read by the AI yet. A person will look at this one.</p>
             )}
@@ -452,7 +456,11 @@ export default function InboxPage() {
                       <span className="truncate font-medium">{mask(m.subject)}</span>
                       <span className="flex flex-wrap gap-1.5">
                         {m.topic && <Chip tone="topic">{m.topic}</Chip>}
-                        <Chip tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Chip>
+                        {m.ai_state === "waiting_for_ai" ? (
+                          <Chip tone="waiting">Waiting for the AI</Chip>
+                        ) : (
+                          <Chip tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Chip>
+                        )}
                         {m.has_attachments && <Chip>Attachment</Chip>}
                       </span>
                     </span>

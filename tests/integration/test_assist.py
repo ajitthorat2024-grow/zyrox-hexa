@@ -193,3 +193,39 @@ def test_the_inbox_filters_needs_you_and_the_digest_counts_the_day(
     sign_in_fully(stranger, other)
     assert stranger.get(f"{API}/messages/digest").json()["needs_you"] == 0
     assert stranger.get(f"{API}/messages", params={"needs_you": "true"}).json()["items"] == []
+
+
+def test_an_unreachable_model_never_stores_a_fallback_note_on_any_attempt(
+    app_engine: Engine,
+    owner_engine: Engine,
+    store: ObjectStore,
+    admin: Admin,  # noqa: F811
+) -> None:
+    """ADR-0020 point 4 leaves assist alone: no note at all is the only acceptable fallback."""
+    from tests.integration.test_classify_defer import claim_mine
+    from zyrox.queue import process
+
+    class Real(FakeBackend):
+        name = "ollama"
+
+    from zyrox.llm import LlmUnavailable
+
+    def unavailable(_m: Any, schema: dict[str, Any]) -> str:
+        if "draft_reply" in schema.get("properties", {}):
+            raise LlmUnavailable("down")
+        return personal_answer("Bank/transaction", "PAYMENT_DUE", "action_needed")
+
+    person, account = admin
+    make_personal(owner_engine, account)
+    feed_raw(app_engine, store, account, BANK % uuid4().hex.encode())
+    client = get_client(fake=Real(unavailable))
+    handlers = {
+        "classify": classify_handler(app_engine, store, client),
+        "assist": assist_handler(app_engine, store, client),
+    }
+    job = claim_mine(owner_engine, person.tenant_id, "classify")
+    assert process(app_engine, job, handlers) == "done"
+    for _ in range(5):
+        job = claim_mine(owner_engine, person.tenant_id, "assist")
+        process(app_engine, job, handlers)
+        assert notes(owner_engine, person.tenant_id) == []

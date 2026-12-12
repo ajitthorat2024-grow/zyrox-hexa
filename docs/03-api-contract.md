@@ -39,9 +39,9 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/messages?topic=&status=&q=&cursor=` | items: `{id, from_name, from_email, subject, received_at, topic, status:"auto_replied|waiting_approval|with_person", has_attachments}` |
+| GET | `/messages?topic=&status=&q=&cursor=` | items: `{id, from_name, from_email, subject, received_at, topic, status:"auto_replied|waiting_approval|with_person", has_attachments, ai_state:"done|waiting_for_ai"}` (`waiting_for_ai`: not yet classified because the AI could not be reached; the job retries hourly, ADR-0020) |
 | GET | `/messages/topic-counts?range=` | `{All: n, Refund: n, …}` |
-| GET | `/messages/{id}` | `{…list fields, body_text, attachments:[{id,name,mime,scan:"clean|infected|pending"}], classification:{topic,intent,entities:[{type,value}],confidence,method}, customer:{id,display,match_method,summary}, reply:{state:"sent|draft|none", body, sent_at}, trace_id}` |
+| GET | `/messages/{id}` | `{…list fields (incl. ai_state), body_text, attachments:[{id,name,mime,scan:"clean|infected|pending"}], classification:{topic,intent,entities:[{type,value}],confidence,method}, customer:{id,display,match_method,summary}, reply:{state:"sent|draft|none", body, sent_at}, trace_id}` |
 | GET | `/attachments/{id}/url` | short-lived signed URL; 403 if not clean |
 | POST | `/messages/{id}/corrections` [R,G,A] | `{field:"topic|intent", new_value, reason}` |
 | POST | `/messages/{id}/escalate` [G,A] | `{reason}` → creates review item |

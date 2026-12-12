@@ -1786,6 +1786,12 @@ export interface components {
         };
         /** MessageDetail */
         MessageDetail: {
+            /**
+             * Ai State
+             * @default done
+             * @enum {string}
+             */
+            ai_state: "done" | "waiting_for_ai";
             assist?: components["schemas"]["AssistNotes"] | null;
             /** Attachments */
             attachments: components["schemas"]["Attachment"][];
@@ -1827,6 +1833,12 @@ export interface components {
         };
         /** MessageSummary */
         MessageSummary: {
+            /**
+             * Ai State
+             * @default done
+             * @enum {string}
+             */
+            ai_state: "done" | "waiting_for_ai";
             /** From Email */
             from_email: string;
             /** From Name */

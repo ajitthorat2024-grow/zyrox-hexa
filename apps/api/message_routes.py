@@ -28,6 +28,7 @@ def _summary(row: inbox.Row) -> dict[str, Any]:
         "topic": row.topic,
         "status": "with_person",
         "has_attachments": row.has_attachments,
+        "ai_state": row.ai_state,
     }
 
 

@@ -1469,6 +1469,15 @@
       },
       "MessageDetail": {
         "properties": {
+          "ai_state": {
+            "default": "done",
+            "enum": [
+              "done",
+              "waiting_for_ai"
+            ],
+            "title": "Ai State",
+            "type": "string"
+          },
           "assist": {
             "anyOf": [
               {
@@ -1593,6 +1602,15 @@
       },
       "MessageSummary": {
         "properties": {
+          "ai_state": {
+            "default": "done",
+            "enum": [
+              "done",
+              "waiting_for_ai"
+            ],
+            "title": "Ai State",
+            "type": "string"
+          },
           "from_email": {
             "title": "From Email",
             "type": "string"

@@ -8,9 +8,10 @@ is not asked for and plays no part in routing.
 
 Mail that cannot be classified safely is not dropped: it is stored as topic `Other` with
 `needs_person` set and a short reason, so a person looks at it. That covers: no model configured,
-the model unreachable after all retries, an invalid model answer, answers that disagree, and a
-message that looks like it is trying to instruct the model. Nothing here sends mail, and no mail
-text is logged or put in the audit event: ids, topic names, method and numbers only.
+an invalid model answer, answers that disagree, and a message that looks like it is trying to
+instruct the model. A model that cannot be reached is different (ADR-0020): nothing is stored; the
+job retries with back-off and then once an hour until the model answers. Nothing here sends mail,
+and no mail text is logged or put in the audit event: ids, topic names, method and numbers only.
 """
 
 import json
@@ -18,6 +19,7 @@ import logging
 import time
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any, Literal, cast
 from uuid import UUID
 
@@ -43,8 +45,11 @@ from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
 from zyrox.llm import Embedder, LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
 from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError, enqueue
+from zyrox.queue.jobs import DeferredError
 
 log = logging.getLogger("zyrox.classify")
+
+PARK_DELAY = timedelta(hours=1)  # how long mail waits between tries while the model is down
 
 MAX_TEXT_CHARS = 4000
 AGREEMENT_RUNS = 3
@@ -118,7 +123,7 @@ def decide(
     tenant_name: str,
     llm: LlmClient,
     *,
-    final_attempt: bool,
+    final_attempt: bool = False,  # kept for callers; no longer changes anything (ADR-0020)
     described: dict[str, str] | None = None,
     mailbox_type: str = "company",
     stats: list[CallStat] | None = None,
@@ -188,9 +193,7 @@ def decide(
     except LlmUnavailable:
         if llm.backend.name == "fake":
             return _needs_person("no_model", "No AI model is switched on", found)
-        if final_attempt:
-            return _needs_person("model_unavailable", "The AI model could not be reached", found)
-        raise
+        raise  # ADR-0020: an unreachable model never produces a stored decision
 
     votes = Counter((a.action_level, a.topic, a.intent) for a in answers)
     (level, topic, intent), agreement = votes.most_common(1)[0]
@@ -267,13 +270,18 @@ def make_handler(
                 topics,
                 tenant_name,
                 llm,
-                final_attempt=job.attempts >= job.max_attempts,
                 described=described,
                 mailbox_type=mailbox_type,
                 stats=stats,
                 fast=fast,
                 vector=vector,
             )
+        except LlmUnavailable as error:
+            trace_calls(job.tenant_id, mailbox_type, llm.model, None, stats)
+            if job.attempts >= job.max_attempts:
+                # Last normal attempt: wait an hour and try again, never store Other (ADR-0020).
+                raise DeferredError(PARK_DELAY) from error
+            raise
         except Exception:
             trace_calls(job.tenant_id, mailbox_type, llm.model, None, stats)
             raise

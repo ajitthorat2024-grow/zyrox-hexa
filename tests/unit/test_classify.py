@@ -303,15 +303,16 @@ class _Real(FakeBackend):
     name = "ollama"
 
 
-def test_a_real_model_that_is_down_retries_then_gives_up_to_a_person() -> None:
+def test_a_real_model_that_is_down_always_raises_and_never_stores_other() -> None:
+    # ADR-0020 (amends ADR-0013): no "model_unavailable" decision, even on the last attempt.
     def down(*_: object) -> str:
         raise LlmUnavailable("down")
 
     client = get_client(fake=_Real(down))
     with pytest.raises(LlmUnavailable):
         run("Hi", "something vague", client, final=False)
-    d = run("Hi", "something vague", client, final=True)
-    assert d.needs_person and d.flags == ["model_unavailable"]
+    with pytest.raises(LlmUnavailable):
+        run("Hi", "something vague", client, final=True)
 
 
 # --- G3: prompt injection ------------------------------------------------------------------

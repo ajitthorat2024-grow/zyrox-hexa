@@ -20,7 +20,7 @@ from zyrox.classify.service import decide
 from zyrox.classify.topics import descriptions, ensure_topics
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
-from zyrox.llm import LlmClient
+from zyrox.llm import LlmClient, LlmUnavailable
 
 NO_ANSWER = "(no answer)"
 SOURCE_LINES = [
@@ -136,18 +136,22 @@ def evaluate(
         vector = vectors.get(row.id)
         if model is None or vector is None or model.embedding_model != row.embedding_model:
             model, vector = None, None  # not comparable: rules and the LLM decide
-        decision = decide(
-            row.subject,
-            body,
-            topics,
-            tenant_name,
-            llm,
-            final_attempt=True,
-            described=described,
-            mailbox_type=str(row.mailbox_type),
-            fast=model,
-            vector=vector,
-        )
+        try:
+            decision = decide(
+                row.subject,
+                body,
+                topics,
+                tenant_name,
+                llm,
+                described=described,
+                mailbox_type=str(row.mailbox_type),
+                fast=model,
+                vector=vector,
+            )
+        except LlmUnavailable:
+            # ADR-0020: a model that is down gives no decision; the report counts "no answer".
+            pairs.append((str(row.truth), NO_ANSWER))
+            continue
         timing.seconds += time.monotonic() - started
         timing.calls += 1
         answered = decision.method != "rule" or not decision.flags
