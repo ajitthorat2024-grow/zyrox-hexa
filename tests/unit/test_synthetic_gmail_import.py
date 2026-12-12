@@ -13,6 +13,7 @@ import email
 import hashlib
 import json
 import logging
+import re
 import sys
 from email import policy
 from pathlib import Path
@@ -31,6 +32,7 @@ from tests.fakes.google_import import (
     FakeConsent,
     FakeGoogleImport,
     FakeSleeper,
+    google_error,
 )
 from zyrox.synthetic.emails import SyntheticEmail, generate
 from zyrox.synthetic.world import build_world
@@ -405,3 +407,137 @@ def test_each_run_uses_a_fresh_verifier(rig: Rig, tmp_path: Path) -> None:
     assert (
         rig.google.token_forms[0]["code_verifier"] != other.google.token_forms[0]["code_verifier"]
     )
+
+
+# --- diagnostics: why did an import fail (counts per code, status and reason only) ---
+
+LEAK_TOKEN = "ya29.fake-leak-token-123"  # noqa: S105  (a test value)
+LEAK_ADDRESS = "leaky.person" + "@" + "mail-three.test"
+SCOPE_HELP = re.compile(
+    r"insert.*(not granted|was not|missing)|(not granted|missing).*insert", re.I | re.S
+)
+
+
+def test_a_permission_failure_is_summarised_by_code_status_and_reason(
+    rig: Rig, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rig.google.fail_all_with = 403
+    rig.google.error_body = google_error(403, "PERMISSION_DENIED", "insufficientPermissions")
+    assert rig.run() == 1
+    err = capsys.readouterr().err
+    assert "403 PERMISSION_DENIED insufficientPermissions: 5" in err
+
+
+def test_mixed_failures_are_counted_per_code_status_and_reason(
+    rig: Rig, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rig.google.fail_on = {1: 400, 2: 400, 4: 400}
+    rig.google.error_body = google_error(400, "INVALID_ARGUMENT", "invalidArgument")
+    rig.run(limit=6)
+    err = capsys.readouterr().err
+    assert "400 INVALID_ARGUMENT invalidArgument: 3" in err
+
+
+def test_the_google_error_message_is_never_printed(
+    rig: Rig, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    leaky = f"bad input {LEAK_TOKEN} for {LEAK_ADDRESS}"
+    rig.google.fail_all_with = 400
+    rig.google.error_body = google_error(400, "INVALID_ARGUMENT", "invalidArgument", leaky)
+    rig.run()
+    said = heard(capsys, caplog)
+    assert "400 INVALID_ARGUMENT invalidArgument" in said
+    for private in (LEAK_TOKEN, LEAK_ADDRESS, "bad input"):
+        assert private not in said
+    for secret in (ACCESS_TOKEN, REFRESH_TOKEN, CLIENT_SECRET, DEMO_ADDRESS):
+        assert secret not in said
+
+
+@pytest.mark.parametrize("body", [b"", b"<html>Bad gateway</html>", b"not json {"])
+def test_an_error_without_a_json_body_still_gives_a_status_code_line(
+    rig: Rig, capsys: pytest.CaptureFixture[str], body: bytes
+) -> None:
+    rig.google.fail_all_with = 400
+    rig.google.error_body = body
+    assert rig.run() == 1
+    err = capsys.readouterr().err
+    assert re.search(r"\b400\b.*: 5", err)
+    assert "Bad gateway" not in err
+
+
+def test_a_json_error_without_status_or_reason_still_counts_by_code(
+    rig: Rig, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rig.google.fail_all_with = 401
+    rig.google.error_body = {"error": "unauthenticated"}
+    rig.run()
+    assert re.search(r"\b401\b.*: 5", capsys.readouterr().err)
+
+
+def test_network_errors_are_summarised_as_a_count(
+    rig: Rig, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    rig.google.network_error = True
+    assert rig.run() != 0
+    said = heard(capsys, caplog)
+    assert "network error: 5" in said
+    assert "connection refused" not in said
+
+
+def test_a_summary_is_shown_when_the_run_finishes_with_some_failures(
+    rig: Rig, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rig.google.fail_on = {2: 403}
+    rig.google.error_body = google_error(403, "PERMISSION_DENIED", "insufficientPermissions")
+    assert rig.run(limit=4) == 1
+    assert "403 PERMISSION_DENIED insufficientPermissions: 1" in capsys.readouterr().err
+
+
+def test_a_clean_run_prints_counts_only_and_no_failure_summary(
+    rig: Rig, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    assert rig.run(limit=3) == 0
+    out = capsys.readouterr()
+    assert not re.search(r"\b[45]\d\d\b", out.err)
+    said = out.out + out.err + caplog.text
+    for private in (ACCESS_TOKEN, REFRESH_TOKEN, CLIENT_SECRET, DEMO_ADDRESS):
+        assert private not in said
+    for mail in rig.mails[:3]:
+        assert mail.subject not in said
+
+
+# --- granted-scope check ---
+
+
+@pytest.mark.parametrize(
+    "granted", ["openid email", "https://www.googleapis.com/auth/gmail.readonly openid", ""]
+)
+def test_a_token_without_the_insert_scope_is_refused_before_any_import(
+    rig: Rig, capsys: pytest.CaptureFixture[str], granted: str
+) -> None:
+    rig.google.granted_scope = granted
+    assert rig.run() == 2
+    err = capsys.readouterr().err
+    assert SCOPE_HELP.search(err)
+    assert "consent" in err.lower()
+    assert rig.google.import_calls == 0
+    assert not rig.token.exists()
+    assert not rig.progress.exists()
+    for secret in (ACCESS_TOKEN, REFRESH_TOKEN, CLIENT_SECRET, DEMO_ADDRESS):
+        assert secret not in err
+
+
+def test_the_insert_scope_among_others_passes_the_check(rig: Rig) -> None:
+    rig.google.granted_scope = (
+        "email openid https://www.googleapis.com/auth/gmail.insert extra.scope"
+    )
+    assert rig.run(limit=2) == 0
+    assert rig.google.import_calls == 2
+
+
+def test_a_token_response_without_a_scope_field_goes_on(rig: Rig) -> None:
+    rig.google.granted_scope = None
+    assert rig.run(limit=2) == 0
+    assert rig.google.import_calls == 2

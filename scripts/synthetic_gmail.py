@@ -12,10 +12,12 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets as stdlib_secrets
 import sys
 import threading
 import webbrowser
+from collections import Counter
 from collections.abc import Callable, Sequence
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -27,7 +29,8 @@ import httpx
 from zyrox.synthetic.emails import SyntheticEmail
 from zyrox.synthetic.mime import to_mime
 
-SCOPES = ("openid", "email", "https://www.googleapis.com/auth/gmail.insert")
+INSERT_SCOPE = "https://www.googleapis.com/auth/gmail.insert"
+SCOPES = ("openid", "email", INSERT_SCOPE)
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105  (an address, not a secret)
 IMPORT_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/import"
@@ -46,6 +49,7 @@ MAX_TRIES = 5  # for one mail, only on 429 and 5xx
 MAX_WAIT_SECONDS = 60.0
 STOP_AFTER_FAILURES_IN_A_ROW = 5
 
+_WORD = re.compile(r"[A-Za-z0-9_]{1,64}")
 Consent = Callable[[str], str | None]
 
 
@@ -147,29 +151,57 @@ def _save_progress(path: Path, done: dict[str, str]) -> None:
     os.replace(temp, path)
 
 
+def _failure_label(response: httpx.Response) -> str:
+    """ "403 PERMISSION_DENIED insufficientPermissions": code, Google's status and first reason.
+
+    Only short code-like words are kept; Google's free-text message is never read.
+    """
+    parts = [str(response.status_code)]
+    try:
+        error = response.json().get("error")
+    except (ValueError, AttributeError):
+        error = None
+    if isinstance(error, dict):
+        status = error.get("status")
+        errors = error.get("errors")
+        first = errors[0] if isinstance(errors, list) and errors else None
+        reason = first.get("reason") if isinstance(first, dict) else None
+        parts.extend(w for w in (status, reason) if isinstance(w, str) and _WORD.fullmatch(w))
+    return " ".join(parts)
+
+
 def _import_one(
     http: httpx.Client, access_token: str, raw: bytes, sleep: Callable[[float], None]
-) -> str | None:
-    """The Gmail id of the stored message, or None when it failed. Retries 429 and 5xx only."""
+) -> tuple[str | None, str]:
+    """(Gmail id, "") when stored, else (None, why). Retries 429 and 5xx only."""
     body = {"raw": base64.urlsafe_b64encode(raw).decode(), "labelIds": ["INBOX", "UNREAD"]}
     params = {"internalDateSource": "receivedTime", "neverMarkSpam": "true"}
     headers = {"Authorization": f"Bearer {access_token}"}
+    why = "no reply"
     for attempt in range(MAX_TRIES):
         try:
             response = http.post(IMPORT_URL, params=params, json=body, headers=headers)
         except httpx.HTTPError:
-            return None
+            return None, "network error"
         if response.status_code == 200:
             try:
                 found = response.json().get("id")
             except ValueError:
-                return None
-            return found if isinstance(found, str) else None
+                return None, "200 unreadable reply"
+            if isinstance(found, str):
+                return found, ""
+            return None, "200 unreadable reply"
+        why = _failure_label(response)
         retryable = response.status_code == 429 or response.status_code >= 500
         if not retryable or attempt == MAX_TRIES - 1:
-            return None
+            return None, why
         sleep(min(2.0 ** (attempt + 1), MAX_WAIT_SECONDS))
-    return None
+    return None, why
+
+
+def _print_reasons(reasons: Counter[str]) -> None:
+    for why, count in reasons.most_common():
+        print(f"{why}: {count}", file=sys.stderr)
 
 
 def run_import(
@@ -212,23 +244,32 @@ def run_import(
     signed_in = _verified_email_from_id_token(str(tokens.get("id_token", "")))
     if not signed_in or signed_in != address.strip().lower():
         return _refuse("The signed-in Google account is not the demo account. Nothing imported.")
+    granted = tokens.get("scope")
+    if isinstance(granted, str) and INSERT_SCOPE not in granted.split():
+        return _refuse(
+            "The insert permission was not granted. Tick it on the Google consent screen"
+            " (or add it to the consent screen's scopes) and run again."
+        )
     refresh = tokens.get("refresh_token")
     if isinstance(refresh, str) and refresh:
         _write_private(token_path, refresh)
 
     access_token = str(tokens["access_token"])
     imported = failed = in_a_row = 0
+    reasons: Counter[str] = Counter()
     for mail in pending:
-        gmail_id = _import_one(http, access_token, to_mime(mail, address), sleep)
+        gmail_id, why = _import_one(http, access_token, to_mime(mail, address), sleep)
         if gmail_id is None:
             failed += 1
             in_a_row += 1
+            reasons[why] += 1
             if in_a_row >= STOP_AFTER_FAILURES_IN_A_ROW:
                 print(
                     f"Stopped after {in_a_row} failures in a row: {imported} imported,"
                     f" {failed} failed. Run again to continue.",
                     file=sys.stderr,
                 )
+                _print_reasons(reasons)
                 return 1
         else:
             in_a_row = 0
@@ -239,6 +280,7 @@ def run_import(
     _say(
         f"imported {imported}, failed {failed}, already done before this run {len(done) - imported}"
     )
+    _print_reasons(reasons)
     return 0 if failed == 0 else 1
 
 
