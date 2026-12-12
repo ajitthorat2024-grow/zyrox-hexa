@@ -99,6 +99,41 @@ def _load_labels(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from sqlalchemy import create_engine, text
+
+    from zyrox.common.config import get_settings
+    from zyrox.common.db import make_engine, tenant_session
+    from zyrox.synthetic import report
+    from zyrox.synthetic.emails import generate
+    from zyrox.synthetic.labels import labels_for, read_labels
+    from zyrox.synthetic.world import build_world
+
+    emails = generate(build_world(seed=args.seed), count=args.count, seed=args.seed)
+    labels_path = Path(args.labels)
+    labels = read_labels(labels_path) if labels_path.exists() else labels_for(emails)
+    with create_engine(get_settings().migration_database_url.get_secret_value()).connect() as owner:
+        tenant = owner.execute(
+            text("select id from tenants where name = :n"), {"n": args.tenant}
+        ).scalar()
+    if tenant is None:
+        print("No such tenant.", file=sys.stderr)
+        return 1
+    with tenant_session(make_engine(), tenant) as session:
+        found, fixes = report.fetch_pipeline(session, [lb.message_id for lb in labels])
+    rows = report.build_rows(emails, labels, found, fixes)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    report.write_csv(out / "label-report.csv", rows)
+    report.write_markdown(out / "label-report.md", rows)
+    waiting = sum(r["status"] == report.NOT_INGESTED for r in rows)
+    print(f"{len(rows)} mails ({waiting} not ingested yet); report written to {out}")
+    print(f"  {out / 'label-report.csv'}\n  {out / 'label-report.md'}")
+    return 0
+
+
 def _import_gmail(args: argparse.Namespace) -> int:
     from scripts import synthetic_gmail
     from zyrox.synthetic.emails import generate
@@ -137,6 +172,13 @@ def main(argv: list[str] | None = None) -> int:
     load.add_argument("--tenant", default="Demo Retail")
     load.add_argument("--labels", default="local-mail/synthetic/labels.jsonl")
     load.set_defaults(run=_load_labels)
+    rep = commands.add_parser("report", help="write a per-mail label report (csv and md)")
+    rep.add_argument("--seed", type=int, default=SEED)
+    rep.add_argument("--count", type=int, default=800)
+    rep.add_argument("--tenant", default="Demo Retail")
+    rep.add_argument("--labels", default="local-mail/synthetic/labels.jsonl")
+    rep.add_argument("--out", default="local-mail/synthetic")
+    rep.set_defaults(run=_report)
     imp = commands.add_parser(
         "import-gmail", help="put the invented mail into the demo Gmail inbox"
     )
