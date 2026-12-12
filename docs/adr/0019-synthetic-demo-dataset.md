@@ -1,6 +1,6 @@
 # ADR-0019: Synthetic demo dataset and the insert scope for the seed script
 
-Status: proposed. Date: 2026-12-11.
+Status: accepted by Ajit 2026-12-12. Date: 2026-12-11.
 
 ## Context
 M4.4 and M4.5 need realistic company mail and a customer database to measure against. The owner's
