@@ -1,0 +1,68 @@
+# Spam content rules (ADR-0021). Changed by pull request; checked by the eval in
+# tests/unit/test_spam_content_rules.py over the generator data.
+#
+# A mail is stopped only when rules from two DIFFERENT groups both match the subject or the first
+# 2000 characters of the text. One rule, or several rules in one group, never stop a mail.
+# Patterns are case-insensitive regular expressions. Keep them specific: ordinary support wording
+# about refunds, accounts, money and urgency must not match.
+version: 1
+groups:
+  - name: prizes
+    rules:
+      - id: prize_you_won
+        pattern: '\byou(?: have|''ve) won\b'
+      - id: prize_cash
+        pattern: '\bcash prize\b'
+      - id: prize_lottery
+        pattern: '\blottery\b'
+      - id: prize_selected
+        pattern: '\byou (?:are|were|have been) (?:selected|chosen)\b.{0,40}\b(?:prize|reward|winner)'
+
+  - name: pressure
+    rules:
+      - id: pressure_claim_now
+        pattern: '\bclaim (?:it |your \w+ )?now\b'
+      - id: pressure_buy_now
+        pattern: '\bbuy now\b'
+      - id: pressure_order_now
+        pattern: '\border now\b'
+      - id: pressure_at_once
+        pattern: '\b(?:confirm|verify|update|open)\b.{0,40}\bat once\b'
+      - id: pressure_join_today
+        pattern: '\bjoin today\b'
+      - id: pressure_final_notice
+        pattern: '\bfinal notice\b'
+      - id: pressure_avoid_penalty
+        pattern: '\bto avoid (?:a |the )?penalty\b'
+
+  - name: account_phishing
+    rules:
+      - id: phish_verify_account
+        pattern: '\bverify your (?:account|identity|password|bank details)\b'
+      - id: phish_confirm_details
+        pattern: '\bconfirm your (?:details|identity|password|bank details)\b'
+      - id: phish_account_closed
+        pattern: '\byour account (?:will be|has been) (?:closed|suspended|blocked|locked)\b'
+      - id: phish_invoice_overdue
+        pattern: '\binvoice (?:is )?overdue\b'
+      - id: phish_open_file
+        pattern: '\bopen the (?:file|attachment) to\b'
+
+  - name: offers
+    rules:
+      - id: offer_cheap_watches
+        pattern: '\b(?:cheap|luxury|replica) watches\b'
+      - id: offer_pay_nothing
+        pattern: '\bpay nothing\b'
+      - id: offer_no_prescription
+        pattern: '\bno prescription\b'
+      - id: offer_cheap_pills
+        pattern: '\b(?:cheap|cheapest) (?:medicines|pills|meds)\b'
+      - id: offer_money_from_home
+        pattern: '\b(?:make|earn) money from home\b'
+      - id: offer_earn_a_day
+        pattern: '\bearn (?:rs\.? ?|inr ?|\$)?[\d,]+ (?:a|per) day\b'
+      - id: offer_no_skills
+        pattern: '\bno skills needed\b'
+      - id: offer_limited
+        pattern: '\blimited offer on\b'
