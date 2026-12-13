@@ -1,7 +1,7 @@
 /**
  * A pretend backend for demos and tests, until the real API exists. State resets on page reload.
  *
- * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run.
+ * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | customer-down.
  */
 
 import { delay } from "msw";
@@ -362,7 +362,20 @@ export const handlers = [
   }),
   route("get", "/messages/:id", ({ params }) => {
     const message = db.messages.find((candidate) => candidate.id === params.id);
-    return message ? HttpResponse.json(message) : notFound();
+    if (!message) return notFound();
+    if (scenario() === "customer-down" && message.customer) {
+      // The customer's system cannot be reached: say so, and show nothing from an earlier look.
+      const down = {
+        id: null,
+        display: "Customer system unavailable",
+        match_method: message.customer.match_method,
+        owner_verified: false,
+        summary: "",
+        refund: null,
+      };
+      return HttpResponse.json({ ...message, customer: down });
+    }
+    return HttpResponse.json(message);
   }),
   route("get", "/attachments/:id/url", () =>
     HttpResponse.json({

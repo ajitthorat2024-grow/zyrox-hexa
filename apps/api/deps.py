@@ -13,6 +13,8 @@ from zyrox.auth.permissions import permissions_for
 from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine
 from zyrox.common.storage import ObjectStore
+from zyrox.customer.cache import TtlCache
+from zyrox.customer.connector import CustomerConnector, SourceConfig, open_connector
 
 SESSION_COOKIE = "zyrox_session"
 CSRF_COOKIE = "csrf_token"  # readable by the dashboard, which echoes it in X-CSRF-Token
@@ -72,6 +74,20 @@ def get_store() -> ObjectStore:
 
 
 StoreDep = Annotated[ObjectStore, Depends(get_store)]
+
+
+def get_customer_opener() -> Callable[[SourceConfig], CustomerConnector]:
+    """How a client's customer system is opened. Tests replace this with an in-memory fake."""
+    return open_connector
+
+
+@lru_cache
+def _customer_cache() -> TtlCache:
+    return TtlCache()  # one per process: 5 minutes, never shared between processes
+
+
+def get_customer_cache() -> TtlCache:
+    return _customer_cache()
 
 
 def require_permission(permission: str) -> Callable[[service.Identity], service.Identity]:

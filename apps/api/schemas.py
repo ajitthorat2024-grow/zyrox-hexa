@@ -1,6 +1,7 @@
 """Request and response shapes of the dashboard API (docs/03-api-contract.md)."""
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel
@@ -170,11 +171,23 @@ class Classification(BaseModel):
     runs: int | None = None  # 1 (not borderline) or 3 (two more samples were taken)
 
 
+class CustomerRefund(BaseModel):
+    refund_id: str
+    amount: Decimal
+    currency: str
+    status: str
+    expected_by: datetime | None
+
+
 class CustomerMatch(BaseModel):
+    """Fetched live from the client's system for each view; never stored (ADR-0023)."""
+
     id: str | None
     display: str
     match_method: str
     summary: str
+    owner_verified: bool = False
+    refund: CustomerRefund | None = None
 
 
 class Reply(BaseModel):
@@ -535,7 +548,7 @@ class CustomerSource(BaseModel):
     id: str
     type: str
     display: str
-    status: Literal["connected", "failing"]
+    status: Literal["connected", "failing", "pending"]
     detail: str
     customer_count: int | None
     last_sync_at: datetime | None
@@ -555,6 +568,20 @@ class NewCustomerSource(BaseModel):
 class ConnectorTest(BaseModel):
     ok: bool
     detail: str
+
+
+class SourceCheck(BaseModel):
+    name: Literal["connect", "read_only", "sample_lookup"]
+    passed: bool
+
+
+class SourceTestResult(BaseModel):
+    """Counts and pass or fail only: never a secret or a customer value."""
+
+    ok: bool
+    checks: list[SourceCheck]
+    customer_count: int | None
+    status: Literal["active", "failed"]
 
 
 class ApiKey(BaseModel):

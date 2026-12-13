@@ -13,11 +13,13 @@ const preciseTime = formatter({
   second: "2-digit",
   hourCycle: "h23",
 });
+const shortDay = formatter({ day: "numeric", month: "short" }, "en-GB");
 const longDay = formatter({ weekday: "long", day: "numeric", month: "long" }, "en-GB");
 const hourOnly = formatter({ hour: "2-digit", hourCycle: "h23" }, "en-GB");
 
 export const formatTime = (iso: string) => time.format(new Date(iso));
 export const formatPreciseTime = (iso: string) => preciseTime.format(new Date(iso));
+export const formatShortDate = (iso: string) => shortDay.format(new Date(iso));
 export const formatLongDay = (date: Date) => longDay.format(date).replace(",", "");
 
 export function greeting(date: Date): string {
