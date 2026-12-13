@@ -83,6 +83,7 @@ def message(
         truth=truth,
         first_ai=first_ai,
         subject=subject,
+        from_name=None,
         text_ref=None,
         mailbox_type="company",
         method=method,

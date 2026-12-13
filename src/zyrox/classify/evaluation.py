@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from zyrox.classify.fast import FastModel, stored_vector
 from zyrox.classify.fast import load as load_fast
+from zyrox.classify.known_names import known_names_from
 from zyrox.classify.service import decide
 from zyrox.classify.topics import descriptions, ensure_topics
 from zyrox.common.db import tenant_session
@@ -126,7 +127,7 @@ def evaluate(
         labelled = session.execute(
             text(
                 "select l.inbound_message_id as id, l.new_value as truth, f.old_value as first_ai,"
-                " l.source, m.subject, m.text_ref, a.mailbox_type, c.method,"
+                " l.source, m.subject, m.from_name, m.text_ref, a.mailbox_type, c.method,"
                 " e.model as embedding_model from"
                 " (select distinct on (inbound_message_id) inbound_message_id, new_value, source"
                 "    from corrections where field = 'topic'"
@@ -196,6 +197,7 @@ def evaluate(
                 mailbox_type=str(row.mailbox_type),
                 fast=model,
                 vector=vector,
+                known_names=known_names_from(row.from_name),
             )
         except LlmUnavailable:
             # ADR-0020: a model that is down gives no decision; the report counts "no answer".

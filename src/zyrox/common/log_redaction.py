@@ -5,6 +5,7 @@ import re
 
 SENSITIVE_PARAMS = (
     "code",
+    "q",  # the mail search text: an email address or a phone number
     "state",
     "id_token",
     "access_token",

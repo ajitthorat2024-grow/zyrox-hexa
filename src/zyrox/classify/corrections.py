@@ -15,6 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from zyrox.classify.topics import ensure_topics, intents_for
+from zyrox.guardrails.redact import redact
 from zyrox.queue import enqueue
 
 MAX_REASON = 500
@@ -80,7 +81,7 @@ def correct(
             "f": field,
             "o": old_value,
             "n": new_value,
-            "r": why,
+            "r": redact(why).text,
         },
     )
     session.execute(
