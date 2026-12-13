@@ -108,7 +108,7 @@ def test_the_model_decides_when_no_rule_is_certain() -> None:
         False,
     )
     assert ("order_id", "88231") in {(e.type, e.value) for e in d.entities}
-    assert d.model and d.prompt_version == 4
+    assert d.model and d.prompt_version == 5
 
 
 def test_the_prompt_lists_every_topic_with_what_it_means() -> None:

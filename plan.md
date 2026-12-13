@@ -204,6 +204,12 @@ and Ajit's yes.
   ₹42,990 refund waits; double approve sends once; kill switch stops sends within 5 s.
 - **ADR:** not needed.
 
+### CLS-FIX Prompt rules v5 and action level for rule matches
+- **Status:** planned
+- **Branch:** `fix/classify-prompt-rules-action-level`
+- **Plan:** `.claude/reports/cls-fix-plan.md` (split CLS-FIX-a prompt, CLS-FIX-b rules level + backfill, CLS-FIX-c eval options)
+- **ADR:** not needed.
+
 ---
 
 ## Open questions for Ajit
