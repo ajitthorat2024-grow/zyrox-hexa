@@ -173,6 +173,54 @@ const messageSeeds: MessageSeed[] = [
   ],
 ];
 
+/** The customer panel of a mail, as the API returns it. Invented people only. */
+function customerFor(id: string, name: string, summary: string): Schemas["CustomerMatch"] {
+  if (id === "e1") {
+    return {
+      id: "C-4471",
+      display: name,
+      match_method: "email",
+      owner_verified: true,
+      summary: "Refund RF-4471 is issued: INR 2499.00",
+      refund: {
+        refund_id: "RF-4471",
+        amount: "2499.00",
+        currency: "INR",
+        status: "issued",
+        expected_by: "2026-12-03T00:00:00Z",
+      },
+    };
+  }
+  if (id === "e3") {
+    return {
+      id: null,
+      display: "Possible match, not verified",
+      match_method: "order_id",
+      owner_verified: false,
+      summary: "",
+      refund: null,
+    };
+  }
+  if (id === "e6") {
+    return {
+      id: null,
+      display: "No match",
+      match_method: "none",
+      owner_verified: false,
+      summary: "",
+      refund: null,
+    };
+  }
+  return {
+    id: `C-${id}`,
+    display: name,
+    match_method: "email",
+    owner_verified: true,
+    summary,
+    refund: null,
+  };
+}
+
 export function seedMessages(): Schemas["MessageDetail"][] {
   return messageSeeds.map(
     ([
@@ -187,7 +235,7 @@ export function seedMessages(): Schemas["MessageDetail"][] {
       body_text,
       entities,
       confidence,
-      display,
+      ,
       summary,
       reply,
       trace_id,
@@ -231,7 +279,7 @@ export function seedMessages(): Schemas["MessageDetail"][] {
               draft_only: true,
             }
           : null,
-      customer: { id: `c-${id}`, display, match_method: display, summary },
+      customer: customerFor(id, from_name, summary),
       reply: {
         state:
           status === "auto_replied" ? "sent" : status === "waiting_approval" ? "draft" : "none",

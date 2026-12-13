@@ -1,16 +1,28 @@
 """The Inbox (S3): list, counts, one message and correcting its topic or intent."""
 
+from collections.abc import Callable
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
 
 from apps.api import schemas as s
-from apps.api.deps import EngineDep, IdentityDep, StoreDep, require_csrf, require_permission
+from apps.api.deps import (
+    EngineDep,
+    IdentityDep,
+    StoreDep,
+    get_customer_cache,
+    get_customer_opener,
+    require_csrf,
+    require_permission,
+)
 from zyrox import classify, inbox
 from zyrox.auth import service
 from zyrox.auth.errors import AuthError
 from zyrox.common.db import tenant_session
+from zyrox.customer import panel
+from zyrox.customer.cache import TtlCache
+from zyrox.customer.connector import CustomerConnector, SourceConfig
 
 router = APIRouter(prefix="/api/v1", tags=["messages"])
 PROBLEM: dict[int | str, dict[str, Any]] = {"4XX": {"model": s.Problem}}
@@ -119,15 +131,35 @@ def get_digest(engine: EngineDep, who: IdentityDep) -> s.Digest:
     response_model=s.MessageDetail,
     responses=PROBLEM,
 )
-def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -> s.MessageDetail:
+def get_message(
+    id: str,
+    engine: EngineDep,
+    who: IdentityDep,
+    store: StoreDep,
+    opener: Annotated[Callable[[SourceConfig], CustomerConnector], Depends(get_customer_opener)],
+    cache: Annotated[TtlCache, Depends(get_customer_cache)],
+) -> s.MessageDetail:
     try:
         message_id = UUID(id)
     except ValueError:
         raise AuthError(404, "not_found", "No such message.") from None
     with tenant_session(engine, who.tenant_id) as session:
         found = inbox.detail(session, store, message_id)
+        link = panel.link_info(session, message_id) if found is not None else None
     if found is None:
         raise AuthError(404, "not_found", "No such message.")
+    # The database session is closed: the client's system is asked without holding it.
+    # Confirmed by Ajit for the POC (any signed-in role of the tenant sees matched fields, as it
+    # already sees the mail body); revisit before the first real client. Nothing is stored.
+    customer = (
+        s.CustomerMatch(
+            **panel.build(
+                who.tenant_id, message_id, link, found.row.from_email, opener, cache
+            ).model_dump()
+        )
+        if link is not None
+        else None
+    )
     return s.MessageDetail(
         **_summary(found.row),
         body_text=found.body_text,
@@ -135,7 +167,7 @@ def get_message(id: str, engine: EngineDep, who: IdentityDep, store: StoreDep) -
         attachments=[],  # attachment scanning arrives in M4
         assist=found.assist,
         classification=found.classification,
-        customer=None,
+        customer=customer,
         reply=None,
         trace_id=found.trace_id,
     )

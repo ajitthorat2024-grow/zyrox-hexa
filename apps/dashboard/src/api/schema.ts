@@ -571,6 +571,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customer-sources/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Customer Source Test */
+        post: operations["post_customer_sources_id_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kb/documents": {
         parameters: {
             query?: never;
@@ -1558,7 +1575,10 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** CustomerMatch */
+        /**
+         * CustomerMatch
+         * @description Fetched live from the client's system for each view; never stored (ADR-0023).
+         */
         CustomerMatch: {
             /** Display */
             display: string;
@@ -1566,8 +1586,27 @@ export interface components {
             id: string | null;
             /** Match Method */
             match_method: string;
+            /**
+             * Owner Verified
+             * @default false
+             */
+            owner_verified: boolean;
+            refund?: components["schemas"]["CustomerRefund"] | null;
             /** Summary */
             summary: string;
+        };
+        /** CustomerRefund */
+        CustomerRefund: {
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Expected By */
+            expected_by: string | null;
+            /** Refund Id */
+            refund_id: string;
+            /** Status */
+            status: string;
         };
         /** CustomerSource */
         CustomerSource: {
@@ -1585,7 +1624,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "connected" | "failing";
+            status: "connected" | "failing" | "pending";
             /** Type */
             type: string;
         };
@@ -2266,6 +2305,33 @@ export interface components {
             expires_at: string;
             /** Url */
             url: string;
+        };
+        /** SourceCheck */
+        SourceCheck: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "connect" | "read_only" | "sample_lookup";
+            /** Passed */
+            passed: boolean;
+        };
+        /**
+         * SourceTestResult
+         * @description Counts and pass or fail only: never a secret or a customer value.
+         */
+        SourceTestResult: {
+            /** Checks */
+            checks: components["schemas"]["SourceCheck"][];
+            /** Customer Count */
+            customer_count: number | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "failed";
         };
         /** SpamItem */
         SpamItem: {
@@ -3446,6 +3512,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_customer_sources_id_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceTestResult"];
+                };
             };
             /** @description Client Error */
             "4XX": {

@@ -41,7 +41,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | --- | --- | --- |
 | GET | `/messages?topic=&status=&q=&cursor=` | items: `{id, from_name, from_email, subject, received_at, topic, status:"auto_replied|waiting_approval|with_person", has_attachments, ai_state:"done|waiting_for_ai"}` (`waiting_for_ai`: not yet classified because the AI could not be reached; the job retries hourly, ADR-0020) |
 | GET | `/messages/topic-counts?range=` | `{All: n, Refund: n, …}` |
-| GET | `/messages/{id}` | `{…list fields (incl. ai_state), body_text, attachments:[{id,name,mime,scan:"clean|infected|pending"}], classification:{topic,intent,entities:[{type,value}],confidence,method}, customer:{id,display,match_method,summary}, reply:{state:"sent|draft|none", body, sent_at}, trace_id}` |
+| GET | `/messages/{id}` | `{…list fields (incl. ai_state), body_text, attachments:[{id,name,mime,scan:"clean|infected|pending"}], classification:{topic,intent,entities:[{type,value}],confidence,method}, customer:{id,display,match_method,summary,owner_verified,refund:{refund_id,amount,currency,status,expected_by}\|null}\|null, reply:{state:"sent|draft|none", body, sent_at}, trace_id}` |
 | GET | `/attachments/{id}/url` | short-lived signed URL; 403 if not clean |
 | POST | `/messages/{id}/corrections` [R,G,A] | `{field:"topic|intent", new_value, reason}` |
 | POST | `/messages/{id}/escalate` [G,A] | `{reason}` → creates review item |
@@ -114,9 +114,9 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | POST | `/channel-accounts/{id}/test` [A] | |
 | DELETE | `/channel-accounts/{id}` [A] | |
 | POST | `/channel-accounts/{id}/api-key` [A] | returns the key once |
-| GET | `/customer-sources` | `{id,type,display,status,customer_count,last_sync_at}` |
+| GET | `/customer-sources` | `{id,type,display,status:"connected|failing|pending",detail,customer_count,last_sync_at}`; never a secret or the column mapping; does not open the customer system |
 | POST | `/customer-sources` [A] | `{type:"postgres|mysql|sqlserver|rest|csv", config, mapping:{email,phone,order_id,…}}` |
-| POST | `/customer-sources/{id}/test` [A] | checks connect, read-only proof, sample lookup |
+| POST | `/customer-sources/{id}/test` [A] | `{ok, checks:[{name:"connect|read_only|sample_lookup",passed}], customer_count, status:"active|failed"}`; a pass turns the source on and records the read-only proof; a failed check is still HTTP 200 with `ok:false` and the source is never `active` |
 | PUT | `/customer-sources/{id}/mapping` [A] | |
 | POST | `/alerts/slack` [A] | webhook URL → secret |
 
@@ -156,3 +156,12 @@ Numbers and names only. No email text is ever returned. The shapes are in `apps/
 | --- | --- | --- |
 | GET | `/ai-ops` | `get_ai_ops`. Headline numbers for the last 24 hours (`classified_24h`, `auto_share`, `latency_p95_ms`, `error_rate`), the last accuracy check (`eval_accuracy`, `eval_labelled`) and the 25 most recent model calls (`recent_calls`) |
 | GET | `/ai-health/evals?limit=20` | `list_eval_runs`. Saved accuracy checks, newest first. `limit` is 1 to 100, default 20. Returns `{runs:[{id, at, model?, prompt_version?, labelled, correct, accuracy, human:{correct,total}, synthetic:{…}, held_out:{…}, flagged_for_person, avg_seconds?, by_method:[{method,correct,total}], per_topic:[{topic,correct,total}], top_mistakes:[{label,predicted,count}], backfilled}]}`. `human` is your corrections, `synthetic` the practice emails, `held_out` the unseen practice emails. `backfilled` is true for rows added from earlier results. Older rows with no counts return zero totals and empty lists |
+
+## Customer panel on a message (M4.5, ADR-0023)
+
+`customer` on `GET /messages/{id}` is fetched live from the client's customer system on each view (kept in memory for 5 minutes, never stored or logged). It is `null` when the mail has no customer link yet. Any signed-in role of the tenant sees the matched fields, the same as the mail body (confirmed by Ajit for the POC; revisit before the first real client). `display` says:
+
+- the customer's name, with `owner_verified:true`, `summary` and `refund`, when the sender's email matched exactly one record;
+- `Possible match, not verified` when only an order id or a phone number matched: `summary` is empty, `refund` is null and the customer system is not asked;
+- `No match` when nothing matched (`id` is null);
+- `Customer system unavailable` when the system cannot be reached (HTTP 200, `refund` null, the rest of the detail intact, never old data).

@@ -22,7 +22,14 @@ import {
   type Tone,
 } from "@/components/ui/basics";
 import { Modal, ModalActions, useToast } from "@/components/ui/overlays";
-import { formatNumber, formatPreciseTime, formatTime, initials } from "@/lib/format";
+import {
+  formatMoney,
+  formatNumber,
+  formatPreciseTime,
+  formatShortDate,
+  formatTime,
+  initials,
+} from "@/lib/format";
 import { LIVE_REFETCH_MS, useAction } from "@/lib/query";
 import { useRedact } from "@/lib/redact-context";
 import { useSession } from "@/lib/session";
@@ -129,6 +136,58 @@ function Escalate({ id, onClose }: { id: string; onClose: () => void }) {
         </Button>
       </ModalActions>
     </Modal>
+  );
+}
+
+const MATCH_WORDS: Record<string, string> = {
+  email: "Matched by email",
+  order_id: "Matched by order number",
+  phone: "Matched by phone number",
+};
+
+/** Who the sender is in the client's own records. Fetched live; the API never stores it. */
+function CustomerPanel({ customer }: { customer: Schemas["CustomerMatch"] | null }) {
+  const { mask } = useRedact();
+  const verified = customer?.owner_verified === true;
+  const refund = customer?.refund;
+  return (
+    <section
+      aria-labelledby="customer-heading"
+      className="rounded-box border border-line-strong p-3.5"
+    >
+      <h3
+        id="customer-heading"
+        className="mb-2 text-[11.5px] font-bold tracking-[0.06em] text-muted uppercase"
+      >
+        Customer
+      </h3>
+      {!customer ? (
+        <p className="text-muted">Not looked up yet.</p>
+      ) : (
+        <div className="grid gap-1.5 wrap-anywhere">
+          <p className="font-semibold">{verified ? mask(customer.display) : customer.display}</p>
+          {verified && (
+            <p className="text-muted">{MATCH_WORDS[customer.match_method] ?? "Matched"}</p>
+          )}
+          {verified && refund && (
+            <dl className="mt-1 grid grid-cols-[110px_1fr] gap-2">
+              <dt className="text-muted">Refund</dt>
+              <dd className="font-mono text-[13px]">{refund.refund_id}</dd>
+              <dt className="text-muted">Amount</dt>
+              <dd className="font-semibold">
+                {formatMoney({ amount: refund.amount, currency: refund.currency })}
+              </dd>
+              <dt className="text-muted">Status</dt>
+              <dd>
+                {refund.status}
+                {refund.expected_by ? ` · expected by ${formatShortDate(refund.expected_by)}` : ""}
+              </dd>
+            </dl>
+          )}
+          {verified && !refund && <p className="text-muted">No refund on record.</p>}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -295,10 +354,6 @@ function Detail({ id }: { id: string }) {
                     <dd className="font-semibold">A person should check this one</dd>
                   </>
                 )}
-                <dt className="text-muted">Customer</dt>
-                <dd>
-                  {m.customer ? `${m.customer.display} · ${m.customer.summary}` : "Not matched"}
-                </dd>
               </dl>
             ) : m.ai_state === "waiting_for_ai" ? (
               <p className="text-muted">
@@ -308,6 +363,7 @@ function Detail({ id }: { id: string }) {
               <p className="text-muted">Not read by the AI yet. A person will look at this one.</p>
             )}
           </div>
+          <CustomerPanel customer={m.customer} />
           {m.reply && (
             <div className="rounded-box border border-green-border bg-green-wash p-3.5">
               <p className="mb-1.5 text-[13px] font-bold text-green-text">

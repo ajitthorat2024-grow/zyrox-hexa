@@ -852,6 +852,7 @@
         "type": "object"
       },
       "CustomerMatch": {
+        "description": "Fetched live from the client's system for each view; never stored (ADR-0023).",
         "properties": {
           "display": {
             "title": "Display",
@@ -872,6 +873,21 @@
             "title": "Match Method",
             "type": "string"
           },
+          "owner_verified": {
+            "default": false,
+            "title": "Owner Verified",
+            "type": "boolean"
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefund"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "summary": {
             "title": "Summary",
             "type": "string"
@@ -884,6 +900,47 @@
           "summary"
         ],
         "title": "CustomerMatch",
+        "type": "object"
+      },
+      "CustomerRefund": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "expected_by": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected By"
+          },
+          "refund_id": {
+            "title": "Refund Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refund_id",
+          "amount",
+          "currency",
+          "status",
+          "expected_by"
+        ],
+        "title": "CustomerRefund",
         "type": "object"
       },
       "CustomerSource": {
@@ -926,7 +983,8 @@
           "status": {
             "enum": [
               "connected",
-              "failing"
+              "failing",
+              "pending"
             ],
             "title": "Status",
             "type": "string"
@@ -2745,6 +2803,72 @@
         "title": "SignedUrl",
         "type": "object"
       },
+      "SourceCheck": {
+        "properties": {
+          "name": {
+            "enum": [
+              "connect",
+              "read_only",
+              "sample_lookup"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "passed"
+        ],
+        "title": "SourceCheck",
+        "type": "object"
+      },
+      "SourceTestResult": {
+        "description": "Counts and pass or fail only: never a secret or a customer value.",
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "customer_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Count"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "checks",
+          "customer_count",
+          "status"
+        ],
+        "title": "SourceTestResult",
+        "type": "object"
+      },
       "SpamItem": {
         "properties": {
           "from_email": {
@@ -4539,7 +4663,7 @@
         },
         "summary": "Get Customer Sources",
         "tags": [
-          "customer-sources"
+          "connectors"
         ]
       },
       "post": {
@@ -4655,6 +4779,48 @@
         "summary": "Delete Customer Sources Id",
         "tags": [
           "customer-sources"
+        ]
+      }
+    },
+    "/api/v1/customer-sources/{id}/test": {
+      "post": {
+        "operationId": "post_customer_sources_id_test",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceTestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Post Customer Source Test",
+        "tags": [
+          "connectors"
         ]
       }
     },
