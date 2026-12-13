@@ -14,6 +14,23 @@ I = re.IGNORECASE  # noqa: E741
 class Hit:
     topic: str
     intent: str
+    action_level: str
+
+
+# Every phrase rule asks the team to do or tell something, so each one needs action.
+RULE_ACTION_LEVEL: dict[str, str] = {
+    "REFUND_STATUS": "action_needed",
+    "REFUND_REQUEST": "action_needed",
+    "CANCEL_ORDER": "action_needed",
+    "ADDRESS_CHANGE": "action_needed",
+    "ORDER_STATUS": "action_needed",
+    "INVOICE_REQUEST": "action_needed",
+    "SALES_ENQUIRY": "action_needed",
+}
+
+
+def action_level_for(intent: str) -> str | None:
+    return RULE_ACTION_LEVEL.get(intent)
 
 
 RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
@@ -57,4 +74,5 @@ def match(text: str, topics: list[str]) -> Hit | None:
     fired = [(t, i) for t, i, pattern in RULES if t in topics and pattern.search(text)]
     if not fired or len({topic for topic, _ in fired}) != 1:
         return None
-    return Hit(*fired[0])
+    topic, intent = fired[0]
+    return Hit(topic, intent, RULE_ACTION_LEVEL[intent])

@@ -58,6 +58,7 @@ FIRST_TEMPERATURE = 0.0
 # After the first (temperature 0) answer, these are the cases worth two more samples.
 BORDERLINE_TOPICS = frozenset({"Personal/needs reply", OTHER})
 RULE_CONFIDENCE = 0.9
+RULE_REASON = "Matched a known phrase"
 Method = Literal["rule", "ml", "llm"]
 KIND = {
     "company": "a company's customer-support inbox. The writers are its customers.",
@@ -140,7 +141,13 @@ def decide(
     hit = rules.match(content, topics) if company else None
     if hit is not None:
         return Decision(
-            hit.topic, hit.intent, RULE_CONFIDENCE, "rule", "Matched a known phrase", found
+            hit.topic,
+            hit.intent,
+            RULE_CONFIDENCE,
+            "rule",
+            RULE_REASON,
+            found,
+            action_level=hit.action_level,
         )
 
     if fast is not None and vector is not None:
