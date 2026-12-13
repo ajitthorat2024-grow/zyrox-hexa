@@ -23,6 +23,12 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 
 ---
 
+**Order of work (changed 2026-12-13, see `docs/decisions-log.md`):** M4.5, RED-AUDIT, M5.1 and M5.2
+(limited to refund and delivery status drafts, nothing sent), then M4.6a, M4.6b, M4.7a, M4.7b, M4.8,
+then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
+
+---
+
 ## M4 Understand (remaining)
 
 ### M4.4 Fast ML tier for the classifier
@@ -41,7 +47,7 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
   through a Python library?
 
 ### SYN1 Synthetic Company dataset (Demo Retail)
-- **Status:** code done and merged (SYN1a #50, SYN1b #51, SYN1d #52, SYN1c #53); waiting on Ajit for the Gmail import and "connected"
+- **Status:** done (SYN1a #50, SYN1b #51, SYN1d #52, SYN1c #53; Demo Retail mail is in use by the eval runs and M4.5)
 - **Branch:** `feat/synthetic-company-dataset` (PR base `develop`; split SYN1a, SYN1b, SYN1d, SYN1c)
 - **Needs:** M4.4 done
 - **Spec:** ADR-0019 (to write), ADR-0012, ADR-0014, ADR-0016, `.claude/reports/auto-plan.md`.
@@ -55,11 +61,11 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 - **ADR:** needed (ADR-0019), already accepted by Ajit in `docs/decisions-log.md`.
 
 ### ISO Tests isolated from the dev database, bucket and worker
-- **Status:** planned
+- **Status:** done (PR #61)
 - **Plan:** `.claude/reports/iso-plan.md`
 
 ### EVAL-HIST Keep every classify_eval run and show it on AI Health
-- **Status:** planned
+- **Status:** done (PRs #66, #67)
 - **Plan:** `.claude/reports/eval-hist-plan.md`
 - **Branch:** `feat/eval-run-history` (a: migration, ADR-0022, save and backfill), `feat/eval-history-page` (b: API and dashboard); base `develop`
 - **Needs:** nothing
@@ -67,8 +73,8 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 - **ADR:** ADR-0022 (extends an existing table), accepted by Ajit's request.
 
 ### M4.5 Identity resolver and read-only customer context
-- **Status:** planned
-- **Plan:** `.claude/reports/m4-5-plan.md` (three PRs: a table and connector, b resolver and job, c API and Inbox)
+- **Status:** done (PRs #68, #69, #70)
+- **Plan:** `.claude/reports/m4-5-plan.md` (three PRs, all merged: a table and connector, b resolver and job, c API and Inbox)
 - **Branch:** `feat/m4-5-customer-lookup`
 - **Needs:** nothing
 - **Spec:** Developer Guide 9.8 steps 1 to 4, `docs/04-data-model.md` `customer_sources`,
@@ -83,6 +89,47 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 - **ADR:** needed. Decide `customer_links` table vs columns on `classifications` (data model note),
   how connection secrets are stored (path only, never the value), and the demo customer database
   (a seeded local Postgres schema with invented customers).
+
+### RED-AUDIT PII redaction audit and fixes
+- **Status:** todo
+- **Branch:** `feat/red-audit-pii`
+- **Needs:** nothing
+- **Spec:** CLAUDE.md rule 5, ADR-0012, `docs/decisions-log.md` (M4.5 privacy entries).
+- **Build:** first an audit report (no code): list where PII (names, phones, emails, PAN, Aadhaar,
+  card and UPI ids, addresses) is redacted today and where it can leak (LLM prompts, logs,
+  `eval_runs`, the customer panel, demo screens), and which tests cover each place. Report the gaps
+  to Ajit first, then fix them: a redaction module, about 50 Indian-format PII samples (including
+  Hinglish), tests that LLM prompts, logs and stored eval data hold no raw PII, and a "PII
+  redacted" count on the AI Health page.
+- **Done when:** the audit is reported; the samples are masked in prompts, logs and stored eval
+  data in tests; AI Health shows the count.
+- **ADR:** likely needed for how the count is stored; the planner decides.
+
+### M5.1 Policy engine (G7), limited scope first
+- **Status:** todo
+- **Branch:** `feat/m5-1-policy-engine`
+- **Needs:** M4.5 and RED-AUDIT (limited scope below; the full scope still follows M4.8)
+- **Limited scope (POC demo):** refund and delivery status only; drafts only (`draft` or `person`), nothing is sent. The knowledge base and attachments are not needed for these replies. Other topics and `auto_send` follow M4.8.
+- **Spec:** Developer Guide 9.10, `policies/`, `docs/03-api-contract.md` `/policies/*`.
+- **Build:** versioned policy rows per tenant read from YAML; per topic mode
+  (`auto_send | draft | person`), `min_confidence`, `max_amount`; sensitive categories always go to
+  a person; the engine returns a decision with its reason.
+- **Done when:** a ₹42,990 refund question is decided "person" by a `max_amount` rule; every
+  decision writes `audit_events` with the policy version.
+- **ADR:** needed (policy tables and versioning).
+
+### M5.2 Composer and grounding check (G6b), limited scope first
+- **Status:** todo
+- **Branch:** `feat/m5-2-composer-grounding`
+- **Needs:** M5.1 and RED-AUDIT (limited scope; the full scope still follows M4.8)
+- **Limited scope (POC demo):** drafts for refund status and delivery status only, from the customer record (M4.5); draft only, nothing is sent. Knowledge-base answers and attachment facts follow M4.8.
+- **Spec:** Developer Guide 9.8 steps 5 to 6, CLAUDE.md rule 2, `docs/04-data-model.md`
+  `review_items`, `draft_replies`.
+- **Build:** the answer decision table per intent (start with refund status), approved templates in
+  `prompts/`, the grounding check that every number, date, name and amount in the reply exists in
+  the record or an approved document; `review_items` and `draft_replies` tables.
+- **Done when:** a reply with an invented amount is blocked with the unmatched facts listed.
+- **ADR:** needed (new tables, template format).
 
 ### M4.6a Knowledge base: tables, indexing job, search
 - **Status:** todo
@@ -146,34 +193,10 @@ Safety note for M5: Ajit's real Gmail stays `draft_only` with the `gmail.readonl
 (ADR-0012). Every send test goes to Mailpit locally. Nothing here changes that without a new ADR
 and Ajit's yes.
 
-### M5.1 Policy engine (G7)
-- **Status:** todo
-- **Branch:** `feat/m5-1-policy-engine`
-- **Needs:** M4.8
-- **Spec:** Developer Guide 9.10, `policies/`, `docs/03-api-contract.md` `/policies/*`.
-- **Build:** versioned policy rows per tenant read from YAML; per topic mode
-  (`auto_send | draft | person`), `min_confidence`, `max_amount`; sensitive categories always go to
-  a person; the engine returns a decision with its reason.
-- **Done when:** a ₹42,990 refund question is decided "person" by a `max_amount` rule; every
-  decision writes `audit_events` with the policy version.
-- **ADR:** needed (policy tables and versioning).
-
-### M5.2 Composer and grounding check (G6b)
-- **Status:** todo
-- **Branch:** `feat/m5-2-composer-grounding`
-- **Needs:** M5.1
-- **Spec:** Developer Guide 9.8 steps 5 to 6, CLAUDE.md rule 2, `docs/04-data-model.md`
-  `review_items`, `draft_replies`.
-- **Build:** the answer decision table per intent (start with refund status), approved templates in
-  `prompts/`, the grounding check that every number, date, name and amount in the reply exists in
-  the record or an approved document; `review_items` and `draft_replies` tables.
-- **Done when:** a reply with an invented amount is blocked with the unmatched facts listed.
-- **ADR:** needed (new tables, template format).
-
 ### M5.3 Outbox dispatcher, send caps and kill switch
 - **Status:** todo
 - **Branch:** `feat/m5-3-outbox-dispatcher`
-- **Needs:** M5.2
+- **Needs:** M5.2 and M4.8
 - **Spec:** Developer Guide 9.12, CLAUDE.md rules 3 and 7, ADR-0012, `src/zyrox/effects/send_guard.py`.
 - **Build:** `effect_outbox` written in the same transaction as the decision, with an idempotency
   key; the dispatcher loop (SKIP LOCKED, rate limit, daily cap, kill switch check before every
@@ -214,7 +237,7 @@ and Ajit's yes.
 - **ADR:** not needed.
 
 ### CLS-FIX Prompt rules v5 and action level for rule matches
-- **Status:** planned
+- **Status:** done (PRs #63, #64, #65)
 - **Branch:** `fix/classify-prompt-rules-action-level`
 - **Plan:** `.claude/reports/cls-fix-plan.md` (split CLS-FIX-a prompt, CLS-FIX-b rules level + backfill, CLS-FIX-c eval options)
 - **ADR:** not needed.
