@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from prometheus_client import CollectorRegistry
 from sqlalchemy import text
 
@@ -28,6 +28,61 @@ def metrics(engine: EngineDep, authorization: Annotated[str | None, Header()] = 
     registry.register(DbCollector(engine))
     body, content_type = render(registry)
     return Response(body, media_type=content_type)
+
+
+def _eval_run(r: Any) -> s.EvalRun:
+    topics = [
+        s.EvalTopic(topic=name, correct=int(v["correct"]), total=int(v["total"]))
+        for name, v in sorted(r.per_topic.items())
+    ]
+    methods = [
+        s.EvalMethod(method=name, correct=int(v["correct"]), total=int(v["total"]))
+        for name, v in sorted(r.by_method.items())
+    ]
+    return s.EvalRun(
+        id=r.id,
+        at=r.created_at,
+        model=r.model,
+        prompt_version=r.prompt_version,
+        labelled=r.labelled,
+        correct=sum(t.correct for t in topics),
+        accuracy=round(float(r.accuracy), 3),
+        human=s.EvalScore(correct=r.human_correct, total=r.human_total),
+        synthetic=s.EvalScore(correct=r.synthetic_correct, total=r.synthetic_total),
+        held_out=s.EvalScore(correct=r.held_out_correct, total=r.held_out_total),
+        flagged_for_person=r.flagged,
+        avg_seconds=None if r.avg_seconds is None else float(r.avg_seconds),
+        by_method=methods,
+        per_topic=topics,
+        top_mistakes=[
+            s.EvalMistake(label=m["label"], predicted=m["predicted"], count=int(m["count"]))
+            for m in r.confusion
+        ],
+        backfilled=r.source == "backfill",
+    )
+
+
+@router.get(
+    "/api/v1/ai-health/evals",
+    operation_id="list_eval_runs",
+    response_model=s.EvalRuns,
+    responses=PROBLEM,
+)
+def list_eval_runs(
+    engine: EngineDep, who: Admin, limit: Annotated[int, Query(ge=1, le=100)] = 20
+) -> s.EvalRuns:
+    """Saved accuracy checks, newest first: counts only, no mail text."""
+    with tenant_session(engine, who.tenant_id) as session:
+        rows = session.execute(
+            text(
+                "select id, created_at, model, prompt_version, labelled, accuracy, human_correct,"
+                " human_total, synthetic_correct, synthetic_total, held_out_correct,"
+                " held_out_total, flagged, avg_seconds, by_method, per_topic, confusion, source"
+                " from eval_runs order by created_at desc, id desc limit :n"
+            ),
+            {"n": limit},
+        ).all()
+    return s.EvalRuns(runs=[_eval_run(r) for r in rows])
 
 
 @router.get(

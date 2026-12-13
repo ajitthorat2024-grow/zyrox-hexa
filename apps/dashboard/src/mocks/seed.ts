@@ -991,3 +991,98 @@ export const aiOps: Schemas["AiOps"] = {
     },
   ],
 };
+
+const evalRun = (
+  id: number,
+  daysAgo: number,
+  run: Omit<Schemas["EvalRun"], "id" | "at" | "model" | "backfilled" | "avg_seconds">,
+  backfilled = false,
+): Schemas["EvalRun"] => ({
+  id,
+  at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+  model: "qwen3:4b-instruct",
+  avg_seconds: 7.2,
+  backfilled,
+  ...run,
+});
+
+/** Saved accuracy checks, newest first (counts only). */
+export const evalRuns: [Schemas["EvalRun"], Schemas["EvalRun"], ...Schemas["EvalRun"][]] = [
+  evalRun(3, 0.1, {
+    prompt_version: 5,
+    labelled: 720,
+    correct: 664,
+    accuracy: 0.922,
+    human: { correct: 4, total: 5 },
+    synthetic: { correct: 529, total: 572 },
+    held_out: { correct: 131, total: 143 },
+    flagged_for_person: 10,
+    by_method: [
+      { method: "llm", correct: 456, total: 512 },
+      { method: "rule", correct: 208, total: 208 },
+    ],
+    per_topic: [
+      { topic: "Billing", correct: 101, total: 101 },
+      { topic: "Delivery", correct: 65, total: 96 },
+      { topic: "Orders", correct: 154, total: 155 },
+    ],
+    top_mistakes: [
+      { label: "Delivery", predicted: "Complaints", count: 31 },
+      { label: "Refunds", predicted: "Complaints", count: 9 },
+      { label: "Other", predicted: "Complaints", count: 5 },
+      { label: "Other", predicted: "Delivery", count: 5 },
+      { label: "Other", predicted: "Sales", count: 4 },
+      { label: "Orders", predicted: "Sales", count: 1 },
+    ],
+  }),
+  evalRun(
+    2,
+    0.4,
+    {
+      prompt_version: 4,
+      labelled: 720,
+      correct: 668,
+      accuracy: 0.928,
+      human: { correct: 3, total: 5 },
+      synthetic: { correct: 520, total: 572 },
+      held_out: { correct: 135, total: 143 },
+      flagged_for_person: 31,
+      by_method: [
+        { method: "llm", correct: 460, total: 512 },
+        { method: "rule", correct: 208, total: 208 },
+      ],
+      per_topic: [
+        { topic: "Billing", correct: 85, total: 101 },
+        { topic: "Delivery", correct: 71, total: 100 },
+        { topic: "Orders", correct: 154, total: 155 },
+      ],
+      top_mistakes: [
+        { label: "Delivery", predicted: "Complaints", count: 25 },
+        { label: "Billing", predicted: "Complaints", count: 9 },
+        { label: "Billing", predicted: "Refunds", count: 7 },
+        { label: "Other", predicted: "Sales", count: 6 },
+        { label: "Other", predicted: "Delivery", count: 4 },
+        { label: "Orders", predicted: "Sales", count: 1 },
+      ],
+    },
+    true,
+  ),
+  evalRun(
+    1,
+    2,
+    {
+      prompt_version: 3,
+      labelled: 700,
+      correct: 640,
+      accuracy: 0.914,
+      human: { correct: 3, total: 5 },
+      synthetic: { correct: 500, total: 560 },
+      held_out: { correct: 137, total: 143 },
+      flagged_for_person: 40,
+      by_method: [{ method: "llm", correct: 640, total: 700 }],
+      per_topic: [{ topic: "Orders", correct: 640, total: 700 }],
+      top_mistakes: [{ label: "Delivery", predicted: "Complaints", count: 40 }],
+    },
+    true,
+  ),
+];

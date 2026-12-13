@@ -1081,6 +1081,225 @@
         "title": "Entity",
         "type": "object"
       },
+      "EvalMethod": {
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "correct",
+          "total"
+        ],
+        "title": "EvalMethod",
+        "type": "object"
+      },
+      "EvalMistake": {
+        "description": "How often a real topic was answered as another topic. Names and a number only.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "predicted": {
+            "title": "Predicted",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "predicted",
+          "count"
+        ],
+        "title": "EvalMistake",
+        "type": "object"
+      },
+      "EvalRun": {
+        "description": "One saved accuracy check: counts only, never mail text (ADR-0017, ADR-0022).",
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "avg_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Seconds"
+          },
+          "backfilled": {
+            "title": "Backfilled",
+            "type": "boolean"
+          },
+          "by_method": {
+            "items": {
+              "$ref": "#/components/schemas/EvalMethod"
+            },
+            "title": "By Method",
+            "type": "array"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "flagged_for_person": {
+            "title": "Flagged For Person",
+            "type": "integer"
+          },
+          "held_out": {
+            "$ref": "#/components/schemas/EvalScore"
+          },
+          "human": {
+            "$ref": "#/components/schemas/EvalScore"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "labelled": {
+            "title": "Labelled",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "per_topic": {
+            "items": {
+              "$ref": "#/components/schemas/EvalTopic"
+            },
+            "title": "Per Topic",
+            "type": "array"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "synthetic": {
+            "$ref": "#/components/schemas/EvalScore"
+          },
+          "top_mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/EvalMistake"
+            },
+            "title": "Top Mistakes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "labelled",
+          "correct",
+          "accuracy",
+          "human",
+          "synthetic",
+          "held_out",
+          "flagged_for_person",
+          "by_method",
+          "per_topic",
+          "top_mistakes",
+          "backfilled"
+        ],
+        "title": "EvalRun",
+        "type": "object"
+      },
+      "EvalRuns": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/EvalRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs"
+        ],
+        "title": "EvalRuns",
+        "type": "object"
+      },
+      "EvalScore": {
+        "description": "Right and total for one kind of labelled email.",
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "correct",
+          "total"
+        ],
+        "title": "EvalScore",
+        "type": "object"
+      },
+      "EvalTopic": {
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "topic",
+          "correct",
+          "total"
+        ],
+        "title": "EvalTopic",
+        "type": "object"
+      },
       "Fact": {
         "properties": {
           "label": {
@@ -2916,6 +3135,52 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai-health/evals": {
+      "get": {
+        "description": "Saved accuracy checks, newest first: counts only, no mail text.",
+        "operationId": "list_eval_runs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRuns"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Eval Runs",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/ai-ops": {
       "get": {
         "description": "Five headline numbers for this tenant over the last 24 hours, and its recent model calls.",
