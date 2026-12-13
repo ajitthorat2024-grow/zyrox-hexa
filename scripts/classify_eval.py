@@ -12,7 +12,7 @@ import sys
 
 from sqlalchemy import create_engine, text
 
-from zyrox.classify.evaluation import evaluate, format_report
+from zyrox.classify.evaluation import evaluate, format_report, save_run
 from zyrox.common.config import get_settings
 from zyrox.common.db import make_engine, tenant_session
 from zyrox.common.storage import ObjectStore
@@ -59,12 +59,9 @@ def main(argv: list[str] | None = None) -> int:
     if report.partial:
         print("partial run: the headline number was not saved.")
         return 0
-    # Keep the headline number (counts only) so the AI Health page and Grafana can show it.
+    # Keep the counts (no mail text) so the AI Health page and Grafana can show the history.
     with tenant_session(make_engine(), tenant) as session:
-        session.execute(
-            text("insert into eval_runs (tenant_id, labelled, accuracy) values (:t, :n, :a)"),
-            {"t": tenant, "n": report.labelled, "a": report.accuracy},
-        )
+        save_run(session, report, tenant)
     return 0
 
 

@@ -58,6 +58,14 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 - **Status:** planned
 - **Plan:** `.claude/reports/iso-plan.md`
 
+### EVAL-HIST Keep every classify_eval run and show it on AI Health
+- **Status:** planned
+- **Plan:** `.claude/reports/eval-hist-plan.md`
+- **Branch:** `feat/eval-run-history` (a: migration, ADR-0022, save and backfill), `feat/eval-history-page` (b: API and dashboard); base `develop`
+- **Needs:** nothing
+- **Build:** extend `eval_runs` (counts only), `GET /api/v1/ai-health/evals`, 3 score cards, trend chart, top-mistakes table, backfill of the two Demo Retail runs from 2026-12-13.
+- **ADR:** ADR-0022 (extends an existing table), accepted by Ajit's request.
+
 ### M4.5 Identity resolver and read-only customer context
 - **Status:** todo
 - **Branch:** `feat/m4-5-customer-lookup`

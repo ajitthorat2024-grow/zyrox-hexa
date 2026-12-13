@@ -12,10 +12,12 @@ import time
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Protocol
+from datetime import datetime
+from typing import Any, Protocol
 from uuid import UUID
 
 from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
 
 from zyrox.classify.fast import FastModel, stored_vector
 from zyrox.classify.fast import load as load_fast
@@ -31,6 +33,8 @@ SOURCE_LINES = [
     ("synthetic", "synthetic labels (train)"),
     ("synthetic_eval", "synthetic labels (held out)"),
 ]
+# Label source -> the prefix of its eval_runs columns.
+SOURCE_COLUMNS = [("human", "human"), ("synthetic", "synthetic"), ("synthetic_eval", "held_out")]
 
 
 class _Row(Protocol):
@@ -58,6 +62,9 @@ class Report:
     by_source: dict[str, list[int]] = field(default_factory=dict)
     # True when only some labelled mail was scored (--only-method or --sample).
     partial: bool = False
+    # The model tag and prompt version of the first live AI answer; None for a stored run.
+    model: str | None = None
+    prompt_version: int | None = None
 
     @property
     def accuracy(self) -> float:
@@ -157,6 +164,8 @@ def evaluate(
     by_method: dict[str, list[int]] = {}
     by_source: dict[str, list[int]] = {}
     flagged = 0
+    model_tag: str | None = None
+    prompt_version: int | None = None
     for row in labelled:
         if stored:
             pairs.append((str(row.truth), str(row.first_ai)))
@@ -196,6 +205,8 @@ def evaluate(
         timing.calls += 1
         answered = decision.method != "rule" or not decision.flags
         flagged += decision.needs_person
+        if model_tag is None and decision.model is not None:
+            model_tag, prompt_version = decision.model, decision.prompt_version
         predicted = decision.topic if answered else NO_ANSWER
         pairs.append((str(row.truth), predicted))
         group = routed["to a person" if decision.needs_person else "auto"]
@@ -211,9 +222,92 @@ def evaluate(
     report.by_method = by_method
     report.by_source = by_source
     report.partial = only_method is not None or sample is not None
+    report.model, report.prompt_version = model_tag, prompt_version
     report.seconds, report.calls, report.needs_person = timing.seconds, timing.calls, flagged
     report.routed = {name: counts for name, counts in routed.items() if counts[0]}
     return report
+
+
+def _counts(pairs: dict[str, list[int]]) -> dict[str, dict[str, int]]:
+    return {name: {"total": c[0], "correct": c[1]} for name, c in pairs.items()}
+
+
+def run_row(report: Report, tenant_id: UUID) -> dict[str, Any]:
+    """The counts-only row saved in `eval_runs`: topic names and numbers, never mail text."""
+    topics: dict[str, list[int]] = {}
+    for (truth, predicted), count in report.confusion.items():
+        if truth == NO_ANSWER:
+            continue
+        entry = topics.setdefault(truth, [0, 0])
+        entry[0] += count
+        entry[1] += count if truth == predicted else 0
+    wrong = sorted(
+        ((pair, n) for pair, n in report.confusion.items() if pair[0] != pair[1]),
+        key=lambda item: (-item[1], item[0]),
+    )[:10]
+    row: dict[str, Any] = {
+        "tenant_id": tenant_id,
+        "labelled": report.labelled,
+        "accuracy": report.accuracy,
+        "model": report.model,
+        "prompt_version": report.prompt_version,
+        "flagged": report.needs_person,
+        "avg_seconds": report.average_seconds if report.calls else None,
+        "by_method": _counts(report.by_method),
+        "per_topic": _counts(topics),
+        "confusion": [{"label": t, "predicted": p, "count": n} for (t, p), n in wrong],
+    }
+    for source, prefix in SOURCE_COLUMNS:
+        total, right = report.by_source.get(source, [0, 0])
+        row[f"{prefix}_total"], row[f"{prefix}_correct"] = total, right
+    return row
+
+
+def _params(row: dict[str, Any], source: str, created_at: datetime | None) -> dict[str, Any]:
+    params = dict(row)
+    for key in ("by_method", "per_topic", "confusion"):
+        params[key] = json.dumps(row[key])
+    return {**params, "source": source, "created_at": created_at}
+
+
+def save_run(session: Session, report: Report, tenant_id: UUID) -> int:
+    """Save one full run and return its id. Callers never save a partial run."""
+    params = _params(run_row(report, tenant_id), "live", None)
+    statement = text(
+        """
+            insert into eval_runs (tenant_id, labelled, accuracy, model, prompt_version,
+              human_correct,
+              human_total, synthetic_correct, synthetic_total, held_out_correct, held_out_total,
+              flagged, avg_seconds, by_method, per_topic, confusion, source, created_at)
+            values (:tenant_id, :labelled, :accuracy, :model, :prompt_version, :human_correct,
+              :human_total, :synthetic_correct, :synthetic_total, :held_out_correct,
+              :held_out_total, :flagged, :avg_seconds, cast(:by_method as jsonb),
+              cast(:per_topic as jsonb), cast(:confusion as jsonb), :source,
+              coalesce(:created_at, now()))
+            returning id
+        """
+    )
+    return int(session.execute(statement, params).scalar_one())
+
+
+def save_backfill_run(session: Session, row: dict[str, Any], created_at: datetime) -> bool:
+    """Add an earlier run once; False when a backfill row for that time already exists."""
+    statement = text(
+        """
+            insert into eval_runs (tenant_id, labelled, accuracy, model, prompt_version,
+              human_correct,
+              human_total, synthetic_correct, synthetic_total, held_out_correct, held_out_total,
+              flagged, avg_seconds, by_method, per_topic, confusion, source, created_at)
+            values (:tenant_id, :labelled, :accuracy, :model, :prompt_version, :human_correct,
+              :human_total, :synthetic_correct, :synthetic_total, :held_out_correct,
+              :held_out_total, :flagged, :avg_seconds, cast(:by_method as jsonb),
+              cast(:per_topic as jsonb), cast(:confusion as jsonb), :source,
+              coalesce(:created_at, now()))
+            on conflict (tenant_id, created_at) where source = 'backfill' do nothing
+            returning id
+        """
+    )
+    return session.execute(statement, _params(row, "backfill", created_at)).first() is not None
 
 
 def format_report(report: Report) -> str:
