@@ -219,6 +219,58 @@ class AiOps(BaseModel):
     recent_calls: list[LlmCall]
 
 
+class EvalScore(BaseModel):
+    """Right and total for one kind of labelled email."""
+
+    correct: int
+    total: int
+
+
+class EvalTopic(BaseModel):
+    topic: str
+    correct: int
+    total: int
+
+
+class EvalMethod(BaseModel):
+    method: str
+    correct: int
+    total: int
+
+
+class EvalMistake(BaseModel):
+    """How often a real topic was answered as another topic. Names and a number only."""
+
+    label: str
+    predicted: str
+    count: int
+
+
+class EvalRun(BaseModel):
+    """One saved accuracy check: counts only, never mail text (ADR-0017, ADR-0022)."""
+
+    id: int
+    at: datetime
+    model: str | None = None
+    prompt_version: int | None = None
+    labelled: int
+    correct: int
+    accuracy: float  # 0 to 1
+    human: EvalScore
+    synthetic: EvalScore
+    held_out: EvalScore
+    flagged_for_person: int
+    avg_seconds: float | None = None
+    by_method: list[EvalMethod]
+    per_topic: list[EvalTopic]
+    top_mistakes: list[EvalMistake]
+    backfilled: bool
+
+
+class EvalRuns(BaseModel):
+    runs: list[EvalRun]
+
+
 class Digest(BaseModel):
     needs_you: int
     info_only: int

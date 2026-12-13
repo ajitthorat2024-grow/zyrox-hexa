@@ -147,3 +147,12 @@ Also: `GET /traces/{id}` returns `customer`, `topic` and `started_at`; `GET /pol
 returns the `pending` proposal; audit events return `result_text` ("Approved by Neha"). Review item
 detail returns `confidence` and `trace_id`, and spam items return `trace_id`, so every AI decision can
 link to its trace.
+
+## AI Health (admins only, `ai:read`)
+
+Numbers and names only. No email text is ever returned. The shapes are in `apps/api/schemas.py`.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/ai-ops` | `get_ai_ops`. Headline numbers for the last 24 hours (`classified_24h`, `auto_share`, `latency_p95_ms`, `error_rate`), the last accuracy check (`eval_accuracy`, `eval_labelled`) and the 25 most recent model calls (`recent_calls`) |
+| GET | `/ai-health/evals?limit=20` | `list_eval_runs`. Saved accuracy checks, newest first. `limit` is 1 to 100, default 20. Returns `{runs:[{id, at, model?, prompt_version?, labelled, correct, accuracy, human:{correct,total}, synthetic:{…}, held_out:{…}, flagged_for_person, avg_seconds?, by_method:[{method,correct,total}], per_topic:[{topic,correct,total}], top_mistakes:[{label,predicted,count}], backfilled}]}`. `human` is your corrections, `synthetic` the practice emails, `held_out` the unseen practice emails. `backfilled` is true for rows added from earlier results. Older rows with no counts return zero totals and empty lists |

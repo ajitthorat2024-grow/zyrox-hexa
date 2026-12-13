@@ -16,6 +16,8 @@ import { formatNumber, formatTime } from "@/lib/format";
 import { LIVE_REFETCH_MS } from "@/lib/query";
 import { useSession } from "@/lib/session";
 
+import { AccuracyChecks } from "./accuracy";
+
 const percent = (value: number | null | undefined) =>
   value === null || value === undefined ? "No data yet" : `${Math.round(value * 100)}%`;
 
@@ -66,7 +68,8 @@ export default function AiHealthPage() {
                 }
               />
             </div>
-            <Card aria-label="Model call history">
+            <AccuracyChecks />
+            <Card aria-label="Model call history" className="mt-6">
               {h.recent_calls.length === 0 ? (
                 <EmptyState title="No model calls yet" />
               ) : (

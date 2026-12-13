@@ -1,7 +1,7 @@
 /**
  * A pretend backend for demos and tests, until the real API exists. State resets on page reload.
  *
- * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict.
+ * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run.
  */
 
 import { delay } from "msw";
@@ -340,6 +340,16 @@ export const handlers = [
     return page(matches, url);
   }),
   route("get", "/ai-ops", () => HttpResponse.json(seed.aiOps)),
+  route("get", "/ai-health/evals", ({ url }) => {
+    const limit = Number(url.searchParams.get("limit") ?? 20);
+    const runs =
+      scenario() === "empty"
+        ? []
+        : scenario() === "one-run"
+          ? seed.evalRuns.slice(0, 1)
+          : seed.evalRuns;
+    return HttpResponse.json({ runs: runs.slice(0, limit) });
+  }),
   route("get", "/messages/digest", () => {
     const today = db.messages.map((message) => message.classification?.action_level);
     const count = (level: string) => today.filter((value) => value === level).length;

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/ai-health/evals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Eval Runs
+         * @description Saved accuracy checks, newest first: counts only, no mail text.
+         */
+        get: operations["list_eval_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-ops": {
         parameters: {
             query?: never;
@@ -1621,6 +1641,89 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** EvalMethod */
+        EvalMethod: {
+            /** Correct */
+            correct: number;
+            /** Method */
+            method: string;
+            /** Total */
+            total: number;
+        };
+        /**
+         * EvalMistake
+         * @description How often a real topic was answered as another topic. Names and a number only.
+         */
+        EvalMistake: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Predicted */
+            predicted: string;
+        };
+        /**
+         * EvalRun
+         * @description One saved accuracy check: counts only, never mail text (ADR-0017, ADR-0022).
+         */
+        EvalRun: {
+            /** Accuracy */
+            accuracy: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Avg Seconds */
+            avg_seconds?: number | null;
+            /** Backfilled */
+            backfilled: boolean;
+            /** By Method */
+            by_method: components["schemas"]["EvalMethod"][];
+            /** Correct */
+            correct: number;
+            /** Flagged For Person */
+            flagged_for_person: number;
+            held_out: components["schemas"]["EvalScore"];
+            human: components["schemas"]["EvalScore"];
+            /** Id */
+            id: number;
+            /** Labelled */
+            labelled: number;
+            /** Model */
+            model?: string | null;
+            /** Per Topic */
+            per_topic: components["schemas"]["EvalTopic"][];
+            /** Prompt Version */
+            prompt_version?: number | null;
+            synthetic: components["schemas"]["EvalScore"];
+            /** Top Mistakes */
+            top_mistakes: components["schemas"]["EvalMistake"][];
+        };
+        /** EvalRuns */
+        EvalRuns: {
+            /** Runs */
+            runs: components["schemas"]["EvalRun"][];
+        };
+        /**
+         * EvalScore
+         * @description Right and total for one kind of labelled email.
+         */
+        EvalScore: {
+            /** Correct */
+            correct: number;
+            /** Total */
+            total: number;
+        };
+        /** EvalTopic */
+        EvalTopic: {
+            /** Correct */
+            correct: number;
+            /** Topic */
+            topic: string;
+            /** Total */
+            total: number;
+        };
         /** Fact */
         Fact: {
             /** Label */
@@ -2314,6 +2417,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_eval_runs: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRuns"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_ai_ops: {
         parameters: {
             query?: never;
