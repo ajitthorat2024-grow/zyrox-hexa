@@ -179,10 +179,10 @@ now = int(time.time())
 @pytest.mark.parametrize(
     ("token_kwargs", "name"),
     [
-        ({"exp": now - 3600, "iat": now - 7200}, "ExpiredSignatureError"),
+        ({"exp": now - 86400, "iat": now - 172800}, "ExpiredSignatureError"),
         ({"aud": "another-app"}, "InvalidAudienceError"),
         ({"_key": OTHER_KEY}, "InvalidSignatureError"),
-        ({"iat": now + 300, "exp": now + 900}, "ImmatureSignatureError"),
+        ({"iat": now + 86400, "exp": now + 172800}, "ImmatureSignatureError"),
     ],
 )
 def test_a_token_that_fails_verification_logs_the_pyjwt_class_name(

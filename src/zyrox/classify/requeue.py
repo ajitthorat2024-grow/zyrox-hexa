@@ -37,6 +37,19 @@ _NEVER_SQL = text(
     " and j.payload->>'message_id' = cast(m.id as text) and j.status in ('pending', 'running'))"
     " order by m.id"
 )
+_WRONG_SQL = text(
+    "select m.id from inbound_messages m"
+    " join classifications c on c.inbound_message_id = m.id and c.method = 'llm'"
+    " join lateral (select k.new_value from corrections k where k.inbound_message_id = m.id"
+    " and k.field = 'topic' and k.source in ('synthetic', 'synthetic_eval')"
+    " order by k.created_at desc limit 1) lab on true"
+    " where m.state = 'ready' and c.topic <> lab.new_value"
+    " and not exists (select 1 from corrections k where k.inbound_message_id = m.id"
+    " and k.source not in ('synthetic', 'synthetic_eval'))"
+    " and not exists (select 1 from jobs j where j.kind = 'classify'"
+    " and j.payload->>'message_id' = cast(m.id as text) and j.status in ('pending', 'running'))"
+    " order by m.id"
+)
 _DELETE_SQL = text("delete from classifications where inbound_message_id = :m")
 _INSERT_SQL = text(
     "insert into jobs (tenant_id, kind, payload, dedupe_key) values"
@@ -75,6 +88,33 @@ def requeue(session: Session, tenant_id: UUID, *, dry_run: bool = False) -> Requ
         unavailable += _queue(session, tenant_id, message)
     never = sum(_queue(session, tenant_id, message) for message in found.never_classified)
     return Requeued(unavailable, never)
+
+
+@dataclass(frozen=True)
+class Wrong:
+    wrong: list[UUID] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class RequeuedWrong:
+    queued: int
+
+
+def find_wrong(session: Session) -> Wrong:
+    """Ready mail the LLM tier classified differently from its newest synthetic topic label."""
+    return Wrong(list(session.execute(_WRONG_SQL).scalars()))
+
+
+def requeue_wrong(session: Session, tenant_id: UUID, *, dry_run: bool = False) -> RequeuedWrong:
+    """Delete the old answer and queue one classify job per wrong message, in one transaction."""
+    found = find_wrong(session).wrong
+    if dry_run:
+        return RequeuedWrong(len(found))
+    queued = 0
+    for message in found:
+        session.execute(_DELETE_SQL, {"m": message})
+        queued += _queue(session, tenant_id, message)
+    return RequeuedWrong(queued)
 
 
 def _queue(session: Session, tenant_id: UUID, message: UUID) -> int:

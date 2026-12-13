@@ -6,10 +6,13 @@ anyone relies on it. `stored=True` instead scores what the AI said the first tim
 the model. The report holds topic names and counts only: no subject, sender or body leaves here.
 """
 
+import hashlib
 import json
 import time
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy import Engine, text
@@ -30,6 +33,13 @@ SOURCE_LINES = [
 ]
 
 
+class _Row(Protocol):
+    @property
+    def id(self) -> UUID: ...
+    @property
+    def method(self) -> str | None: ...
+
+
 @dataclass
 class Report:
     labelled: int = 0
@@ -46,6 +56,8 @@ class Report:
     by_method: dict[str, list[int]] = field(default_factory=dict)
     # Label source (human, synthetic, synthetic_eval) -> [messages, correct].
     by_source: dict[str, list[int]] = field(default_factory=dict)
+    # True when only some labelled mail was scored (--only-method or --sample).
+    partial: bool = False
 
     @property
     def accuracy(self) -> float:
@@ -67,6 +79,30 @@ def score(pairs: list[tuple[str, str]]) -> Report:
     return report
 
 
+def select_for_eval[T: _Row](
+    rows: Sequence[T],
+    *,
+    only_method: str | None = None,
+    sample: int | None = None,
+    seed: int = 0,
+) -> list[T]:
+    """Keep rows stored with `only_method`, then a seeded sample of `sample` of them.
+
+    The sample ranks rows by a hash of (seed, id), so it is the same for the same seed whatever
+    order the rows arrive in. Input order is kept for the rows chosen.
+    """
+    chosen = list(rows)
+    if only_method is not None:
+        chosen = [r for r in chosen if r.method == only_method]
+    if sample is not None:
+        if sample < 0:
+            raise ValueError("sample must not be negative")
+        ranked = sorted(chosen, key=lambda r: hashlib.sha256(f"{seed}:{r.id}".encode()).digest())
+        keep = {r.id for r in ranked[:sample]}
+        chosen = [r for r in chosen if r.id in keep]
+    return chosen
+
+
 def evaluate(
     engine: Engine,
     store: ObjectStore,
@@ -75,6 +111,9 @@ def evaluate(
     *,
     stored: bool = False,
     use_fast: bool = True,
+    only_method: str | None = None,
+    sample: int | None = None,
+    seed: int = 0,
 ) -> Report:
     with tenant_session(engine, tenant_id) as session:
         labelled = session.execute(
@@ -95,6 +134,7 @@ def evaluate(
                 " order by m.received_at"
             )
         ).all()
+        labelled = select_for_eval(labelled, only_method=only_method, sample=sample, seed=seed)
         sets = {
             kind: (ensure_topics(session, kind), descriptions(session, kind))
             for kind in {str(r.mailbox_type) for r in labelled}
@@ -170,6 +210,7 @@ def evaluate(
     report = score(pairs)
     report.by_method = by_method
     report.by_source = by_source
+    report.partial = only_method is not None or sample is not None
     report.seconds, report.calls, report.needs_person = timing.seconds, timing.calls, flagged
     report.routed = {name: counts for name, counts in routed.items() if counts[0]}
     return report
@@ -177,7 +218,8 @@ def evaluate(
 
 def format_report(report: Report) -> str:
     """Plain text: counts and topic names only."""
-    lines = [
+    lines = ["partial run: only some labelled messages were scored", ""] if report.partial else []
+    lines += [
         f"labelled messages: {report.labelled}",
         f"correct: {report.correct} ({report.accuracy:.0%})",
         f"no answer (model down, invalid or suspected injection): {report.no_answer}",

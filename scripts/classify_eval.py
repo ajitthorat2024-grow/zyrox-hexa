@@ -24,6 +24,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tenant", default="Acme Retail", help="the tenant's name")
     parser.add_argument("--stored", action="store_true", help="score the first AI answers")
     parser.add_argument("--no-fast", action="store_true", help="do not use the fast ML tier")
+    parser.add_argument(
+        "--only-method",
+        choices=["llm", "rule", "ml"],
+        help="score only mail the AI first answered with this tier (a partial run)",
+    )
+    parser.add_argument("--sample", type=int, help="score a random N labelled messages (partial)")
+    parser.add_argument("--seed", type=int, default=0, help="seed for --sample")
     args = parser.parse_args(argv)
     settings = get_settings()
     with create_engine(settings.migration_database_url.get_secret_value()).connect() as owner:
@@ -41,11 +48,17 @@ def main(argv: list[str] | None = None) -> int:
         tenant,
         stored=args.stored,
         use_fast=not args.no_fast,
+        only_method=args.only_method,
+        sample=args.sample,
+        seed=args.seed,
     )
     if not report.labelled:
         print("No labelled messages yet. Label some in the Inbox first.")
         return 1
     print(format_report(report))
+    if report.partial:
+        print("partial run: the headline number was not saved.")
+        return 0
     # Keep the headline number (counts only) so the AI Health page and Grafana can show it.
     with tenant_session(make_engine(), tenant) as session:
         session.execute(
