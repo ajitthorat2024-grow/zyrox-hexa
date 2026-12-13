@@ -1,0 +1,908 @@
+{
+  "_note": "Invented data only (ADR-0012). Reserved example domains, fake numbers in valid formats. 'expected' is the exact masked string the engine must produce for that value.",
+  "positives": [
+    {
+      "id": "email-01",
+      "lang": "en",
+      "text": "Please reply to asha.demo@mail.example.test about the refund.",
+      "pii": [
+        {
+          "class": "email",
+          "value": "asha.demo@mail.example.test",
+          "expected": "a***@m***.example.test"
+        }
+      ],
+      "keep": [
+        "about the refund"
+      ]
+    },
+    {
+      "id": "email-02",
+      "lang": "hinglish",
+      "text": "Mera email asha.demo2@shop.example.test hai, isme invoice bhej do.",
+      "pii": [
+        {
+          "class": "email",
+          "value": "asha.demo2@shop.example.test",
+          "expected": "a***@s***.example.test"
+        }
+      ],
+      "keep": [
+        "isme invoice bhej do"
+      ]
+    },
+    {
+      "id": "email-03",
+      "lang": "en",
+      "text": "Cc: ops.demo@corp.example.test and billing.demo@corp.example.test for the audit",
+      "pii": [
+        {
+          "class": "email",
+          "value": "ops.demo@corp.example.test",
+          "expected": "o***@c***.example.test"
+        },
+        {
+          "class": "email",
+          "value": "billing.demo@corp.example.test",
+          "expected": "b***@c***.example.test"
+        }
+      ],
+      "keep": [
+        "for the audit"
+      ]
+    },
+    {
+      "id": "email-04",
+      "lang": "en",
+      "text": "Contact SUPPORT.DEMO@Mail.Example.Test for status",
+      "pii": [
+        {
+          "class": "email",
+          "value": "SUPPORT.DEMO@Mail.Example.Test",
+          "expected": "S***@M***.Example.Test"
+        }
+      ],
+      "keep": [
+        "for status"
+      ]
+    },
+    {
+      "id": "email-05",
+      "lang": "en",
+      "text": "Sent from tag+orders@mail.example.test, order 4410 is late",
+      "pii": [
+        {
+          "class": "email",
+          "value": "tag+orders@mail.example.test",
+          "expected": "t***@m***.example.test"
+        }
+      ],
+      "keep": [
+        "order 4410"
+      ]
+    },
+    {
+      "id": "email-06",
+      "lang": "hi",
+      "text": "मेरा ईमेल devu.demo@mail.example.test है, कृपया रिफंड बताइए",
+      "pii": [
+        {
+          "class": "email",
+          "value": "devu.demo@mail.example.test",
+          "expected": "d***@m***.example.test"
+        }
+      ],
+      "keep": [
+        "कृपया रिफंड बताइए"
+      ]
+    },
+    {
+      "id": "upi-01",
+      "lang": "en",
+      "text": "Refund to UPI id invented.name@okaxis please",
+      "pii": [
+        {
+          "class": "upi",
+          "value": "invented.name@okaxis",
+          "expected": "[UPI]"
+        }
+      ],
+      "keep": [
+        "Refund to UPI id",
+        "please"
+      ]
+    },
+    {
+      "id": "upi-02",
+      "lang": "hinglish",
+      "text": "Paise is UPI par bhejo: test.user9@ybl, shukriya",
+      "pii": [
+        {
+          "class": "upi",
+          "value": "test.user9@ybl",
+          "expected": "[UPI]"
+        }
+      ],
+      "keep": [
+        "Paise is UPI par bhejo",
+        "shukriya"
+      ]
+    },
+    {
+      "id": "upi-03",
+      "lang": "en",
+      "text": "You can pay via demo.shop99@oksbi or by card",
+      "pii": [
+        {
+          "class": "upi",
+          "value": "demo.shop99@oksbi",
+          "expected": "[UPI]"
+        }
+      ],
+      "keep": [
+        "or by card"
+      ]
+    },
+    {
+      "id": "upi-04",
+      "lang": "en",
+      "text": "Mail demo.a@mail.example.test and UPI demo.a@okicici for the refund",
+      "pii": [
+        {
+          "class": "email",
+          "value": "demo.a@mail.example.test",
+          "expected": "d***@m***.example.test"
+        },
+        {
+          "class": "upi",
+          "value": "demo.a@okicici",
+          "expected": "[UPI]"
+        }
+      ],
+      "keep": [
+        "for the refund"
+      ]
+    },
+    {
+      "id": "phone-01",
+      "lang": "en",
+      "text": "Call me on +91 98765 43210 today",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "+91 98765 43210",
+          "expected": "**********10"
+        }
+      ],
+      "keep": [
+        "Call me on",
+        "today"
+      ]
+    },
+    {
+      "id": "phone-02",
+      "lang": "en",
+      "text": "My number is 9876543210.",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "9876543210",
+          "expected": "********10"
+        }
+      ],
+      "keep": [
+        "My number is"
+      ]
+    },
+    {
+      "id": "phone-03",
+      "lang": "en",
+      "text": "Phone: 98765-43210 after 6 pm",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98765-43210",
+          "expected": "********10"
+        }
+      ],
+      "keep": [
+        "after 6 pm"
+      ]
+    },
+    {
+      "id": "phone-04",
+      "lang": "hinglish",
+      "text": "mera number 90000 00123 hai, shaam ko call karna",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "90000 00123",
+          "expected": "********23"
+        }
+      ],
+      "keep": [
+        "mera number",
+        "shaam ko call karna"
+      ]
+    },
+    {
+      "id": "phone-05",
+      "lang": "hi",
+      "text": "मेरा नंबर ९८७६५ ४३२१० है",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "९८७६५ ४३२१०",
+          "expected": "********१०"
+        }
+      ],
+      "keep": [
+        "मेरा नंबर"
+      ]
+    },
+    {
+      "id": "phone-06",
+      "lang": "en",
+      "text": "Reach +91-90000-00456 about order 4410",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "+91-90000-00456",
+          "expected": "**********56"
+        }
+      ],
+      "keep": [
+        "order 4410"
+      ]
+    },
+    {
+      "id": "phone-07",
+      "lang": "en",
+      "text": "Home 98000 00011, office +91 98000 00022",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98000 00011",
+          "expected": "********11"
+        },
+        {
+          "class": "phone",
+          "value": "+91 98000 00022",
+          "expected": "**********22"
+        }
+      ],
+      "keep": [
+        "Home",
+        "office"
+      ]
+    },
+    {
+      "id": "card-01",
+      "lang": "en",
+      "text": "Card 4111 1111 1111 1111 was charged twice",
+      "pii": [
+        {
+          "class": "card",
+          "value": "4111 1111 1111 1111",
+          "expected": "************1111"
+        }
+      ],
+      "keep": [
+        "was charged twice"
+      ]
+    },
+    {
+      "id": "card-02",
+      "lang": "en",
+      "text": "my card number 5555-5555-5555-4444, expiry 12/28",
+      "pii": [
+        {
+          "class": "card",
+          "value": "5555-5555-5555-4444",
+          "expected": "************4444"
+        }
+      ],
+      "keep": [
+        "expiry 12/28"
+      ]
+    },
+    {
+      "id": "card-03",
+      "lang": "hinglish",
+      "text": "card 4000056655665556 se paisa kat gaya",
+      "pii": [
+        {
+          "class": "card",
+          "value": "4000056655665556",
+          "expected": "************5556"
+        }
+      ],
+      "keep": [
+        "se paisa kat gaya"
+      ]
+    },
+    {
+      "id": "aadhaar-01",
+      "lang": "en",
+      "text": "My Aadhaar is 2345 6789 0123",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "2345 6789 0123",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "My Aadhaar is"
+      ]
+    },
+    {
+      "id": "aadhaar-02",
+      "lang": "hinglish",
+      "text": "meri aadhaar number 3456 7890 1234 hai, KYC ke liye",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "3456 7890 1234",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "KYC ke liye"
+      ]
+    },
+    {
+      "id": "aadhaar-03",
+      "lang": "hi",
+      "text": "आधार संख्या २३४५ ६७८९ ०१२३ है",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "२३४५ ६७८९ ०१२३",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "आधार संख्या"
+      ]
+    },
+    {
+      "id": "pan-01",
+      "lang": "en",
+      "text": "PAN: ABCDE1234F",
+      "pii": [
+        {
+          "class": "pan",
+          "value": "ABCDE1234F",
+          "expected": "[PAN]"
+        }
+      ],
+      "keep": [
+        "PAN:"
+      ]
+    },
+    {
+      "id": "pan-02",
+      "lang": "hinglish",
+      "text": "meri PAN FGHIJ5678K hai, income tax ke liye",
+      "pii": [
+        {
+          "class": "pan",
+          "value": "FGHIJ5678K",
+          "expected": "[PAN]"
+        }
+      ],
+      "keep": [
+        "income tax ke liye"
+      ]
+    },
+    {
+      "id": "pan-03",
+      "lang": "en",
+      "text": "Attach PAN card ABCPD1234E and Aadhaar 4567 8901 2345",
+      "pii": [
+        {
+          "class": "pan",
+          "value": "ABCPD1234E",
+          "expected": "[PAN]"
+        },
+        {
+          "class": "aadhaar",
+          "value": "4567 8901 2345",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "Attach PAN card"
+      ]
+    },
+    {
+      "id": "bank-01",
+      "lang": "en",
+      "text": "Refund to A/c no 12345678901 IFSC ABCD0123456",
+      "pii": [
+        {
+          "class": "account",
+          "value": "12345678901",
+          "expected": "*********01"
+        },
+        {
+          "class": "ifsc",
+          "value": "ABCD0123456",
+          "expected": "[IFSC]"
+        }
+      ],
+      "keep": [
+        "Refund to"
+      ]
+    },
+    {
+      "id": "bank-02",
+      "lang": "hinglish",
+      "text": "bank account number 50100123456 aur IFSC code WXYZ0ABC123 hai",
+      "pii": [
+        {
+          "class": "account",
+          "value": "50100123456",
+          "expected": "*********56"
+        },
+        {
+          "class": "ifsc",
+          "value": "WXYZ0ABC123",
+          "expected": "[IFSC]"
+        }
+      ],
+      "keep": [
+        "aur IFSC code"
+      ]
+    },
+    {
+      "id": "bank-03",
+      "lang": "en",
+      "text": "A/c 987654321 (IFSC: PQRS0123AB1)",
+      "pii": [
+        {
+          "class": "account",
+          "value": "987654321",
+          "expected": "*******21"
+        },
+        {
+          "class": "ifsc",
+          "value": "PQRS0123AB1",
+          "expected": "[IFSC]"
+        }
+      ],
+      "keep": [
+        "A/c"
+      ]
+    },
+    {
+      "id": "multi-01",
+      "lang": "en",
+      "text": "Ticket: mail t.demo@mail.example.test, mobile 98000 00033, PAN KLMNO4321P, order 7788 and Rs 1,29,900 refund",
+      "pii": [
+        {
+          "class": "email",
+          "value": "t.demo@mail.example.test",
+          "expected": "t***@m***.example.test"
+        },
+        {
+          "class": "phone",
+          "value": "98000 00033",
+          "expected": "********33"
+        },
+        {
+          "class": "pan",
+          "value": "KLMNO4321P",
+          "expected": "[PAN]"
+        }
+      ],
+      "keep": [
+        "order 7788",
+        "Rs 1,29,900 refund"
+      ]
+    },
+    {
+      "id": "pan-04",
+      "lang": "en",
+      "text": "My PAN is qrstu2345v for the refund form",
+      "pii": [
+        {
+          "class": "pan",
+          "value": "qrstu2345v",
+          "expected": "[PAN]"
+        }
+      ],
+      "keep": [
+        "for the refund form"
+      ]
+    },
+    {
+      "id": "pan-05",
+      "lang": "hinglish",
+      "text": "Mera PAN FgHiJ5678k hai, invoice bhej do",
+      "pii": [
+        {
+          "class": "pan",
+          "value": "FgHiJ5678k",
+          "expected": "[PAN]"
+        }
+      ],
+      "keep": [
+        "invoice bhej do"
+      ]
+    },
+    {
+      "id": "ifsc-04",
+      "lang": "en",
+      "text": "Send it to IFSC mnop0123456 please",
+      "pii": [
+        {
+          "class": "ifsc",
+          "value": "mnop0123456",
+          "expected": "[IFSC]"
+        }
+      ],
+      "keep": [
+        "Send it to IFSC",
+        "please"
+      ]
+    },
+    {
+      "id": "phone-08",
+      "lang": "en",
+      "text": "Call me on 98765  43211 after lunch",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98765  43211",
+          "expected": "********11"
+        }
+      ],
+      "keep": [
+        "after lunch"
+      ]
+    },
+    {
+      "id": "phone-09",
+      "lang": "en",
+      "text": "My number is 98765.43212, call anytime",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98765.43212",
+          "expected": "********12"
+        }
+      ],
+      "keep": [
+        "call anytime"
+      ]
+    },
+    {
+      "id": "phone-10",
+      "lang": "en",
+      "text": "Office landline (022) 2345 6789 is open all day",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "(022) 2345 6789",
+          "expected": "*********89"
+        }
+      ],
+      "keep": [
+        "is open all day"
+      ]
+    },
+    {
+      "id": "aadhaar-04",
+      "lang": "en",
+      "text": "Aadhaar 7890  1234  5678 is linked to my account",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "7890  1234  5678",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "is linked to my account"
+      ]
+    },
+    {
+      "id": "phone-nbsp-01",
+      "lang": "en",
+      "text": "Call 98701\u00a054321 after lunch",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98701\u00a054321",
+          "expected": "********21"
+        }
+      ],
+      "keep": [
+        "after lunch"
+      ]
+    },
+    {
+      "id": "phone-tab-01",
+      "lang": "en",
+      "text": "Call 98702\t54322 after lunch",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98702\t54322",
+          "expected": "********22"
+        }
+      ],
+      "keep": [
+        "after lunch"
+      ]
+    },
+    {
+      "id": "phone-spaced-hyphen-01",
+      "lang": "en",
+      "text": "Call 98703 - 54323 after lunch",
+      "pii": [
+        {
+          "class": "phone",
+          "value": "98703 - 54323",
+          "expected": "********23"
+        }
+      ],
+      "keep": [
+        "after lunch"
+      ]
+    },
+    {
+      "id": "aadhaar-nbsp-01",
+      "lang": "en",
+      "text": "My Aadhaar is 3456\u00a07890\u00a02345 for the form",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "3456\u00a07890\u00a02345",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "for the form"
+      ]
+    },
+    {
+      "id": "aadhaar-tab-01",
+      "lang": "en",
+      "text": "My Aadhaar is 4567\t8901\t3456 for the form",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "4567\t8901\t3456",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "for the form"
+      ]
+    },
+    {
+      "id": "aadhaar-newline-01",
+      "lang": "en",
+      "text": "aadhaar 1234\n5678\n9012\nplease verify",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "1234\n5678\n9012",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "please verify"
+      ]
+    },
+    {
+      "id": "aadhaar-lower-01",
+      "lang": "en",
+      "text": "my aadhaar 2468 1357 9024 is linked",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "2468 1357 9024",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "is linked"
+      ]
+    },
+    {
+      "id": "aadhaar-adhaar-01",
+      "lang": "en",
+      "text": "adhaar 1357 2468 0246 is linked",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "1357 2468 0246",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "is linked"
+      ]
+    },
+    {
+      "id": "aadhaar-aadhar-01",
+      "lang": "en",
+      "text": "Aadhar 9753 1864 2086 is linked",
+      "pii": [
+        {
+          "class": "aadhaar",
+          "value": "9753 1864 2086",
+          "expected": "[AADHAAR]"
+        }
+      ],
+      "keep": [
+        "is linked"
+      ]
+    }
+  ],
+  "negatives": [
+    {
+      "id": "neg-01",
+      "lang": "en",
+      "text": "Order 4410 shipped on 14/12/2026, total Rs 42,990.",
+      "pii": [],
+      "keep": [
+        "Order 4410",
+        "14/12/2026",
+        "Rs 42,990"
+      ]
+    },
+    {
+      "id": "neg-02",
+      "lang": "en",
+      "text": "Order number 482913 is delayed; AWB 12345678 is not moving.",
+      "pii": [],
+      "keep": [
+        "482913",
+        "12345678"
+      ]
+    },
+    {
+      "id": "neg-03",
+      "lang": "en",
+      "text": "Refund of ₹1,29,900 and INR 5,000.00 is pending",
+      "pii": [],
+      "keep": [
+        "₹1,29,900",
+        "INR 5,000.00"
+      ]
+    },
+    {
+      "id": "neg-04",
+      "lang": "en",
+      "text": "Delivery between 10:30 and 12:45 on 2026-12-14",
+      "pii": [],
+      "keep": [
+        "10:30",
+        "12:45",
+        "2026-12-14"
+      ]
+    },
+    {
+      "id": "neg-05",
+      "lang": "en",
+      "text": "Ticket 560001 is still open",
+      "pii": [],
+      "keep": [
+        "560001"
+      ]
+    },
+    {
+      "id": "neg-06",
+      "lang": "en",
+      "text": "SKU AB-1234-XY and model X200-PRO are out of stock",
+      "pii": [],
+      "keep": [
+        "AB-1234-XY",
+        "X200-PRO"
+      ]
+    },
+    {
+      "id": "neg-07",
+      "lang": "hinglish",
+      "text": "Mera order abhi tak nahi aaya, kab tak milega?",
+      "pii": [],
+      "keep": [
+        "Mera order abhi tak nahi aaya, kab tak milega?"
+      ]
+    },
+    {
+      "id": "neg-08",
+      "lang": "en",
+      "text": "Invoice INV-2026-0042 dated 05-11-2026 for qty 12 at Rs 1,250",
+      "pii": [],
+      "keep": [
+        "INV-2026-0042",
+        "05-11-2026",
+        "Rs 1,250"
+      ]
+    },
+    {
+      "id": "neg-09",
+      "lang": "hi",
+      "text": "मेरा ऑर्डर ४४१० अभी तक नहीं आया",
+      "pii": [],
+      "keep": [
+        "४४१०"
+      ]
+    },
+    {
+      "id": "neg-10",
+      "lang": "en",
+      "text": "Order 12345678 qty 3 at 10:30 AM, weight 2.5 kg",
+      "pii": [],
+      "keep": [
+        "12345678",
+        "10:30 AM",
+        "2.5 kg"
+      ]
+    },
+    {
+      "id": "neg-11",
+      "lang": "en",
+      "text": "Orders 1234567  and 7654321 are both late, AWB 12345678  AWB 87654321 too",
+      "pii": [],
+      "keep": [
+        "1234567  and 7654321",
+        "12345678  AWB 87654321"
+      ]
+    },
+    {
+      "id": "neg-12",
+      "lang": "en",
+      "text": "Shipped on 14/12/2026 10:30:45 and again 2026-12-14 10:30 from the hub",
+      "pii": [],
+      "keep": [
+        "14/12/2026 10:30:45",
+        "2026-12-14 10:30"
+      ]
+    },
+    {
+      "id": "neg-13",
+      "lang": "en",
+      "text": "Total 1234.50 for 2 items, price 98765.43 per unit",
+      "pii": [],
+      "keep": [
+        "1234.50",
+        "98765.43"
+      ]
+    },
+    {
+      "id": "neg-14",
+      "lang": "en",
+      "text": "Tickets 12345\n67890 are two different cases",
+      "pii": [],
+      "keep": [
+        "12345\n67890"
+      ]
+    },
+    {
+      "id": "neg-15",
+      "lang": "en",
+      "text": "Shipped on 14/12/2026\n10:30:45 from the hub",
+      "pii": [],
+      "keep": [
+        "14/12/2026\n10:30:45"
+      ]
+    },
+    {
+      "id": "neg-16",
+      "lang": "en",
+      "text": "Invoice INV-2026-1207 and PO 4410-22 were raised",
+      "pii": [],
+      "keep": [
+        "INV-2026-1207",
+        "4410-22"
+      ]
+    }
+  ]
+}

@@ -91,7 +91,7 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
   (a seeded local Postgres schema with invented customers).
 
 ### RED-AUDIT PII redaction audit and fixes
-- **Status:** todo
+- **Status:** planned (plan: .claude/reports/red-audit-plan.md, gaps: .claude/reports/red-audit-gaps.md; ADR-0024 and Q1 to Q6 need Ajit)
 - **Branch:** `feat/red-audit-pii`
 - **Needs:** nothing
 - **Spec:** CLAUDE.md rule 5, ADR-0012, `docs/decisions-log.md` (M4.5 privacy entries).
