@@ -172,6 +172,24 @@ def test_the_model_classifies_what_rules_cannot_and_running_twice_changes_nothin
     assert count == 1
 
 
+def test_an_llm_classification_is_stored_with_prompt_version_5_and_the_log_says_v5(
+    app_engine: Engine,
+    owner_engine: Engine,
+    store: ObjectStore,
+    admin: Admin,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _, account = admin
+    message = feed_raw(app_engine, store, account, PARCEL % uuid4().hex.encode())
+    with caplog.at_level(logging.INFO):
+        classify_all(app_engine, store, model(PARCEL_ANSWER))
+    found = row(owner_engine, message)
+    assert (found.method, found.prompt_version) == ("llm", 5)
+    calls = [r.getMessage() for r in caplog.records if "llm_call" in r.getMessage()]
+    assert calls and all("prompt=classify" in c and "v=5" in c for c in calls)
+    assert "never arrived" not in caplog.text
+
+
 def test_with_no_model_unclear_mail_goes_to_a_person_under_other(
     app_engine: Engine, owner_engine: Engine, store: ObjectStore, admin: Admin
 ) -> None:
