@@ -57,8 +57,8 @@ def test_the_script_has_a_customers_command() -> None:
 
 def test_the_reader_reference_is_a_secret_path_never_a_dsn() -> None:
     reference = customer_db.reader_dsn_reference()
-    assert reference.startswith("file:")
-    assert ".secrets" in reference.replace("\\", "/")
+    # a name the platform's secrets resolver accepts, not a path (ADR-0023)
+    assert reference == "file:demo-customers-reader"
     assert "postgresql://" not in reference
     assert "@" not in reference
 
