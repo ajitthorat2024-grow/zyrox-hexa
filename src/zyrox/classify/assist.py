@@ -9,6 +9,7 @@ ids, a model name and a yes/no only.
 
 import json
 import logging
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
@@ -16,11 +17,13 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine, text
 
+from zyrox.classify.known_names import known_names_from
 from zyrox.classify.service import KIND, MAX_TEXT_CHARS
 from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
-from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
+from zyrox.guardrails import INJECTION_THRESHOLD, injection_score
+from zyrox.guardrails.redact import redact
 from zyrox.llm import LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
 from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError
@@ -41,6 +44,8 @@ def write_notes(
     llm: LlmClient,
     today: date,
     stats: list[CallStat] | None = None,
+    *,
+    known_names: Sequence[str] = (),
 ) -> AssistAnswer | None:
     """The notes for one email, or None when it must not (or cannot) be done."""
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
@@ -49,7 +54,7 @@ def write_notes(
     data = {
         "mailbox_kind": KIND["personal"],
         "today": today.isoformat(),
-        "email": fence(mask_pii(content)),
+        "email": fence(redact(content, known_names=known_names).text),
     }
     return timed_json(llm, stats, "assist", data, AssistAnswer)[0]
 
@@ -60,7 +65,7 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
         with tenant_session(engine, job.tenant_id) as session:
             row = session.execute(
                 text(
-                    "select m.subject, m.text_ref, a.mailbox_type, c.action_level,"
+                    "select m.subject, m.from_name, m.text_ref, a.mailbox_type, c.action_level,"
                     " n.id as done from inbound_messages m"
                     " join channel_accounts a on a.id = m.channel_account_id"
                     " join classifications c on c.inbound_message_id = m.id"
@@ -80,7 +85,14 @@ def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
         stats: list[CallStat] = []
         try:
-            answer = write_notes(row.subject, body, llm, datetime.now(UTC).date(), stats)
+            answer = write_notes(
+                row.subject,
+                body,
+                llm,
+                datetime.now(UTC).date(),
+                stats,
+                known_names=known_names_from(row.from_name),
+            )
             trace_calls(job.tenant_id, "personal", llm.model, None, stats)
         except LlmOutputInvalid:
             trace_calls(job.tenant_id, "personal", llm.model, None, stats)

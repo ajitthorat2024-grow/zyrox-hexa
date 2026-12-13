@@ -79,3 +79,49 @@ def test_the_api_app_attaches_the_filter_to_the_uvicorn_access_logger() -> None:
     assert any(
         isinstance(f, RedactQueryFilter) for f in logging.getLogger("uvicorn.access").filters
     )
+
+
+# ---- RED-AUDIT PR c: the mail search text can be an email address or a phone number ------------
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "asha.demo@mail.example.test",
+        "asha.demo%40mail.example.test",
+        "98765%2043210",
+        "%2B919876543210",
+        "98765+43210",
+    ],
+)
+def test_the_mail_search_text_is_redacted_in_the_access_log(value: str) -> None:
+    record = access_record(f"/api/v1/messages?q={value}&limit=20&topic=Refunds")
+    assert RedactQueryFilter().filter(record) is True
+    line = record.getMessage()
+    assert value not in line and "q=REDACTED" in line
+    assert "limit=20" in line and "topic=Refunds" in line
+    assert "/api/v1/messages?" in line and line.endswith("302")
+
+
+def test_q_is_in_the_sensitive_list_and_q_in_any_position_is_redacted() -> None:
+    from zyrox.common.log_redaction import SENSITIVE_PARAMS
+
+    assert "q" in SENSITIVE_PARAMS
+    record = access_record("/api/v1/messages?limit=5&q=9876543210")
+    RedactQueryFilter().filter(record)
+    assert "9876543210" not in record.getMessage() and "limit=5" in record.getMessage()
+
+
+def test_names_that_only_end_in_q_or_start_with_q_are_not_redacted() -> None:
+    record = access_record("/x?sq=keep1&qty=keep2&q=gone")
+    RedactQueryFilter().filter(record)
+    line = record.getMessage()
+    assert "sq=keep1" in line and "qty=keep2" in line and "q=REDACTED" in line
+
+
+def test_the_api_app_redacts_the_mail_search_text_through_the_uvicorn_access_logger() -> None:
+    import apps.api.main  # noqa: F401
+
+    record = access_record("/api/v1/messages?q=asha.demo@mail.example.test")
+    logging.getLogger("uvicorn.access").filter(record)
+    assert "asha.demo" not in record.getMessage()

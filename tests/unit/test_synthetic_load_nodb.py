@@ -201,6 +201,7 @@ def row(source: str, *, truth: str = "Delivery", first_ai: str = "Delivery") -> 
         truth=truth,
         first_ai=first_ai,
         subject="Invented subject",
+        from_name=None,
         text_ref=None,
         mailbox_type="company",
         method="llm",

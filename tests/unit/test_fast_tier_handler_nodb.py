@@ -47,6 +47,7 @@ class FakeSession:
                     state="ready",
                     subject=SUBJECT,
                     text_ref="body-ref",
+                    from_name="Sender Example",
                     done=None,
                     mailbox_type="company",
                 )

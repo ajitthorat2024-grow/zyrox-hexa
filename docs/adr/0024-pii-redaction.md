@@ -47,3 +47,17 @@ More known limits, found in review and not fixed in code:
 - After a greeting, a following capitalised word such as "Today" can be masked together with the name (harmless over-masking).
 
 A capitalised stop word after real name words ends the name ("Hello Asha Please check" gives "Hello [NAME] Please check"); only a team or role word (support, team, desk, care, service, sales, admin, helpdesk, billing, accounts, customer, valued) cancels the whole match. After a sign-off, a sentence starter (the, this, I, we, my, our, tomorrow, today, please, thank) is not treated as a name.
+
+## Status of PR c (enforcement at the door)
+Done in PR c:
+- A prompt file may list `untrusted: [..]`; `prompts.load` returns it as `Prompt.untrusted` and refuses a list that is not strings or names no `{{placeholder}}`. `classify` and `assist` list `email` (prompt versions unchanged: 5 and 2). A unit test fails for any prompt with an `{{email}}` field and no `untrusted` list.
+- `LlmClient.complete_json_traced` redacts every listed field before the first attempt, so retries send the same masked text. This is a safety net after the caller's names-aware pass: masking runs in the caller first (with the sender name) and again in the client, and the second pass is idempotent; a listed field missing from the data raises `PromptError` before the model is called.
+- `decide` and `write_notes` take `known_names`; the classify and assist handlers pass `inbound_messages.from_name`. The matched customer name is not passed yet: the customer link runs after classify, so no name exists at that point (open for PR e if wanted).
+- `classifications.reason` and `corrections.reason` are masked with `redact()` on write; the embedder input is `redact(subject + " " + body)`. `assistant_notes` stay as the model wrote them (by design; the prompt was masked).
+- `q` is a redacted access-log parameter (the filter was already attached to `uvicorn.access`).
+
+- One helper, `zyrox.classify.known_names.known_names_from`, turns `from_name` into `known_names` for the classify handler, the assist handler and the eval (`evaluate`), so the eval prompt equals the production prompt.
+- A guard test (`tests/unit/test_prompt_placeholders.py`) holds an allow-list of prompt placeholders and fails when a new one appears that is not listed as untrusted or reviewed as safe.
+- Embedding drift: `email_embeddings` rows created before PR c were built from unmasked text; new rows are built from masked text. Retraining the fast model later cleans this up.
+
+Remains: `llm_calls` counts and the AI Health tile (PR d); the 90-day purge check and exporters (Langfuse, OpenTelemetry) taking only the redacted prompt, when they exist (PR e).

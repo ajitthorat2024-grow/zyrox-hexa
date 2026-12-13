@@ -18,6 +18,7 @@ import json
 import logging
 import time
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any, Literal, cast
@@ -30,6 +31,7 @@ from zyrox.classify import entities as ent
 from zyrox.classify import rules
 from zyrox.classify.fast import FastModel, ensure_vector
 from zyrox.classify.fast import load as load_fast
+from zyrox.classify.known_names import known_names_from
 from zyrox.classify.topics import (
     ACTION_LEVELS,
     OTHER,
@@ -41,7 +43,8 @@ from zyrox.classify.topics import (
 from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
-from zyrox.guardrails import INJECTION_THRESHOLD, injection_score, mask_pii
+from zyrox.guardrails import INJECTION_THRESHOLD, injection_score
+from zyrox.guardrails.redact import redact
 from zyrox.llm import Embedder, LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
 from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError, enqueue
@@ -130,6 +133,7 @@ def decide(
     stats: list[CallStat] | None = None,
     fast: FastModel | None = None,
     vector: list[float] | None = None,
+    known_names: Sequence[str] = (),  # sender and customer names, hidden anywhere in the text
 ) -> Decision:
     content = f"{subject}\n{body}"[:MAX_TEXT_CHARS]
     company = mailbox_type == "company"
@@ -177,7 +181,7 @@ def decide(
         "mailbox_kind": KIND[mailbox_type],
         "topics": topic_lines(topics, described or {}),
         "intents": intent_lines(mailbox_type),
-        "email": fence(mask_pii(content)),
+        "email": fence(redact(content, known_names=known_names).text),
     }
     answers: list[Any] = []
     try:
@@ -238,7 +242,8 @@ def make_handler(
         with tenant_session(engine, job.tenant_id) as session:
             row = session.execute(
                 text(
-                    "select m.state, m.subject, m.text_ref, c.id as done, a.mailbox_type"
+                    "select m.state, m.subject, m.text_ref, m.from_name, c.id as done,"
+                    " a.mailbox_type"
                     " from inbound_messages m"
                     " join channel_accounts a on a.id = m.channel_account_id"
                     " left join classifications c on c.inbound_message_id = m.id where m.id = :i"
@@ -258,10 +263,15 @@ def make_handler(
         if row.text_ref:
             body = str(json.loads(store.get(row.text_ref)).get("reply", ""))
 
+        names = known_names_from(row.from_name)
         started = time.perf_counter()
         vector = (
             ensure_vector(
-                engine, embedder, job.tenant_id, message_id, mask_pii(row.subject + " " + body)
+                engine,
+                embedder,
+                job.tenant_id,
+                message_id,
+                redact(row.subject + " " + body, known_names=names).text,
             )
             if embedder is not None
             else None
@@ -282,6 +292,7 @@ def make_handler(
                 stats=stats,
                 fast=fast,
                 vector=vector,
+                known_names=names,
             )
         except LlmUnavailable as error:
             trace_calls(job.tenant_id, mailbox_type, llm.model, None, stats)
@@ -321,7 +332,7 @@ def make_handler(
                     "conf": decision.confidence,
                     "method": decision.method,
                     "np": decision.needs_person,
-                    "reason": decision.reason[:200],
+                    "reason": redact(decision.reason).text[:200],
                     "flags": json.dumps(decision.flags),
                     "model": decision.model,
                     "pv": decision.prompt_version,

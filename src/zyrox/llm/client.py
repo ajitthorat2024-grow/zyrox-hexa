@@ -21,6 +21,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from zyrox.common.config import Settings, get_settings
+from zyrox.guardrails.redact import redact
 from zyrox.llm import prompts
 
 log = logging.getLogger("zyrox.llm")
@@ -185,6 +186,7 @@ class LlmClient:
     ) -> tuple[T, CallInfo]:
         """Like `complete_json`, also saying how many tries and how long it took."""
         prompt = prompts.load(prompt_id, self._prompt_dir)
+        data = _masked(prompt, data)  # ADR-0024: the model never sees raw personal data
         messages: list[Message] = [
             {"role": "system", "content": prompt.render_system(data)},
             {"role": "user", "content": prompt.render_user(data)},
@@ -215,6 +217,19 @@ class LlmClient:
             except (ValidationError, json.JSONDecodeError):
                 log.warning("llm_invalid_output prompt=%s attempt=%d", prompt.id, attempt + 1)
         raise LlmOutputInvalid(f"prompt '{prompt.id}' gave no valid answer")
+
+
+def _masked(prompt: prompts.Prompt, data: dict[str, Any]) -> dict[str, Any]:
+    """A copy of `data` with every field the prompt declares untrusted redacted, before the first
+    attempt, so every retry sends the same masked text. This is a safety net: the caller has
+    already masked the text with its known names, and this pass runs again over that result. The
+    second pass is idempotent (a `[NAME]` placeholder is not masked again)."""
+    out = dict(data)
+    for name in prompt.untrusted:
+        if name not in data:
+            raise prompts.PromptError(f"missing value for untrusted placeholder '{name}'")
+        out[name] = redact(str(data[name])).text
+    return out
 
 
 def get_client(

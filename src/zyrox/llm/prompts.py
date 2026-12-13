@@ -28,6 +28,7 @@ class Prompt:
     version: int
     system: str
     user: str
+    untrusted: tuple[str, ...] = ()  # placeholders that carry mail text: the client redacts them
 
     def render_system(self, data: dict[str, Any]) -> str:
         return _fill(self.system, data)
@@ -71,4 +72,17 @@ def load(prompt_id: str, directory: Path | None = None) -> Prompt:
         or not isinstance(raw.get("user"), str)
     ):
         raise PromptError(f"prompt '{prompt_id}' needs id, integer version, system and user")
-    return Prompt(prompt_id, raw["version"], raw["system"], raw["user"])
+    untrusted = _untrusted(prompt_id, raw)
+    return Prompt(prompt_id, raw["version"], raw["system"], raw["user"], untrusted)
+
+
+def _untrusted(prompt_id: str, raw: dict[str, Any]) -> tuple[str, ...]:
+    """The optional `untrusted` list. Fails closed: a typo must not leave a real field open."""
+    listed = raw.get("untrusted", [])
+    if not isinstance(listed, list) or not all(isinstance(n, str) for n in listed):
+        raise PromptError(f"prompt '{prompt_id}': untrusted must be a list of placeholder names")
+    known = set(_PLACEHOLDER.findall(raw["system"] + "\n" + raw["user"]))
+    unknown = [n for n in listed if n not in known]
+    if unknown:
+        raise PromptError(f"prompt '{prompt_id}': untrusted names no placeholder: {unknown}")
+    return tuple(listed)
