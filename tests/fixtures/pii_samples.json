@@ -1,5 +1,5 @@
 {
-  "_note": "Invented data only (ADR-0012). Reserved example domains, fake numbers in valid formats. 'expected' is the exact masked string the engine must produce for that value.",
+  "_note": "Invented data only (ADR-0012). Reserved example domains, fake numbers in valid formats, fictional names and made-up street text. 'expected' is the exact masked string the engine must produce for that value. Optional 'known_names' is passed to redact(known_names=...) for that sample.",
   "positives": [
     {
       "id": "email-01",
@@ -611,11 +611,11 @@
     {
       "id": "phone-nbsp-01",
       "lang": "en",
-      "text": "Call 98701\u00a054321 after lunch",
+      "text": "Call 98701 54321 after lunch",
       "pii": [
         {
           "class": "phone",
-          "value": "98701\u00a054321",
+          "value": "98701 54321",
           "expected": "********21"
         }
       ],
@@ -656,11 +656,11 @@
     {
       "id": "aadhaar-nbsp-01",
       "lang": "en",
-      "text": "My Aadhaar is 3456\u00a07890\u00a02345 for the form",
+      "text": "My Aadhaar is 3456 7890 2345 for the form",
       "pii": [
         {
           "class": "aadhaar",
-          "value": "3456\u00a07890\u00a02345",
+          "value": "3456 7890 2345",
           "expected": "[AADHAAR]"
         }
       ],
@@ -741,6 +741,641 @@
       ],
       "keep": [
         "is linked"
+      ]
+    },
+    {
+      "id": "name-greeting-01",
+      "lang": "en",
+      "text": "Dear Asha Verma, your refund is approved.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Asha Verma",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "your refund is approved"
+      ]
+    },
+    {
+      "id": "name-myname-01",
+      "lang": "en",
+      "text": "My name is Neha Kulkarni and I want to cancel order 5521.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Neha Kulkarni",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "I want to cancel order 5521"
+      ]
+    },
+    {
+      "id": "name-honorific-mr-01",
+      "lang": "en",
+      "text": "Please address the cheque to Mr. Vikram Bedi before Friday.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Vikram Bedi",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Please address the cheque to Mr.",
+        "before Friday"
+      ]
+    },
+    {
+      "id": "name-honorific-dr-01",
+      "lang": "en",
+      "text": "Dr. Imran Qureshi will review the report tomorrow.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Imran Qureshi",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "will review the report tomorrow"
+      ]
+    },
+    {
+      "id": "name-signature-01",
+      "lang": "en",
+      "text": "Thanks for the quick help.\nRegards,\nPriya Nair",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Priya Nair",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Thanks for the quick help.",
+        "Regards,"
+      ]
+    },
+    {
+      "id": "name-signature-02",
+      "lang": "en",
+      "text": "Please confirm the slot. Best regards, Tanvi Joshi",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Tanvi Joshi",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Please confirm the slot.",
+        "Best regards,"
+      ]
+    },
+    {
+      "id": "name-field-01",
+      "lang": "en",
+      "text": "Customer name: Farah Ansari\nOrder: 4410",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Farah Ansari",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Customer name:",
+        "Order: 4410"
+      ]
+    },
+    {
+      "id": "name-known-sender-01",
+      "lang": "en",
+      "text": "Leela Menon wrote that the parcel is damaged. Please check with leela menon again.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Leela Menon",
+          "expected": "[NAME]"
+        },
+        {
+          "class": "name",
+          "value": "leela menon",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "wrote that the parcel is damaged",
+        "Please check with",
+        "again."
+      ],
+      "known_names": [
+        "Leela Menon"
+      ]
+    },
+    {
+      "id": "name-known-customer-01",
+      "lang": "en",
+      "text": "Account holder RAJIV PILLAI asked for a statement.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "RAJIV PILLAI",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Account holder",
+        "asked for a statement."
+      ],
+      "known_names": [
+        "Rajiv Pillai"
+      ]
+    },
+    {
+      "id": "name-with-phone-01",
+      "lang": "en",
+      "text": "Dear Bhavna Reddy, we called 9811122233 twice.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Bhavna Reddy",
+          "expected": "[NAME]"
+        },
+        {
+          "class": "phone",
+          "value": "9811122233",
+          "expected": "********33"
+        }
+      ],
+      "keep": [
+        "we called",
+        "twice."
+      ]
+    },
+    {
+      "id": "name-hinglish-01",
+      "lang": "hinglish",
+      "text": "Mera naam Rohan Gupta hai, order 4410 abhi tak nahi aaya.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Rohan Gupta",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "hai, order 4410 abhi tak nahi aaya."
+      ]
+    },
+    {
+      "id": "name-hinglish-02",
+      "lang": "hinglish",
+      "text": "Kunal ji, aapka order kal tak pahunch jayega.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Kunal",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "ji, aapka order kal tak pahunch jayega."
+      ]
+    },
+    {
+      "id": "name-hinglish-03",
+      "lang": "hinglish",
+      "text": "Namaste Sunil Chopra ji, aapki payment mil gayi hai.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Sunil Chopra",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Namaste",
+        "ji, aapki payment mil gayi hai."
+      ]
+    },
+    {
+      "id": "name-hinglish-04",
+      "lang": "hinglish",
+      "text": "Smt. Radha Kapoor ne bataya ki refund abhi nahi aaya.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Radha Kapoor",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Smt.",
+        "ne bataya ki refund abhi nahi aaya."
+      ]
+    },
+    {
+      "id": "name-hinglish-05",
+      "lang": "hinglish",
+      "text": "ishaan mehra ka order cancel kar do.",
+      "pii": [
+        {
+          "class": "name",
+          "value": "ishaan mehra",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "ka order cancel kar do."
+      ],
+      "known_names": [
+        "Ishaan Mehra"
+      ]
+    },
+    {
+      "id": "name-hindi-01",
+      "lang": "hi",
+      "text": "मेरा नाम राहुल वर्मा है और मेरा ऑर्डर 4410 है।",
+      "pii": [
+        {
+          "class": "name",
+          "value": "राहुल वर्मा",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "मेरा नाम",
+        "है और मेरा ऑर्डर 4410 है।"
+      ]
+    },
+    {
+      "id": "name-hindi-02",
+      "lang": "hi",
+      "text": "श्री सुरेश यादव ने रिफंड मांगा है।",
+      "pii": [
+        {
+          "class": "name",
+          "value": "सुरेश यादव",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "श्री",
+        "ने रिफंड मांगा है।"
+      ]
+    },
+    {
+      "id": "name-hindi-03",
+      "lang": "hi",
+      "text": "नमस्ते अनीता जोशी जी, आपका रिफंड हो गया है।",
+      "pii": [
+        {
+          "class": "name",
+          "value": "अनीता जोशी",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "नमस्ते",
+        "जी, आपका रिफंड हो गया है।"
+      ]
+    },
+    {
+      "id": "addr-flat-01",
+      "lang": "en",
+      "text": "I live at Flat 402, Sunrise Heights, Lake Road, Pune 411001. Please update it.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "Flat 402, Sunrise Heights, Lake Road, Pune 411001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "I live at",
+        "Please update it."
+      ]
+    },
+    {
+      "id": "addr-house-01",
+      "lang": "en",
+      "text": "Courier to House No. 12, Shanti Nagar, near Old Mill, Nashik 422001. Thank you.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "House No. 12, Shanti Nagar, near Old Mill, Nashik 422001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Courier to",
+        "Thank you."
+      ]
+    },
+    {
+      "id": "addr-plot-01",
+      "lang": "en",
+      "text": "Our home: Plot 18, Sector 9, Vashi Colony, Navi Mumbai 400703.\nPlease confirm.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "Plot 18, Sector 9, Vashi Colony, Navi Mumbai 400703",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Our home:",
+        "Please confirm."
+      ]
+    },
+    {
+      "id": "addr-label-01",
+      "lang": "en",
+      "text": "Delivery address: 7th Floor, Green Court, Ring Road, Surat 395007\nOrder 4410 is a gift.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "7th Floor, Green Court, Ring Road, Surat 395007",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Delivery address:",
+        "Order 4410 is a gift."
+      ]
+    },
+    {
+      "id": "addr-opp-01",
+      "lang": "en",
+      "text": "Visit us at Shop 14, Opp. City Mall, Station Road, Jaipur 302001.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "Shop 14, Opp. City Mall, Station Road, Jaipur 302001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Visit us at"
+      ]
+    },
+    {
+      "id": "addr-with-phone-01",
+      "lang": "en",
+      "text": "Deliver to Flat 9B, Palm Society, Sector 21, Noida 201301. Call 9811144455 before arriving.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "Flat 9B, Palm Society, Sector 21, Noida 201301",
+          "expected": "[ADDRESS]"
+        },
+        {
+          "class": "phone",
+          "value": "9811144455",
+          "expected": "********55"
+        }
+      ],
+      "keep": [
+        "Deliver to",
+        "Call",
+        "before arriving."
+      ]
+    },
+    {
+      "id": "addr-hinglish-01",
+      "lang": "hinglish",
+      "text": "Mera pata: Flat 12, Lotus Heights, Gandhi Nagar, Pune 411001\nPlease deliver kar dena.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "Flat 12, Lotus Heights, Gandhi Nagar, Pune 411001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Mera pata:",
+        "Please deliver kar dena."
+      ]
+    },
+    {
+      "id": "addr-hinglish-02",
+      "lang": "hinglish",
+      "text": "Delivery ke liye House 7, Shanti Colony, Opp. Green Park, Indore. Shukriya.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "House 7, Shanti Colony, Opp. Green Park, Indore",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Delivery ke liye",
+        "Shukriya."
+      ]
+    },
+    {
+      "id": "addr-hindi-01",
+      "lang": "hi",
+      "text": "पता: फ्लैट 12, गांधी नगर, पुणे 411001\nधन्यवाद",
+      "pii": [
+        {
+          "class": "address",
+          "value": "फ्लैट 12, गांधी नगर, पुणे 411001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "पता:"
+      ]
+    },
+    {
+      "id": "pin-cue-01",
+      "lang": "en",
+      "text": "My pin code is 411045, please check delivery.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "411045",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "My pin code is",
+        "please check delivery."
+      ]
+    },
+    {
+      "id": "pin-cue-02",
+      "lang": "en",
+      "text": "PIN: 110011\nOrder 4410",
+      "pii": [
+        {
+          "class": "address",
+          "value": "110011",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "PIN:",
+        "Order 4410"
+      ]
+    },
+    {
+      "id": "pin-hinglish-01",
+      "lang": "hinglish",
+      "text": "Mera pincode 560034 hai, jaldi bhejna.",
+      "pii": [
+        {
+          "class": "address",
+          "value": "560034",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Mera pincode",
+        "hai, jaldi bhejna."
+      ]
+    },
+    {
+      "id": "pin-hindi-01",
+      "lang": "hi",
+      "text": "मेरा पिन कोड 380015 है",
+      "pii": [
+        {
+          "class": "address",
+          "value": "380015",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "मेरा पिन कोड",
+        "है"
+      ]
+    },
+    {
+      "id": "name-lower-01",
+      "lang": "en",
+      "text": "hi rahul, please help with order 7781",
+      "pii": [
+        {
+          "class": "name",
+          "value": "rahul",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "please help with order 7781"
+      ]
+    },
+    {
+      "id": "name-four-words-01",
+      "lang": "en",
+      "text": "Hello Priya Nair Kumar Singh please check the refund",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Priya Nair Kumar Singh",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "please check the refund"
+      ]
+    },
+    {
+      "id": "name-hyphen-01",
+      "lang": "en",
+      "text": "Dear Mary-Ann Smith, the refund is late",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Mary-Ann Smith",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "the refund is late"
+      ]
+    },
+    {
+      "id": "name-apostrophe-01",
+      "lang": "en",
+      "text": "Dear D'Souza Rahul, your parcel has left",
+      "pii": [
+        {
+          "class": "name",
+          "value": "D'Souza Rahul",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "your parcel has left"
+      ]
+    },
+    {
+      "id": "name-signature-blank-01",
+      "lang": "en",
+      "text": "Please close the ticket.\nRegards,\n\nKiran Sharma",
+      "pii": [
+        {
+          "class": "name",
+          "value": "Kiran Sharma",
+          "expected": "[NAME]"
+        }
+      ],
+      "keep": [
+        "Please close the ticket.",
+        "Regards,"
+      ]
+    },
+    {
+      "id": "address-multiline-01",
+      "lang": "en",
+      "text": "Please deliver it. Address: 12 MG Road\nBangalore 560001",
+      "pii": [
+        {
+          "class": "address",
+          "value": "12 MG Road\nBangalore 560001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Please deliver it."
+      ]
+    },
+    {
+      "id": "address-multiline-02",
+      "lang": "en",
+      "text": "Courier to Flat 4B, Green Heights,\nMG Road, Pune 411001",
+      "pii": [
+        {
+          "class": "address",
+          "value": "Flat 4B, Green Heights,\nMG Road, Pune 411001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "Courier to"
+      ]
+    },
+    {
+      "id": "address-pin-spaced-01",
+      "lang": "en",
+      "text": "My PIN: 560 001 is the one",
+      "pii": [
+        {
+          "class": "address",
+          "value": "560 001",
+          "expected": "[ADDRESS]"
+        }
+      ],
+      "keep": [
+        "is the one"
       ]
     }
   ],
@@ -902,6 +1537,182 @@
       "keep": [
         "INV-2026-1207",
         "4410-22"
+      ]
+    },
+    {
+      "id": "neg-17",
+      "lang": "en",
+      "text": "Your Apple Watch Series 9 and Samsung Galaxy Tab are in stock.",
+      "pii": [],
+      "keep": [
+        "Apple Watch Series 9",
+        "Samsung Galaxy Tab"
+      ]
+    },
+    {
+      "id": "neg-18",
+      "lang": "en",
+      "text": "Dear Customer, your order 4410 has shipped.",
+      "pii": [],
+      "keep": [
+        "Dear Customer"
+      ]
+    },
+    {
+      "id": "neg-19",
+      "lang": "en",
+      "text": "Dear Sir/Madam, I want a refund for order 4410.",
+      "pii": [],
+      "keep": [
+        "Dear Sir/Madam"
+      ]
+    },
+    {
+      "id": "neg-20",
+      "lang": "en",
+      "text": "Thanks for the help.\nRegards,\nTeam Support",
+      "pii": [],
+      "keep": [
+        "Regards,\nTeam Support"
+      ]
+    },
+    {
+      "id": "neg-21",
+      "lang": "en",
+      "text": "Hello Support Team, my order is late.",
+      "pii": [],
+      "keep": [
+        "Hello Support Team"
+      ]
+    },
+    {
+      "id": "neg-22",
+      "lang": "en",
+      "text": "Our stores are in Pune, Mumbai and Delhi; Bangalore ships in two days.",
+      "pii": [],
+      "keep": [
+        "Pune, Mumbai and Delhi"
+      ]
+    },
+    {
+      "id": "neg-23",
+      "lang": "en",
+      "text": "Ticket 560034 is open and order 482913 was packed.",
+      "pii": [],
+      "keep": [
+        "560034",
+        "482913"
+      ]
+    },
+    {
+      "id": "neg-24",
+      "lang": "en",
+      "text": "Please deliver near the station before noon.",
+      "pii": [],
+      "keep": [
+        "near the station"
+      ]
+    },
+    {
+      "id": "neg-25",
+      "lang": "en",
+      "text": "Flat 20% off on all chargers this week. Plot twist: order 4410 arrived early.",
+      "pii": [],
+      "keep": [
+        "Flat 20% off",
+        "Plot twist"
+      ]
+    },
+    {
+      "id": "neg-26",
+      "lang": "en",
+      "text": "Best regards,\nZyrox Support Desk",
+      "pii": [],
+      "keep": [
+        "Zyrox Support Desk"
+      ]
+    },
+    {
+      "id": "neg-27",
+      "lang": "en",
+      "text": "Dear Valued Customer, thanks for choosing Zyrox Hexa.",
+      "pii": [],
+      "keep": [
+        "Dear Valued Customer",
+        "Zyrox Hexa"
+      ]
+    },
+    {
+      "id": "neg-28",
+      "lang": "hinglish",
+      "text": "Haan ji, theek hai, Delhi wala order kal aayega.",
+      "pii": [],
+      "keep": [
+        "Haan ji, theek hai"
+      ]
+    },
+    {
+      "id": "neg-29",
+      "lang": "hi",
+      "text": "नमस्ते ग्राहक जी, आपका ऑर्डर आ गया है।",
+      "pii": [],
+      "keep": [
+        "नमस्ते ग्राहक जी"
+      ]
+    },
+    {
+      "id": "neg-30",
+      "lang": "en",
+      "text": "Thanks, Order 123 is delayed",
+      "pii": [],
+      "keep": [
+        "Order 123 is delayed"
+      ]
+    },
+    {
+      "id": "neg-31",
+      "lang": "en",
+      "text": "Hi Please check my refund",
+      "pii": [],
+      "keep": [
+        "Please check my refund"
+      ]
+    },
+    {
+      "id": "neg-32",
+      "lang": "en",
+      "text": "Hello Refund team, status please",
+      "pii": [],
+      "keep": [
+        "Refund team"
+      ]
+    },
+    {
+      "id": "neg-33",
+      "lang": "en",
+      "text": "Hello Mumbai office, status please",
+      "pii": [],
+      "keep": [
+        "Mumbai office"
+      ]
+    },
+    {
+      "id": "neg-34",
+      "lang": "en",
+      "text": "Room 5 is free and Shop 24 offer ends today",
+      "pii": [],
+      "keep": [
+        "Room 5 is free",
+        "Shop 24 offer"
+      ]
+    },
+    {
+      "id": "neg-35",
+      "lang": "en",
+      "text": "Regards, Invoice attached for the month",
+      "pii": [],
+      "keep": [
+        "Invoice attached"
       ]
     }
   ]

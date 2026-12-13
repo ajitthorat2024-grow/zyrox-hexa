@@ -12,6 +12,7 @@ POSITIVES: list[dict[str, Any]] = DATA["positives"]
 NEGATIVES: list[dict[str, Any]] = DATA["negatives"]
 ALL = POSITIVES + NEGATIVES
 CLASSES = {"email", "phone", "card", "aadhaar", "pan", "upi", "ifsc", "account"}
+PR_B_CLASSES = {"name": "[NAME]", "address": "[ADDRESS]"}
 TOKENS = {"aadhaar": "[AADHAAR]", "pan": "[PAN]", "upi": "[UPI]", "ifsc": "[IFSC]"}
 RESERVED = (".example", ".test", "example.com")
 DEVANAGARI_DIGIT = re.compile(r"[\u0966-\u096f]")
@@ -22,9 +23,9 @@ def reserved(domain: str) -> bool:
     return d.endswith(RESERVED) or d == "example.com"
 
 
-def test_the_fixture_has_46_positives_and_16_negatives() -> None:
-    assert len(POSITIVES) == 46
-    assert len(NEGATIVES) == 16
+def test_the_fixture_has_85_positives_and_35_negatives() -> None:
+    assert len(POSITIVES) == 85
+    assert len(NEGATIVES) == 35
 
 
 def test_ids_and_texts_are_unique() -> None:
@@ -42,7 +43,7 @@ def test_every_positive_has_a_class_a_value_in_its_text_and_an_expected_mask() -
         assert sample["pii"], sample["id"]
         assert sample["lang"] in {"en", "hinglish", "hi"}
         for item in sample["pii"]:
-            assert item["class"] in CLASSES, sample["id"]
+            assert item["class"] in CLASSES | set(PR_B_CLASSES), sample["id"]
             assert item["value"] in sample["text"], sample["id"]
             assert item["expected"], sample["id"]
             assert item["value"] != item["expected"], sample["id"]
@@ -53,6 +54,28 @@ def test_full_token_classes_expect_their_exact_token() -> None:
         for item in sample["pii"]:
             if item["class"] in TOKENS:
                 assert item["expected"] == TOKENS[item["class"]], sample["id"]
+
+
+def test_name_and_address_items_expect_their_exact_token() -> None:
+    for sample in POSITIVES:
+        for item in sample["pii"]:
+            if item["class"] in PR_B_CLASSES:
+                assert item["expected"] == PR_B_CLASSES[item["class"]], sample["id"]
+
+
+def test_known_names_are_a_list_of_non_empty_strings_and_appear_in_the_text() -> None:
+    for sample in ALL:
+        names = sample.get("known_names", [])
+        assert isinstance(names, list), sample["id"]
+        for name in names:
+            assert isinstance(name, str) and name.strip(), sample["id"]
+            assert name.lower() in sample["text"].lower(), sample["id"]
+
+
+def test_name_and_address_have_enough_samples_for_a_recall_measure() -> None:
+    per_class = Counter(i["class"] for s in POSITIVES for i in s["pii"])
+    assert per_class["name"] >= 20
+    assert per_class["address"] >= 15
 
 
 def test_masked_expectations_never_hold_the_original() -> None:
@@ -93,12 +116,12 @@ def test_no_well_known_real_mail_provider_appears() -> None:
 
 def test_each_class_has_enough_samples() -> None:
     per_class = Counter(i["class"] for s in POSITIVES for i in s["pii"])
-    for cls in CLASSES:
+    for cls in CLASSES | set(PR_B_CLASSES):
         assert per_class[cls] >= 3, cls
 
 
 def test_hinglish_and_devanagari_samples_are_included() -> None:
-    assert sum(1 for s in POSITIVES if s["lang"] == "hinglish") >= 7
+    assert sum(1 for s in POSITIVES if s["lang"] == "hinglish") >= 14
     assert sum(1 for s in POSITIVES if s["lang"] == "hi") >= 3
     assert any(DEVANAGARI_DIGIT.search(s["text"]) for s in POSITIVES)
     assert any(DEVANAGARI_DIGIT.search(s["text"]) for s in NEGATIVES)
@@ -106,3 +129,16 @@ def test_hinglish_and_devanagari_samples_are_included() -> None:
 
 def test_some_samples_combine_several_classes() -> None:
     assert sum(1 for s in POSITIVES if len({i["class"] for i in s["pii"]}) >= 2) >= 3
+
+
+def test_names_in_the_fixture_are_plain_words_not_mail_addresses() -> None:
+    for sample in POSITIVES:
+        for item in sample["pii"]:
+            if item["class"] == "name":
+                assert "@" not in item["value"], sample["id"]
+
+
+def test_negatives_include_the_name_and_address_traps() -> None:
+    blob = " ".join(s["text"] for s in NEGATIVES)
+    for trap in ("Dear Customer", "Sir/Madam", "Team Support", "near the station", "Flat 20%"):
+        assert trap in blob, trap
