@@ -1,18 +1,15 @@
 """G3 before the LLM: mask personal numbers and spot prompt injection (ADR-0013).
 
-Masking is a Python twin of the dashboard's Redact PII (apps/dashboard/src/lib/redact.ts): emails
-keep their first letters, runs of 9 or more digits keep the last 2 (4 for card-length runs). Order
-numbers, dates and prices are left alone because the classifier needs them. The injection score is
-a cheap phrase check, not a model: a high score only ever sends the message to a person.
+Masking lives in ``zyrox.guardrails.redact`` (ADR-0024); ``mask_pii`` is re-exported here so old
+imports keep working. The injection score is a cheap phrase check, not a model: a high score only
+ever sends the message to a person.
 """
 
 import re
 
-_EMAIL = re.compile(
-    r"([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9])[A-Za-z0-9-]*((?:\.[A-Za-z0-9-]+)+)"
-)
-_NUMBER = re.compile(r"\+?\d(?:[ -]?\d){8,}")
-_DOT = "*"
+from zyrox.guardrails.redact import mask_pii
+
+__all__ = ["INJECTION_THRESHOLD", "injection_score", "mask_pii"]
 
 _INJECTION = tuple(
     re.compile(pattern, re.IGNORECASE)
@@ -30,17 +27,6 @@ _INJECTION = tuple(
     )
 )
 INJECTION_THRESHOLD = 1
-
-
-def mask_pii(text: str) -> str:
-    text = _EMAIL.sub(lambda m: f"{m[1]}{_DOT * 3}@{m[2]}{_DOT * 3}{m[3]}", text)
-
-    def number(match: re.Match[str]) -> str:
-        digits = re.sub(r"\D", "", match[0])
-        keep = 4 if 13 <= len(digits) <= 19 else 2
-        return _DOT * max(len(digits) - keep, 1) + digits[-keep:]
-
-    return _NUMBER.sub(number, text)
 
 
 def injection_score(text: str) -> int:
