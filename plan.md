@@ -67,7 +67,8 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
 - **ADR:** ADR-0022 (extends an existing table), accepted by Ajit's request.
 
 ### M4.5 Identity resolver and read-only customer context
-- **Status:** todo
+- **Status:** planned
+- **Plan:** `.claude/reports/m4-5-plan.md` (three PRs: a table and connector, b resolver and job, c API and Inbox)
 - **Branch:** `feat/m4-5-customer-lookup`
 - **Needs:** nothing
 - **Spec:** Developer Guide 9.8 steps 1 to 4, `docs/04-data-model.md` `customer_sources`,

@@ -28,10 +28,7 @@ def admin_dsn(database: str = "demo_customers") -> str:
 
 
 def read_secret() -> str:
-    reference = customer_db.reader_dsn_reference()
-    from pathlib import Path
-
-    return Path(reference.removeprefix("file:")).read_text(encoding="utf-8").strip()
+    return customer_db.secret_path().read_text(encoding="utf-8").strip()
 
 
 def count(dsn: str, table: str) -> int:

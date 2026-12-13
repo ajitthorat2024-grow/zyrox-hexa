@@ -9,6 +9,7 @@ and only its path is ever printed.
 
 import secrets
 from pathlib import Path
+from typing import Any
 
 import psycopg
 from psycopg import sql
@@ -25,6 +26,37 @@ READER = "demo_reader"
 OWNER = "demo_owner"
 SECRET_NAME = "demo-customers-reader"  # noqa: S105  (a file name, not a secret)
 ROOT = Path(__file__).resolve().parents[3]
+
+DISPLAY_NAME = "Demo customer database"
+# Which table and column holds what, for `customer_sources.mapping` (names only, no values).
+DEMO_MAPPING: dict[str, Any] = {
+    "schema": SCHEMA,
+    "customers": {
+        "table": "customers",
+        "key": "customer_key",
+        "email": "email",
+        "phone": "phone",
+        "name": "name",
+    },
+    "orders": {
+        "table": "orders",
+        "key": "order_id",
+        "customer": "customer_key",
+        "status": "status",
+        "total": "total",
+        "currency": "currency",
+    },
+    "refunds": {
+        "table": "refunds",
+        "key": "refund_id",
+        "order": "order_id",
+        "amount": "amount",
+        "currency": "currency",
+        "status": "status",
+        "requested_at": "requested_at",
+        "expected_by": "expected_by",
+    },
+}
 
 TABLES = """
 create table customers (
@@ -47,7 +79,7 @@ def secret_path() -> Path:
 
 def reader_dsn_reference() -> str:
     """Where the reader's connection string is kept (a `file:` path, never the value)."""
-    return f"file:{secret_path()}"
+    return f"file:{SECRET_NAME}"
 
 
 def _reader_password(path: Path) -> str:

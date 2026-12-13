@@ -10,13 +10,53 @@ import argparse
 import json
 import os
 import sys
+from uuid import UUID
 
 from zyrox.synthetic.rng import SEED
 
 LOCAL = "local"
 
 
+def _seed_customer_source(tenant_id: UUID) -> None:
+    """Add (or repair) the demo tenant's `customer_sources` row. The status is left as it is."""
+    import json
+
+    from sqlalchemy import text
+
+    from zyrox.common.db import make_engine, tenant_session
+    from zyrox.synthetic import customer_db
+
+    values = {
+        "t": tenant_id,
+        "n": customer_db.DISPLAY_NAME,
+        "s": customer_db.reader_dsn_reference(),
+        "m": json.dumps(customer_db.DEMO_MAPPING),
+    }
+    with tenant_session(make_engine(), tenant_id) as session:
+        known = session.execute(
+            text("select id from customer_sources where tenant_id = :t and display_name = :n"),
+            values,
+        ).first()
+        if known is None:
+            session.execute(
+                text(
+                    "insert into customer_sources (tenant_id, type, display_name, secret_ref,"
+                    " mapping) values (:t, 'postgres', :n, :s, cast(:m as jsonb))"
+                ),
+                values,
+            )
+        else:
+            session.execute(
+                text(
+                    "update customer_sources set type = 'postgres', secret_ref = :s,"
+                    " mapping = cast(:m as jsonb), updated_at = now() where id = :i"
+                ),
+                {**values, "i": known[0]},
+            )
+
+
 def _customers(args: argparse.Namespace) -> int:
+    from sqlalchemy import create_engine, text
     from sqlalchemy.engine import make_url
 
     from scripts import pg_admin
@@ -25,15 +65,24 @@ def _customers(args: argparse.Namespace) -> int:
     from zyrox.synthetic.world import build_world
 
     url = make_url(get_settings().migration_database_url.get_secret_value())
+    with create_engine(url).connect() as owner:  # only finds the tenant's id
+        tenant = owner.execute(
+            text("select id from tenants where name = :n"), {"n": args.tenant}
+        ).scalar()
+    if tenant is None:
+        print("No such tenant.", file=sys.stderr)
+        return 1
     customer_db.create_demo_customers(
         pg_admin.conninfo(url.host or "127.0.0.1", url.port or 5432, "postgres"), seed=args.seed
     )
+    _seed_customer_source(tenant)
     world = build_world(seed=args.seed)
     print(
         f"demo_customers ready: {len(world.customers)} customers, {len(world.orders)} orders,"
         f" {len(world.refunds)} refunds"
     )
     print(f"reader secret: {customer_db.reader_dsn_reference()}")
+    print("customer source saved for the tenant (status unchanged; a new one starts as pending)")
     return 0
 
 
@@ -162,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     customers = commands.add_parser("customers", help="create the demo_customers database")
     customers.add_argument("--seed", type=int, default=SEED)
+    customers.add_argument("--tenant", default="Demo Retail")
     customers.set_defaults(run=_customers)
     generate = commands.add_parser("generate", help="write the labels file")
     generate.add_argument("--seed", type=int, default=SEED)
