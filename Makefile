@@ -4,7 +4,7 @@ PNPM ?= pnpm
 DASH := apps/dashboard
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: install up down migrate migrate-roundtrip seed seed-demo-customers api worker dash dashboard lint test-fast test e2e e2e-real openapi
+.PHONY: install up down migrate migrate-roundtrip test-db seed seed-demo-customers api worker dash dashboard lint test-fast test e2e e2e-real openapi
 
 install:
 	$(UV) sync
@@ -48,6 +48,11 @@ lint:
 	$(PNPM) --dir $(DASH) lint
 	$(PNPM) --dir $(DASH) typecheck
 	$(PNPM) --dir $(DASH) format:check
+
+# Create and migrate the test database (platform_test) that local test runs use. Optional: the
+# tests do it themselves on first run. Your dev database is never touched.
+test-db:
+	$(UV) run python -m scripts.test_db
 
 test-fast:
 	$(UV) run pytest tests/unit

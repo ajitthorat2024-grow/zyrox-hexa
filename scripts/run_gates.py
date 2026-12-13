@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -34,6 +33,9 @@ REPORT = ROOT / ".claude" / "reports" / "gates-latest.md"
 SEMGREP = "semgrep@1.187.0"
 PIP_AUDIT = "pip-audit@2.9.0"
 TAIL_LINES = 60
+# Local test runs are redirected to these by tests/conftest.py (see tests/testenv.py).
+TEST_DB = "platform_test"
+TEST_BUCKET = "zyrox-test"
 GATE_TIMEOUT_S = 45 * 60
 
 # Coverage floor of the CI "python" job (.github/workflows/ci.yml, step "Tests, and a coverage
@@ -315,52 +317,14 @@ def real_mail_warnings(base: str) -> list[str]:
     return sorted(set(found))
 
 
-WORKER_ARGS = re.compile(r"\s-m\s+apps\.worker(\s|$)")
-PYTHON_PROGRAM = re.compile(r'^(?:"[^"]*"|\S+)')
-
-
-def is_worker_command(command_line: str) -> bool:
-    """True only if the process itself is `python -m apps.worker`.
-
-    A shell, `nohup` or editor wrapper whose command text merely contains `apps.worker` is not
-    the worker, so the program (first word) must be Python.
-    """
-    text = command_line.strip()
-    program = PYTHON_PROGRAM.match(text)
-    if program is None:
-        return False
-    name = re.split(r"[\\/]", program.group(0).strip('"'))[-1].lower()
-    return re.fullmatch(r"python[\d.]*(\.exe)?", name) is not None and bool(
-        WORKER_ARGS.search(text)
-    )
-
-
-def worker_is_running() -> bool | None:
-    """True if a real `python -m apps.worker` process is running. None if we cannot tell."""
-    if platform.system() == "Windows":
-        query = (
-            "Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | "
-            "ForEach-Object { $_.CommandLine }"
-        )
-        argv = resolve(["powershell", "-NoProfile", "-Command", query])
-    else:
-        argv = resolve(["ps", "-eo", "args="])
-    if argv is None:
-        return None
-    done = subprocess.run(  # noqa: S603 (fixed argument list, no shell)
-        argv, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
-    )
-    if done.returncode != 0:
-        return None
-    return any(is_worker_command(line) for line in done.stdout.splitlines())
-
-
 def write_report(results: list[Result], warnings: list[str], full: bool) -> None:
     failed = [r for r in results if r.status in ("FAIL", "MISSING")]
     lines = [
         "# Gate report",
         "",
         f"Mode: {'full' if full else 'quick'}. Result: **{'FAILED' if failed else 'ALL PASSED'}**",
+        "",
+        f"Database tests use `{TEST_DB}` and bucket `{TEST_BUCKET}`, not the dev ones.",
         "",
         "| Gate | Result | Exit code | Seconds | Note |",
         "| --- | --- | --- | --- | --- |",
@@ -392,21 +356,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     files = changed_files(args.base)
     gates, results = plan_gates(args.full, files)
-    if args.full and worker_is_running():
-        results.append(
-            Result(
-                "worker stopped during database tests",
-                "FAIL",
-                None,
-                0,
-                note="`make worker` is running and would take the test jobs. Stop it, run again.",
-            )
-        )
-    else:
-        for gate in gates:
-            result = run_gate(gate)
-            results.append(result)
-            print(f"{result.status:7} {gate.name} ({result.seconds:.0f}s)", flush=True)
+    for gate in gates:
+        result = run_gate(gate)
+        results.append(result)
+        print(f"{result.status:7} {gate.name} ({result.seconds:.0f}s)", flush=True)
 
     warnings = real_mail_warnings(args.base)
     write_report(results, warnings, args.full)
