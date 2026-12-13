@@ -11,6 +11,7 @@ from sqlalchemy import Engine, text
 from apps.api.deps import get_engine
 from apps.api.main import app
 from tests.integration.helpers import PASSWORD, Person
+from tests.testenv import TestTargetError
 from zyrox.auth import passwords, tokens, totp
 from zyrox.common.config import get_settings
 from zyrox.common.storage import ObjectStore
@@ -77,6 +78,8 @@ def make_person(owner_engine: Engine) -> Iterator[Callable[..., Person]]:
 def store() -> Iterator[ObjectStore]:
     """A real S3 bucket (the local server from docker-compose) used only by the tests."""
     settings = get_settings().model_copy(update={"s3_bucket": f"test-{uuid4().hex[:12]}"})
+    if settings.s3_bucket == "zyrox-local":
+        raise TestTargetError("tests must never use the dev bucket 'zyrox-local'")
     object_store = ObjectStore.from_settings(settings)
     try:
         object_store.ensure_bucket()

@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -99,32 +100,52 @@ def test_a_missing_tool_is_reported_as_missing_not_passed() -> None:
     assert result.status == "MISSING"
 
 
-@pytest.mark.parametrize(
-    "command_line",
-    [
-        r"C:\Users\x\zyrox-platform\.venv\Scripts\python.exe -m apps.worker",
-        r'"C:\Program Files\Python312\python.exe" -m apps.worker',
-        "python3.12 -m apps.worker",
-        "/repo/.venv/bin/python -m apps.worker --once",
-    ],
-)
-def test_real_worker_process_is_detected(command_line: str) -> None:
-    assert run_gates.is_worker_command(command_line)
+def test_the_worker_process_scan_is_gone() -> None:
+    # Tests now use their own database, bucket and Valkey index (iso-plan), so a running
+    # dev worker is harmless and the gate no longer looks for it.
+    for name in ("worker_is_running", "is_worker_command", "WORKER_ARGS", "PYTHON_PROGRAM"):
+        assert not hasattr(run_gates, name)
 
 
-@pytest.mark.parametrize(
-    "command_line",
-    [
-        'bash.exe -c "source snap.sh && .venv/Scripts/python -m apps.worker"',
-        "nohup.exe .venv/Scripts/python -m apps.worker",
-        "powershell -Command \"Get-CimInstance | Where { $_.CommandLine -like '*apps.worker*' }\"",
-        "python -m apps.worker_tools",
-        "python -m pytest tests/unit/test_apps.worker.py",
-        "",
-    ],
-)
-def test_wrapper_text_is_not_the_worker(command_line: str) -> None:
-    assert not run_gates.is_worker_command(command_line)
+def test_full_mode_does_not_fail_or_skip_gates_when_a_worker_is_running(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    ran: list[str] = []
+
+    def fake_run_gate(gate: Gate) -> run_gates.Result:
+        ran.append(gate.name)
+        return run_gates.Result(gate.name, "PASS", 0, 0)
+
+    monkeypatch.setattr(run_gates, "run_gate", fake_run_gate)
+    monkeypatch.setattr(run_gates, "changed_files", lambda base: [])
+    monkeypatch.setattr(run_gates, "real_mail_warnings", lambda base: [])
+    monkeypatch.setattr(run_gates, "ROOT", tmp_path)
+    monkeypatch.setattr(run_gates, "REPORT", tmp_path / "gates-latest.md")
+    # Even if some old code looked for a worker process, it must not matter.
+    monkeypatch.setattr(
+        subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", "")
+    )
+
+    assert run_gates.main(["--full"]) == 0
+    assert "pytest (all, real database, coverage 90)" in ran
+    report = (tmp_path / "gates-latest.md").read_text(encoding="utf-8")
+    assert "worker stopped during database tests" not in report
+
+
+def test_the_report_says_which_database_and_bucket_the_tests_use(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(
+        run_gates, "run_gate", lambda gate: run_gates.Result(gate.name, "PASS", 0, 0)
+    )
+    monkeypatch.setattr(run_gates, "changed_files", lambda base: [])
+    monkeypatch.setattr(run_gates, "real_mail_warnings", lambda base: [])
+    monkeypatch.setattr(run_gates, "ROOT", tmp_path)
+    monkeypatch.setattr(run_gates, "REPORT", tmp_path / "gates-latest.md")
+    run_gates.main(["--full"])
+    report = (tmp_path / "gates-latest.md").read_text(encoding="utf-8")
+    assert "platform_test" in report
+    assert "zyrox-test" in report
 
 
 # ---------- the address check ----------

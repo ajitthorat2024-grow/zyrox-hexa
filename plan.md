@@ -54,6 +54,10 @@ corrections and example bank (ADR-0014), classifier eval (ADR-0015), company and
   and `classify_eval` prints separate human and synthetic lines.
 - **ADR:** needed (ADR-0019), already accepted by Ajit in `docs/decisions-log.md`.
 
+### ISO Tests isolated from the dev database, bucket and worker
+- **Status:** planned
+- **Plan:** `.claude/reports/iso-plan.md`
+
 ### M4.5 Identity resolver and read-only customer context
 - **Status:** todo
 - **Branch:** `feat/m4-5-customer-lookup`
