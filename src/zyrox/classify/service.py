@@ -339,6 +339,20 @@ def make_handler(
                 enqueue(
                     session, "assist", {"message_id": str(message_id)}, dedupe_key=str(message_id)
                 )
+            if (
+                stored is not None
+                and session.execute(
+                    text("select 1 from customer_sources where status = 'active' limit 1")
+                ).scalar_one_or_none()
+                is not None
+            ):
+                # Which customer record this is, by a separate job (ADR-0023).
+                enqueue(
+                    session,
+                    "customer_link",
+                    {"message_id": str(message_id)},
+                    dedupe_key=str(message_id),
+                )
             if stored is not None:
                 record_system_event(
                     session,

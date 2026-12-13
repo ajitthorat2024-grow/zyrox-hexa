@@ -8,6 +8,7 @@ from zyrox.classify.fast import make_handler as fast_handler
 from zyrox.common.storage import ObjectStore
 from zyrox.connectors import gmail
 from zyrox.connectors.sync import make_handler as imap_handler
+from zyrox.customer.service import make_handler as customer_handler
 from zyrox.llm import Embedder, LlmClient, get_client, get_embedder
 from zyrox.preprocess import make_handler as preprocess_handler
 from zyrox.queue import Handler
@@ -28,6 +29,7 @@ def build_handlers(
         "spam_check": spam_handler(store),
         "classify": classify_handler(engine, store, model, embedder=embeddings),
         "assist": assist_handler(engine, store, model),
+        "customer_link": customer_handler(engine, store),
         "train_fast_tier": fast_handler(engine),
         "imap_sync": imap_handler(engine, store),
         "gmail_sync": gmail.make_sync_handler(engine, store),
