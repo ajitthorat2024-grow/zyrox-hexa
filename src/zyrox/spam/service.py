@@ -17,19 +17,40 @@ from sqlalchemy.orm import Session
 from zyrox.auth.service import audit
 from zyrox.common.storage import ObjectStore
 from zyrox.queue import Handler, Job, PermanentError, enqueue
-from zyrox.spam.filters import decide
+from zyrox.spam.filters import Decision, content_rules, decide
+from zyrox.spam.policy import load_policy
 
 log = logging.getLogger("zyrox.spam")
 
 STOPPED = ("spam", "automated")
 
 
+def insert_verdict(session: Session, message_id: UUID, decision: Decision) -> None:
+    """Store a verdict: rule ids only, never message text. Once per message."""
+    session.execute(
+        text(
+            "insert into spam_verdicts (tenant_id, inbound_message_id, verdict, reason,"
+            " score, filters) values (nullif(current_setting('app.tenant_id', true), '')"
+            "::uuid, :m, :v, :r, :s, cast(:f as jsonb)) on conflict do nothing"
+        ),
+        {
+            "m": message_id,
+            "v": decision.verdict,
+            "r": decision.reason,
+            "s": decision.score,
+            "f": json.dumps(decision.filters),
+        },
+    )
+
+
 def make_handler(store: ObjectStore) -> Handler:
+    policy = load_policy()
+
     def handle(session: Session, job: Job) -> None:
         message_id = UUID(str(job.payload["message_id"]))
         row = session.execute(
             text(
-                "select state, from_addr, text_ref, auth_results from inbound_messages"
+                "select state, from_addr, subject, text_ref, auth_results from inbound_messages"
                 " where id = :id"
             ),
             {"id": message_id},
@@ -38,28 +59,21 @@ def make_handler(store: ObjectStore) -> Handler:
             raise PermanentError("the message no longer exists")
         if row.state != "preprocessed":
             return  # already checked: running twice changes nothing
-        signals: dict[str, Any] = {}
-        if row.text_ref:
-            signals = json.loads(store.get(row.text_ref)).get("signals", {})
+        document: dict[str, Any] = json.loads(store.get(row.text_ref)) if row.text_ref else {}
         patterns = list(
             session.execute(text("select pattern from sender_blocklist")).scalars().all()
         )
-        decision = decide(row.from_addr, signals, row.auth_results or {}, patterns)
+        decision = decide(
+            row.from_addr, document.get("signals", {}), row.auth_results or {}, patterns
+        )
+        if decision.verdict in ("clean", "suspect"):  # F5 comes after F4, F3 and F1
+            found = content_rules(row.subject or "", document.get("reply") or "", policy)
+            if found is not None:
+                decision = Decision(
+                    found.verdict, found.reason, found.score, decision.filters + found.filters
+                )
         if decision.verdict != "clean":
-            session.execute(
-                text(
-                    "insert into spam_verdicts (tenant_id, inbound_message_id, verdict, reason,"
-                    " score, filters) values (nullif(current_setting('app.tenant_id', true), '')"
-                    "::uuid, :m, :v, :r, :s, cast(:f as jsonb)) on conflict do nothing"
-                ),
-                {
-                    "m": message_id,
-                    "v": decision.verdict,
-                    "r": decision.reason,
-                    "s": decision.score,
-                    "f": json.dumps(decision.filters),
-                },
-            )
+            insert_verdict(session, message_id, decision)
         stopped = decision.verdict in STOPPED
         session.execute(
             text(

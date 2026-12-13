@@ -1,12 +1,15 @@
 """The spam and automated-mail filters that need no network (Developer Guide 9.5).
 
 Pure functions: facts in, a verdict out. F1 reads sender-authentication results, F3 the header
-signals, F4 the tenant block list. F2 (Rspamd) and F5 (our own score) stay off in M3 (ADR-0007).
+signals, F4 the tenant block list. F5-lite reads the content with phrase rules (ADR-0021).
+F2 (Rspamd) and a trained F5 stay off.
 Order is cheapest and most certain first; the first filter that decides ends the run.
 """
 
 from dataclasses import dataclass, field
 from typing import Any, Literal
+
+from zyrox.spam.policy import SpamPolicy
 
 Verdict = Literal["clean", "spam", "automated", "suspect"]
 Reason = Literal["spam", "phishing", "virus", "auto_reply", "bounce", "newsletter"]
@@ -67,6 +70,30 @@ def sender_authentication(results: dict[str, str]) -> Decision | None:
     if results.get("dmarc") == "fail":
         return Decision("suspect", "spam", 40.0, ["F1:dmarc_fail"])
     return None
+
+
+TEXT_LIMIT = 2000
+
+
+def content_rules(subject: str, text: str, policy: SpamPolicy) -> Decision | None:
+    """F5-lite (ADR-0021): spam only when rules from two different groups match the subject or
+    the first 2000 characters of the text. The decision holds rule ids, never message text."""
+    body = text[:TEXT_LIMIT]
+    fired: list[str] = []
+    groups: set[str] = set()
+    for group in policy.groups:
+        for rule in group.rules:
+            if rule.regex.search(subject) or rule.regex.search(body):
+                fired.append(rule.id)
+                groups.add(group.name)
+    if len(groups) < 2:
+        return None
+    return Decision(
+        "spam",
+        "spam",
+        float(min(100, 50 + 10 * len(fired))),
+        [f"F5:content:{rule_id}" for rule_id in fired],
+    )
 
 
 def decide(
