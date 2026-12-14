@@ -339,7 +339,13 @@ export const handlers = [
     );
     return page(matches, url);
   }),
-  route("get", "/ai-ops", () => HttpResponse.json(seed.aiOps)),
+  route("get", "/ai-ops", () =>
+    HttpResponse.json(
+      scenario() === "empty"
+        ? { ...seed.aiOps, pii_redacted_24h: 0, pii_by_class_24h: {} }
+        : seed.aiOps,
+    ),
+  ),
   route("get", "/ai-health/evals", ({ url }) => {
     const limit = Number(url.searchParams.get("limit") ?? 20);
     const runs =

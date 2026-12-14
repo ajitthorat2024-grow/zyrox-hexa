@@ -115,6 +115,17 @@
             ],
             "title": "Latency P95 Ms"
           },
+          "pii_by_class_24h": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Pii By Class 24H",
+            "type": "object"
+          },
+          "pii_redacted_24h": {
+            "title": "Pii Redacted 24H",
+            "type": "integer"
+          },
           "recent_calls": {
             "items": {
               "$ref": "#/components/schemas/LlmCall"
@@ -125,6 +136,8 @@
         },
         "required": [
           "classified_24h",
+          "pii_redacted_24h",
+          "pii_by_class_24h",
           "recent_calls"
         ],
         "title": "AiOps",
@@ -1016,10 +1029,6 @@
             "title": "Max Auto Replies Per Hour",
             "type": "integer"
           },
-          "pii_masking": {
-            "title": "Pii Masking",
-            "type": "boolean"
-          },
           "region": {
             "title": "Region",
             "type": "string"
@@ -1033,8 +1042,7 @@
           "retention_days",
           "max_auto_replies_per_hour",
           "region",
-          "kms_key_alias",
-          "pii_masking"
+          "kms_key_alias"
         ],
         "title": "DataSettings",
         "type": "object"

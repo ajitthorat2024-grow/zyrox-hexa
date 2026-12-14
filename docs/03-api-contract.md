@@ -129,7 +129,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | POST | `/policies/proposals` [A] | new version; returns `needs_second_approval` when risky |
 | POST | `/policies/proposals/{id}/approve` [A, not the proposer] | |
 | GET | `/users` [A,S] / POST `/users/invite` [A] / PATCH `/users/{id}` [A] / DELETE `/users/{id}` [A] | |
-| GET / PUT | `/settings/data` [A] | `{retention_days, max_auto_replies_per_hour}`; read-only fields `{region, kms_key_alias, pii_masking:true}` |
+| GET / PUT | `/settings/data` [A] | `{retention_days, max_auto_replies_per_hour}`; read-only fields `{region, kms_key_alias}` |
 
 ## Added while building the dashboard (M2)
 
@@ -154,7 +154,7 @@ Numbers and names only. No email text is ever returned. The shapes are in `apps/
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/ai-ops` | `get_ai_ops`. Headline numbers for the last 24 hours (`classified_24h`, `auto_share`, `latency_p95_ms`, `error_rate`), the last accuracy check (`eval_accuracy`, `eval_labelled`) and the 25 most recent model calls (`recent_calls`) |
+| GET | `/ai-ops` | `get_ai_ops`. Headline numbers for the last 24 hours (`classified_24h`, `auto_share`, `latency_p95_ms`, `error_rate`), the last accuracy check (`eval_accuracy`, `eval_labelled`), how many personal items were hidden from the AI (`pii_redacted_24h`, and `pii_by_class_24h`: class name to count, e.g. `{"phone": 20, "name": 7}`; counts only, always present, 0 and `{}` when nothing was hidden) and the 25 most recent model calls (`recent_calls`) |
 | GET | `/ai-health/evals?limit=20` | `list_eval_runs`. Saved accuracy checks, newest first. `limit` is 1 to 100, default 20. Returns `{runs:[{id, at, model?, prompt_version?, labelled, correct, accuracy, human:{correct,total}, synthetic:{…}, held_out:{…}, flagged_for_person, avg_seconds?, by_method:[{method,correct,total}], per_topic:[{topic,correct,total}], top_mistakes:[{label,predicted,count}], backfilled}]}`. `human` is your corrections, `synthetic` the practice emails, `held_out` the unseen practice emails. `backfilled` is true for rows added from earlier results. Older rows with no counts return zero totals and empty lists |
 
 ## Customer panel on a message (M4.5, ADR-0023)

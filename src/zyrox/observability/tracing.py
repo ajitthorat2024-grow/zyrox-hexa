@@ -7,9 +7,11 @@ would be one more class with a `record` method, added to the `MultiTracer`; no c
 Recording must never break the work it describes, so a tracer swallows its own errors.
 """
 
+import json
 import logging
 import time
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -35,6 +37,7 @@ class CallStat:
     result: str  # ok | invalid | unavailable
     error: str | None
     retries: int
+    pii: Mapping[str, int] = field(default_factory=dict)  # class name -> items hidden (counts only)
 
 
 @dataclass(frozen=True)
@@ -58,12 +61,15 @@ def timed_json[T: BaseModel](
     schema: type[T],
     *,
     temperature: float = 0.0,
+    known_names: Sequence[str] = (),
 ) -> tuple[T, CallInfo]:
     """`complete_json_traced`, remembering what the call cost, also when it fails."""
     version = load(prompt_id).version
     started = time.monotonic()
     try:
-        answer, info = llm.complete_json_traced(prompt_id, data, schema, temperature=temperature)
+        answer, info = llm.complete_json_traced(
+            prompt_id, data, schema, temperature=temperature, known_names=known_names
+        )
     except (LlmOutputInvalid, LlmUnavailable) as error:
         no_model = isinstance(error, LlmUnavailable) and llm.backend.name == "fake"
         if stats is not None and not no_model:  # "no model switched on" is not an error
@@ -71,7 +77,17 @@ def timed_json[T: BaseModel](
             result = "invalid" if isinstance(error, LlmOutputInvalid) else "unavailable"
             retries = 1 if isinstance(error, LlmOutputInvalid) else 0
             stats.append(
-                CallStat(prompt_id, version, took, 0, 0, result, type(error).__name__, retries)
+                CallStat(
+                    prompt_id,
+                    version,
+                    took,
+                    0,
+                    0,
+                    result,
+                    type(error).__name__,
+                    retries,
+                    dict(error.pii),
+                )
             )
         raise
     if stats is not None:
@@ -85,6 +101,7 @@ def timed_json[T: BaseModel](
                 "ok",
                 None,
                 info.attempts - 1,
+                dict(info.pii),
             )
         )
     return answer, info
@@ -102,8 +119,8 @@ class DbTracer:
                     text(
                         "insert into llm_calls (tenant_id, mailbox_type, prompt_id, prompt_version,"
                         " model, latency_ms, tokens_in, tokens_out, agreement, result, error,"
-                        " retries) values (:t, :mb, :p, :pv, :model, :ms, :ti, :to, :ag, :res,"
-                        " :err, :rt)"
+                        " retries, pii_redacted, pii_by_class) values (:t, :mb, :p, :pv, :model,"
+                        " :ms, :ti, :to, :ag, :res, :err, :rt, :pn, cast(:pc as jsonb))"
                     ),
                     {
                         "t": call.tenant_id,
@@ -118,6 +135,8 @@ class DbTracer:
                         "res": s.result,
                         "err": s.error,
                         "rt": s.retries,
+                        "pn": sum(s.pii.values()),
+                        "pc": json.dumps(dict(s.pii)),
                     },
                 )
         except Exception as error:  # tracing must never fail the job
