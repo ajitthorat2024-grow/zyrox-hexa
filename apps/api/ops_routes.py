@@ -113,6 +113,21 @@ def ai_health(engine: EngineDep, who: Admin) -> s.AiOps:
         evaluation = session.execute(
             text("select accuracy, labelled from eval_runs order by created_at desc limit 1")
         ).one_or_none()
+        hidden = session.execute(
+            text(
+                "select coalesce(sum(pii_redacted), 0) as total from llm_calls"
+                " where created_at >= :s"
+            ),
+            {"s": since},
+        ).scalar_one()
+        by_class = session.execute(
+            text(
+                "select k.key as cls, sum((k.value)::int) as n from llm_calls c,"
+                " jsonb_each_text(c.pii_by_class) as k(key, value)"
+                " where c.created_at >= :s group by k.key"
+            ),
+            {"s": since},
+        ).all()
         recent = session.execute(
             text(
                 "select created_at, prompt_id, prompt_version, model, mailbox_type, latency_ms,"
@@ -128,6 +143,8 @@ def ai_health(engine: EngineDep, who: Admin) -> s.AiOps:
         error_rate=None if calls.n == 0 else round(int(calls.bad) / int(calls.n), 3),
         eval_accuracy=None if evaluation is None else round(float(evaluation.accuracy), 3),
         eval_labelled=0 if evaluation is None else int(evaluation.labelled),
+        pii_redacted_24h=int(hidden),
+        pii_by_class_24h={str(r.cls): int(r.n) for r in by_class if int(r.n) > 0},
         recent_calls=[
             s.LlmCall(
                 at=r.created_at,

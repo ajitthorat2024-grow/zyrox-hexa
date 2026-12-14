@@ -947,7 +947,6 @@ export const dataSettings: Schemas["DataSettings"] = {
   max_auto_replies_per_hour: 600,
   region: "ap-south-1",
   kms_key_alias: "acme-kms-07",
-  pii_masking: true,
 };
 
 export const hourly = [180, 420, 690, 820, 870, 760, 610, 700, 640, 520, 380, 240].map(
@@ -1010,6 +1009,8 @@ export const aiOps: Schemas["AiOps"] = {
   error_rate: 0.01,
   eval_accuracy: 0.8,
   eval_labelled: 20,
+  pii_redacted_24h: 135,
+  pii_by_class_24h: { phone: 62, email: 41, name: 17, upi: 12, pan: 3 },
   recent_calls: [
     {
       at: new Date(Date.now() - 60_000).toISOString(),

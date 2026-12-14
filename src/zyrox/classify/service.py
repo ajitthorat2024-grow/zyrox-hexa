@@ -181,12 +181,18 @@ def decide(
         "mailbox_kind": KIND[mailbox_type],
         "topics": topic_lines(topics, described or {}),
         "intents": intent_lines(mailbox_type),
-        "email": fence(redact(content, known_names=known_names).text),
+        "email": fence(content),  # the client masks it once, with the known names (ADR-0024)
     }
     answers: list[Any] = []
     try:
         first, info = timed_json(
-            llm, stats, "classify", data, schema, temperature=FIRST_TEMPERATURE
+            llm,
+            stats,
+            "classify",
+            data,
+            schema,
+            temperature=FIRST_TEMPERATURE,
+            known_names=known_names,
         )
         answers.append(cast(Any, first))
         if borderline(first, info.attempts > 1):
@@ -195,7 +201,13 @@ def decide(
                     cast(
                         Any,
                         timed_json(
-                            llm, stats, "classify", data, schema, temperature=SAMPLE_TEMPERATURE
+                            llm,
+                            stats,
+                            "classify",
+                            data,
+                            schema,
+                            temperature=SAMPLE_TEMPERATURE,
+                            known_names=known_names,
                         )[0],
                     )
                 )

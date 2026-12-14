@@ -229,6 +229,8 @@ class AiOps(BaseModel):
     error_rate: float | None = None  # 0 to 1: failed model calls
     eval_accuracy: float | None = None  # 0 to 1: the last evaluation
     eval_labelled: int = 0
+    pii_redacted_24h: int  # items hidden before the AI read the text: a count, never the text
+    pii_by_class_24h: dict[str, int]  # class name (email, phone, name ...) -> items hidden
     recent_calls: list[LlmCall]
 
 
@@ -640,7 +642,6 @@ class DataSettings(BaseModel):
     max_auto_replies_per_hour: int
     region: str
     kms_key_alias: str
-    pii_masking: bool
 
 
 class DataSettingsPatch(BaseModel):

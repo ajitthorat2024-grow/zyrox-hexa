@@ -23,7 +23,6 @@ from zyrox.common.audit import record_system_event
 from zyrox.common.db import tenant_session
 from zyrox.common.storage import ObjectStore
 from zyrox.guardrails import INJECTION_THRESHOLD, injection_score
-from zyrox.guardrails.redact import redact
 from zyrox.llm import LlmClient, LlmOutputInvalid, LlmUnavailable, fence, load
 from zyrox.observability import CallStat, timed_json, trace_calls
 from zyrox.queue import Handler, Job, PermanentError
@@ -54,9 +53,9 @@ def write_notes(
     data = {
         "mailbox_kind": KIND["personal"],
         "today": today.isoformat(),
-        "email": fence(redact(content, known_names=known_names).text),
+        "email": fence(content),  # the client masks it once, with the known names (ADR-0024)
     }
-    return timed_json(llm, stats, "assist", data, AssistAnswer)[0]
+    return timed_json(llm, stats, "assist", data, AssistAnswer, known_names=known_names)[0]
 
 
 def make_handler(engine: Engine, store: ObjectStore, llm: LlmClient) -> Handler:

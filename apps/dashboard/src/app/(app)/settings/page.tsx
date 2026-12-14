@@ -19,7 +19,8 @@ import {
   Toggle,
 } from "@/components/ui/basics";
 import { ConfirmDialog, Modal, ModalActions, type Confirmation } from "@/components/ui/overlays";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
+import { PII_WORDING } from "@/lib/pii";
 import { useAction } from "@/lib/query";
 import { useSession } from "@/lib/session";
 
@@ -43,7 +44,6 @@ const SECURITY = [
   ["Encrypted at rest", "with your own key (AWS KMS)"],
   ["Encrypted in transit", "on every hop, TLS 1.3"],
   ["Data in India", "· Mumbai, backups in Hyderabad"],
-  ["Personal data masked", "before the AI reads it"],
 ];
 
 type Confirm = (request: Confirmation) => void;
@@ -523,9 +523,15 @@ function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable:
 }
 
 function Security({ editable }: { editable: boolean }) {
+  const { can } = useSession();
   const data = useQuery({
     queryKey: ["data-settings"],
     queryFn: () => unwrap(api.GET("/api/v1/settings/data")),
+  });
+  const health = useQuery({
+    queryKey: ["ai-ops"],
+    queryFn: () => unwrap(api.GET("/api/v1/ai-ops")),
+    enabled: can("ai:read"),
   });
   return (
     <Card className="flex-[2_1_300px] p-[22px]" aria-labelledby="h-sec">
@@ -539,6 +545,18 @@ function Security({ editable }: { editable: boolean }) {
             </span>
           </li>
         ))}
+        <li className="flex gap-2.5">
+          <Check size={18} aria-hidden="true" className="mt-0.5 flex-none text-green-text" />
+          <span>
+            <strong>PII redacted</strong> <span>{PII_WORDING}</span>
+            {health.data && (
+              <span className="text-muted">
+                {" "}
+                · {formatNumber(health.data.pii_redacted_24h)} items in the last 24 hours
+              </span>
+            )}
+          </span>
+        </li>
       </ul>
       <Loadable query={data}>
         {(settings) => <DataForm data={settings} editable={editable} />}

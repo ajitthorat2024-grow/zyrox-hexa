@@ -16,7 +16,7 @@ CLAUDE.md rule 5 says mask personal data before the LLM. Today only three caller
 
 ## Consequences
 - No new table, service or data store; one new migration with two additive columns on `llm_calls` (PR d).
-- Names are hidden on a best-effort basis and the UI says so (wording pending Ajit, decisions log Q5). Per-class counts on AI Health also wait for Ajit (Q6).
+- Names are hidden on a best-effort basis and the UI says so ("Numbers and ids masked, names best-effort", decisions log Q5). Per-class counts on AI Health are shown to admins (Q6).
 - No Luhn or Verhoeff check: recall comes first, so 9 or more digit ids (AWB, UTR, long order ids) are masked as today. PIN codes are masked only with a cue or inside an address line.
 - The email format keeps the first letters of the local part and of the first domain label, so a company domain stays visible (same as before this ADR).
 - A long number with decimals such as `1234567890.50` is masked as a phone number (over-masking; known limit, D4).
@@ -60,4 +60,13 @@ Done in PR c:
 - A guard test (`tests/unit/test_prompt_placeholders.py`) holds an allow-list of prompt placeholders and fails when a new one appears that is not listed as untrusted or reviewed as safe.
 - Embedding drift: `email_embeddings` rows created before PR c were built from unmasked text; new rows are built from masked text. Retraining the fast model later cleans this up.
 
-Remains: `llm_calls` counts and the AI Health tile (PR d); the 90-day purge check and exporters (Langfuse, OpenTelemetry) taking only the redacted prompt, when they exist (PR e).
+## Status of PR d (the count and the tiles)
+Done in PR d (wording Q5 and per-class counts Q6 confirmed by Ajit, 2026-12-14):
+- Migration 0022 adds `llm_calls.pii_redacted` and `pii_by_class` (counts only, old rows read 0 and `{}`). `CallInfo.pii` and `CallStat.pii` carry class name to count; `DbTracer` writes the sum and the classes.
+- The client is now the one masking pass. `classify` and `assist` no longer call `redact` before the client; they pass raw (fenced) text plus `known_names` through `timed_json` to `complete_json_traced`, so the count reflects what was really hidden and no raw text reaches the model. This supersedes the "safety net after the caller's pass" note under PR c. The embedder input and the stored reasons are still masked by their own callers and are not counted.
+- A call counts once: all attempts of one call share the same masked text, so a JSON retry adds nothing. A borderline mail with 3 sampled runs counts 3 times (the tile says items hidden from the AI, per model request).
+- A failed call (model unreachable or invalid output) also carries its count (`LlmUnavailable.pii`, `LlmOutputInvalid.pii`). A job that is retried later masks and counts the same text again, so a flaky model can over-count; the number is a measure of work, not of distinct items.
+- `GET /api/v1/ai-ops` adds `pii_redacted_24h` and `pii_by_class_24h` (last 24 hours, this tenant, admins only). `pii_masking` is removed from `DataSettings`. AI Health has a "PII redacted" tile with per-class counts; Settings shows the same wording and total.
+- Known limit: calls that never reach the client (the fast ML path, rules) hide nothing and count nothing.
+
+Remains: the 90-day purge check and exporters (Langfuse, OpenTelemetry) taking only the redacted prompt, when they exist (PR e).

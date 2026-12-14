@@ -1282,6 +1282,12 @@ export interface components {
             eval_labelled: number;
             /** Latency P95 Ms */
             latency_p95_ms?: number | null;
+            /** Pii By Class 24H */
+            pii_by_class_24h: {
+                [key: string]: number;
+            };
+            /** Pii Redacted 24H */
+            pii_redacted_24h: number;
             /** Recent Calls */
             recent_calls: components["schemas"]["LlmCall"][];
         };
@@ -1634,8 +1640,6 @@ export interface components {
             kms_key_alias: string;
             /** Max Auto Replies Per Hour */
             max_auto_replies_per_hour: number;
-            /** Pii Masking */
-            pii_masking: boolean;
             /** Region */
             region: string;
             /** Retention Days */
