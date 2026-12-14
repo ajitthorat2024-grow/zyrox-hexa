@@ -1,7 +1,8 @@
 /**
  * A pretend backend for demos and tests, until the real API exists. State resets on page reload.
  *
- * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | customer-down.
+ * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | no-live | customer-down.
+ * no-live: /ai-ops has no classify call, so the live prompt version is unknown.
  */
 
 import { delay } from "msw";
@@ -343,7 +344,12 @@ export const handlers = [
     HttpResponse.json(
       scenario() === "empty"
         ? { ...seed.aiOps, pii_redacted_24h: 0, pii_by_class_24h: {} }
-        : seed.aiOps,
+        : scenario() === "no-live"
+          ? {
+              ...seed.aiOps,
+              recent_calls: seed.aiOps.recent_calls.filter((call) => call.prompt !== "classify"),
+            }
+          : seed.aiOps,
     ),
   ),
   route("get", "/ai-health/evals", ({ url }) => {

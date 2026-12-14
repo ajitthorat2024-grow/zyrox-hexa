@@ -18,6 +18,7 @@ import { LIVE_REFETCH_MS } from "@/lib/query";
 import { useSession } from "@/lib/session";
 
 import { AccuracyChecks } from "./accuracy";
+import { ModelEvaluation } from "./hero";
 
 const percent = (value: number | null | undefined) =>
   value === null || value === undefined ? "No data yet" : `${Math.round(value * 100)}%`;
@@ -105,6 +106,7 @@ export default function AiHealthPage() {
               />
             </div>
             <PiiRedacted total={h.pii_redacted_24h} byClass={h.pii_by_class_24h} />
+            <ModelEvaluation calls={h.recent_calls} />
             <AccuracyChecks />
             <Card aria-label="Model call history" className="mt-6">
               {h.recent_calls.length === 0 ? (
