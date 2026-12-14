@@ -1,4 +1,4 @@
-# 01 Product spec: ZYROX Email + AI ChatBot (v1)
+# 01 Product spec: MailDesk AI Email + AI ChatBot (v1)
 
 What each screen must do, who uses it, and how we know it works. The clickable designs are in `design/screens/` (and on the design canvas). Backend behaviour is described in `reference/Developer_Guide_v1.0.md`; this file is the user-facing view.
 
@@ -16,7 +16,7 @@ Permissions are checked in the API, not only hidden in the UI.
 
 ## 2. v1 scope
 
-In: email via Google Workspace, own mail server (IMAP/SMTP) and Amazon SES; ZYROX website chat widget; client's own chatbot via REST API; read-only customer database (PostgreSQL, MySQL, SQL Server, REST API, CSV upload); the 10 screens below; English replies.
+In: email via Google Workspace, own mail server (IMAP/SMTP) and Amazon SES; MailDesk AI website chat widget; client's own chatbot via REST API; read-only customer database (PostgreSQL, MySQL, SQL Server, REST API, CSV upload); the 10 screens below; English replies.
 Later (phase 2): WhatsApp, Microsoft 365, Hindi/Marathi replies, LLM rewrite of templates beyond pilot tenants, ticket queues screen with SLA board, billing.
 
 ## 3. Screens
@@ -65,7 +65,7 @@ Each screen lists its features (F), important rules (R), and acceptance criteria
 - AC: a test question answered from a Retired document is impossible; answer shows "No approved answer found" when match is below threshold.
 
 ### S9 Connectors
-- F: groups: Email (Google Workspace, own mail server, Amazon SES), Chat (ZYROX chat widget with embed code, your own chatbot via API key + webhook), Customer data (PostgreSQL, MySQL, SQL Server, REST API, CSV/Excel upload), Team alerts (Slack, email alerts); each card shows status, details when connected (mailboxes, customer count, last sync), Connect / Manage.
+- F: groups: Email (Google Workspace, own mail server, Amazon SES), Chat (MailDesk AI chat widget with embed code, your own chatbot via API key + webhook), Customer data (PostgreSQL, MySQL, SQL Server, REST API, CSV/Excel upload), Team alerts (Slack, email alerts); each card shows status, details when connected (mailboxes, customer count, last sync), Connect / Manage.
 - F: connect flows: Google OAuth consent; IMAP/SMTP form with "test connection"; database form (host, port, db, read-only user, password stored in secrets manager) + field mapping (customer email, phone, order ID → our identity resolver) + test query; API key generation for own chatbot.
 - R: database connection must prove it is read-only (we try a harmless write in a transaction and expect it to fail); new customers are picked up on every lookup (live query) or by sync for CSV.
 - AC: a failing connector shows a red status and an alert; disconnect asks for confirmation and stops sync within a minute.
@@ -84,6 +84,7 @@ Email routed under 60 s; chat first words P95 1.5 s, full answer 4 s; 99.5% mont
 1. Exact refund limit and other money thresholds per tenant default **Answer (2026-12-01):** default refund limit ₹4,999 (the screen designs still show ₹10,000). Open: do other money thresholds use the same value?
 2. Do clients see AI Ops (GPU cost) or only our team? **Answer (2026-12-01):** clients see it. Open: which client roles?
 3. Product name on the screens: ZYROX alone, or "ZYROX Support"? **Answer (2026-12-04):** "Zyrox Hexa". Code, package and repository names do not change.
+   Product name, newer answer **Answer (2026-12-14):** "MailDesk AI" (ADR-0027). The 2026-12-04 answer above stays as history.
 4. Is Hindi needed in v1 replies? **Answer (2026-12-01):** no.
 
 ## 6. Decisions after the questions

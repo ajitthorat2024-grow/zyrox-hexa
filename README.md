@@ -1,6 +1,6 @@
-# ZYROX build pack: start building with Claude Code
+# MailDesk AI build pack: start building with Claude Code
 
-Everything Claude Code needs to build the ZYROX Email + AI ChatBot app, in one folder. Copy it into the root of a new, empty repository and start.
+Everything Claude Code needs to build the MailDesk AI Email + AI ChatBot app, in one folder. Copy it into the root of a new, empty repository and start.
 
 ## What is inside
 
@@ -13,7 +13,7 @@ Everything Claude Code needs to build the ZYROX Email + AI ChatBot app, in one f
 | `docs/04-data-model.md` | Screen to table map, new tables needed (with SQL) | Writing migrations |
 | `docs/05-build-plan.md` | 10 milestones, each with a ready-to-paste Claude Code prompt and "done when" checks | Every time you start a milestone |
 | `docs/adr/` | Template for design-change records | When the frozen design must change |
-| `design/tokens.css`, `tokens.json`, `logo.svg` | Design tokens and the ZYROX logo | Dashboard setup (M2) |
+| `design/tokens.css`, `tokens.json` | Design tokens | Dashboard setup (M2) |
 | `design/screens/*.dc.html` | The 10 screen designs as HTML (exact sizes, copy, sample data) | Matching the look |
 | `reference/` | Frozen HLD, executive summary, Developer Guide, connector design and diagrams | Backend work |
 

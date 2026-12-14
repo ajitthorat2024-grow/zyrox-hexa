@@ -29,7 +29,7 @@ stack.
    `scripts.classify_eval`).
 5. **Prometheus and Grafana in compose**, each capped with `mem_limit: 300m`, ports bound to
    127.0.0.1 (9090, 3001), seven days or 500 MB of history. The Grafana admin password comes from
-   `.env` (`GRAFANA_ADMIN_PASSWORD`); compose refuses to start without it. The "Zyrox AI Ops"
+   `.env` (`GRAFANA_ADMIN_PASSWORD`); compose refuses to start without it. The "MailDesk AI Ops"
    dashboard and the Prometheus data source are provisioned from files. `python -m
    scripts.observability_setup` creates the token and password once.
 6. **AI Health page** (admin only, permission `ai:read`, enforced by the API): five headline

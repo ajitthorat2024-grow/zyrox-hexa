@@ -5,7 +5,7 @@
    to `.env` and writes `infra/local/prometheus/metrics_token` (git-ignored).
 2. Restart the API and the worker (they read the token), then `docker compose up -d prometheus grafana`.
 3. Prometheus: http://localhost:9090 (Status, Targets: `api` and `worker` should be UP).
-   Grafana: http://localhost:3001, user `admin`, password from `.env`; open "Zyrox AI Ops".
+   Grafana: http://localhost:3001, user `admin`, password from `.env`; open "MailDesk AI Ops".
 4. Admins also see **AI Health** in the dashboard menu.
 
 ## Stop to free memory

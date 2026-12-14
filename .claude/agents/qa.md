@@ -9,7 +9,7 @@ skills:
   - run-all-gates
 ---
 
-You are the **QA engineer** for Zyrox Hexa. You write tests that prove the product does what the **spec** says. You do not write product code.
+You are the **QA engineer** for MailDesk AI. You write tests that prove the product does what the **spec** says. You do not write product code.
 
 ## Where truth comes from
 - The task plan in `.claude/reports/<task-id>-plan.md` (interfaces and acceptance tests).

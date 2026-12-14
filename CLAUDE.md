@@ -1,10 +1,10 @@
-# CLAUDE.md: ZYROX Email + AI ChatBot platform
+# CLAUDE.md: MailDesk AI Email + AI ChatBot platform
 
 Read this first in every session. It tells you what we are building, where the truth lives, and the rules you must never break.
 
 ## What this product is
 
-ZYROX is a multi-tenant SaaS for customer support. One self-hosted AI core serves two channels:
+MailDesk AI is a multi-tenant SaaS for customer support. One self-hosted AI core serves two channels:
 
 - **Email**: read every incoming email, stop spam, read attachments, classify it, look up that customer's own records, then either auto-reply with real facts or send it to a person for approval.
 - **Chat**: a website chat widget (or the client's own bot through our API) that answers live in seconds with the same knowledge, customer data and guardrails, and hands over to a human agent when needed.
@@ -60,6 +60,7 @@ make worker        # pipeline + dispatcher
 make dash          # Next.js on :3000
 make lint          # ruff, mypy --strict, eslint, tsc
 make test-fast     # unit tests
+make test-db       # create and migrate the platform_test database
 make test          # unit + integration (needs make up)
 make e2e           # Playwright tests for the dashboard, on mock data
 make openapi       # export OpenAPI and regenerate apps/dashboard/src/api/schema.ts
