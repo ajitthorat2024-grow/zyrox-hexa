@@ -1,77 +1,96 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import type { Schemas } from "@/api/client";
+import { Card, Chip, cx } from "@/components/ui/basics";
+import { formatRunDate } from "@/lib/format";
+import { useSampleMode } from "@/lib/sample";
 
-import { api, unwrap, type Schemas } from "@/api/client";
-import { Card, Chip, H2, Loadable, cx } from "@/components/ui/basics";
-
-import { releaseGates, scoreText, type Gate, type GateState } from "./gates";
+import { AccuracyChecks } from "./accuracy";
+import { MIN_CORRECTIONS, UNSEEN_TARGET, releaseGates, scoreText, type Gate } from "./gates";
 
 type Run = Schemas["EvalRun"];
 type Score = Schemas["EvalScore"];
 type Call = Schemas["AiOps"]["recent_calls"][number];
 
-const SMALL_SAMPLE = 20;
-
-const STATE: Record<GateState, { word: string; icon: string; className: string }> = {
-  pass: { word: "Passed", icon: "✓", className: "text-green-text" },
-  fail: { word: "Failed", icon: "✗", className: "text-red-text" },
-  unknown: { word: "Not measured yet", icon: "–", className: "text-muted" },
-};
-
 /** The live version is the one on the newest classify call of the last 24 hours. */
-function liveVersion(calls: Call[]): number | null {
+export function liveVersion(calls: Call[]): number | null {
   const newest = calls
     .filter((c) => c.prompt === "classify")
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
   return newest?.prompt_version ?? null;
 }
 
+const whole = (score: Score) => Math.round((100 * score.correct) / score.total);
+
 function ScoreCard({
   id,
   title,
-  score,
-  testData,
-  main,
   note,
+  score,
+  liveScore,
+  live,
+  bar,
+  main,
+  tooFew,
 }: {
   id: string;
   title: string;
+  note: string;
   score: Score | undefined;
-  testData?: boolean;
+  liveScore: Score | undefined;
+  live: number | null;
+  bar: string;
   main?: boolean;
-  note?: string;
+  tooFew?: boolean;
 }) {
   const shown = score && score.total > 0 ? score : undefined;
+  const before = liveScore && liveScore.total > 0 ? liveScore : undefined;
+  const change = shown && before && live !== null ? whole(shown) - whole(before) : null;
+  const points = change === null ? 0 : Math.abs(change);
   return (
     <div
       data-testid={id}
-      className={cx(
-        "min-w-0 rounded-card border border-line bg-surface p-5",
-        main && "border-line-strong py-7 sm:col-span-2 lg:col-span-1",
-      )}
+      className="flex min-w-0 flex-col rounded-card border border-line bg-surface p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">{title}</h3>
-        {testData && shown && <Chip>Test data</Chip>}
-      </div>
+      <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">
+        {title}
+        {main && (
+          <span className="ml-2 text-orange-text">
+            <span aria-hidden="true">★ </span>Main score
+          </span>
+        )}
+      </h3>
       {shown ? (
         <>
-          <p
-            className={cx(
-              "mt-2 mb-1 font-display leading-tight font-bold tracking-[-0.02em]",
-              main ? "text-[56px]" : "text-[34px]",
-            )}
-          >
+          <p className="mt-2 mb-1 font-display text-[40px] leading-tight font-bold tracking-[-0.02em]">
             {scoreText(shown)}
           </p>
           <p className="text-[13px] text-muted">
-            {shown.correct} of {shown.total} emails
+            {`${shown.correct} of ${shown.total} correct · ${note}`}
           </p>
-          {note && <p className="mt-2 text-[13px] text-muted">{note}</p>}
-          {title === "Corrections" && shown.total < SMALL_SAMPLE && (
-            <p className="mt-1 text-[13px] font-semibold text-amber-text">
-              Small sample: too few emails to be sure
+          {change !== null && (
+            <p
+              className={cx(
+                "mt-2 font-mono text-[13px] font-semibold",
+                change > 0 ? "text-green-text" : change < 0 ? "text-red-text" : "text-muted",
+              )}
+            >
+              {change === 0
+                ? `No change vs v${live} (${whole(before!)}%)`
+                : `${change > 0 ? "▲" : "▼"} ${points} pt${points === 1 ? "" : "s"} vs v${live} (${whole(before!)}%)`}
+            </p>
+          )}
+          <div aria-hidden="true" className="mt-auto pt-3">
+            <div className="h-1.5 rounded-full bg-line-soft">
+              <div
+                className={cx("h-1.5 rounded-full", bar)}
+                style={{ width: `${Math.min(100, whole(shown))}%` }}
+              />
+            </div>
+          </div>
+          {tooFew && shown.total < MIN_CORRECTIONS && (
+            <p className="mt-3">
+              <Chip tone="waiting">Too few to trust · need {MIN_CORRECTIONS}+</Chip>
             </p>
           )}
         </>
@@ -82,17 +101,39 @@ function ScoreCard({
   );
 }
 
-function GateRow({ gate }: { gate: Gate }) {
-  const look = STATE[gate.state];
+const GATE_TEXT: Record<Gate["id"], string> = {
+  unseen: `Gate: unseen ≥ ${UNSEEN_TARGET}%`,
+  no_drop: "Gate: no drop on unseen",
+  corrections: `Gate: corrections ≥ ${MIN_CORRECTIONS} emails`,
+};
+
+function GateLine({ gate, tested, liveRun }: { gate: Gate; tested: Run; liveRun?: Run }) {
+  let extra = "";
+  if (gate.id === "no_drop" && gate.state === "fail" && liveRun) {
+    const drop = whole(liveRun.held_out) - whole(tested.held_out);
+    if (drop > 0) extra = ` (−${drop})`;
+  }
+  if (gate.id === "corrections" && gate.state !== "unknown") extra = ` (${tested.human.total})`;
+  const mark = gate.state === "pass" ? "✓" : gate.state === "fail" ? "✗" : "–";
+  const color =
+    gate.state === "pass"
+      ? "text-green-text"
+      : gate.state === "fail"
+        ? "text-red-text"
+        : "text-muted";
   return (
-    <li className="flex gap-3 border-t border-line-soft py-3 text-[14px]">
-      <span aria-hidden="true" className={cx("w-5 shrink-0 text-center font-bold", look.className)}>
-        {look.icon}
-      </span>
-      <span className="min-w-0">
-        <span className="block font-semibold">{gate.label}</span>
-        <span className="block text-muted">{gate.detail}</span>
-        <span className={cx("block font-semibold", look.className)}>{look.word}</span>
+    <li className="text-[13px] text-ink-2">
+      {GATE_TEXT[gate.id]}{" "}
+      <span className={cx("font-bold", color)}>
+        <span aria-hidden="true">{mark}</span>
+        {extra}
+        <span className={gate.state === "unknown" ? "ml-1 font-semibold" : "sr-only"}>
+          {gate.state === "pass"
+            ? " Passed"
+            : gate.state === "fail"
+              ? " Failed"
+              : "Not measured yet"}
+        </span>
       </span>
     </li>
   );
@@ -103,75 +144,113 @@ function GoLive({ tested, live, liveRun }: { tested: Run; live: number | null; l
   const ready = gates.every((g) => g.state === "pass");
   const version = tested.prompt_version;
   return (
-    <Card data-testid="go-live" className="min-w-0 p-5" aria-label="Release checks">
-      <h3 className="font-display text-[20px] font-bold">
+    <Card data-testid="go-live" className="flex min-w-0 flex-col p-5" aria-label="Release checks">
+      <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">
         {version == null ? "Should this version go live?" : `Should v${version} go live?`}
       </h3>
-      <ul className="mt-2">
+      <p
+        className={cx(
+          "mt-2 font-display text-[28px] leading-tight font-bold",
+          ready ? "text-green-text" : "text-amber-text",
+        )}
+      >
+        {ready ? "Ready to go live" : "Not yet"}
+      </p>
+      <ul className="mt-2 space-y-1">
         {gates.map((gate) => (
-          <GateRow key={gate.id} gate={gate} />
+          <GateLine key={gate.id} gate={gate} tested={tested} liveRun={liveRun} />
         ))}
       </ul>
-      <p className="mt-1 border-t border-line-soft pt-3 text-[13px] text-muted">
+      <p className="mt-3 text-[12px] text-muted">
         {version == null ? "Tested version not named" : `v${version} tested`}
         {" / "}
         {live === null ? "Live version not known yet" : `v${live} live`}
         {" (live = version on the latest model call in the last 24 hours)"}
       </p>
-      <p
-        className={cx("mt-1 text-[18px] font-bold", ready ? "text-green-text" : "text-amber-text")}
-      >
-        {ready ? "Ready to go live" : "Not yet"}
-      </p>
+      {!ready && live !== null && version != null && (
+        <p className="mt-2 text-[13px]">
+          <strong>Keep v{live} live.</strong> Re-test v{version} on a bigger unseen set.
+        </p>
+      )}
     </Card>
   );
 }
 
-export function ModelEvaluation({ calls }: { calls: Call[] }) {
-  const evals = useQuery({
-    queryKey: ["ai-health-evals"],
-    queryFn: () => unwrap(api.GET("/api/v1/ai-health/evals", { params: { query: { limit: 20 } } })),
-  });
+export function ModelEvaluation({ runs, live }: { runs: Run[]; live: number | null }) {
+  const sample = useSampleMode();
+  const tested = runs[0];
+  // The live run is the newest check of the live version, never the tested run itself.
+  const liveRun =
+    live === null || !tested
+      ? undefined
+      : runs.find((r) => r.id !== tested.id && r.prompt_version === live);
   return (
-    <div className="mt-6">
-      <Loadable query={evals} rows={3}>
-        {({ runs }) => {
-          const tested = runs[0];
-          const live = liveVersion(calls);
-          // Runs are newest first. The tested run is never its own live comparison.
-          const liveRun =
-            live === null || !tested
-              ? undefined
-              : runs.find((r) => r.id !== tested.id && r.prompt_version === live);
-          return (
-            <section aria-label="Model evaluation" className="space-y-4">
-              <H2>Model evaluation</H2>
-              <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
-                <ScoreCard
-                  id="score-unseen"
-                  title="Unseen"
-                  score={tested?.held_out}
-                  testData
-                  main
-                  note="Practice emails the AI had not seen while it was being tuned."
-                />
-                <ScoreCard
-                  id="score-practice"
-                  title="Practice"
-                  score={tested?.synthetic}
-                  testData
-                />
-                <ScoreCard id="score-corrections" title="Corrections" score={tested?.human} />
-                {tested && (
-                  <div className="sm:col-span-2 lg:col-span-3">
-                    <GoLive tested={tested} live={live} liveRun={liveRun} />
-                  </div>
-                )}
-              </div>
-            </section>
-          );
-        }}
-      </Loadable>
-    </div>
+    <section
+      aria-label="Model evaluation"
+      className="rounded-card border border-orange-border border-l-4 border-l-orange bg-orange-wash p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3">
+            <h2 className="font-display text-[26px] font-bold tracking-[-0.02em]">
+              Model evaluation
+            </h2>
+            <Chip tone="accent">EVALS</Chip>
+          </div>
+          <p className="mt-1 text-[14px] text-muted">
+            We test the AI on emails where we already know the right answer, and count how many it
+            gets right.
+          </p>
+        </div>
+        {tested && (
+          <div className="text-[12px] text-muted sm:text-right">
+            <p>Last check</p>
+            <p className="font-mono text-[14px] font-semibold text-ink">
+              {formatRunDate(tested.at)} IST
+            </p>
+            <p>
+              {tested.prompt_version == null
+                ? "no AI step used"
+                : `prompt v${tested.prompt_version}`}
+              {tested.model ? ` · ${tested.model}` : ""}
+              {sample ? " · 3-run agreement" : ""}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-4">
+        <ScoreCard
+          id="score-unseen"
+          title="Unseen emails"
+          note="never used while tuning"
+          score={tested?.held_out}
+          liveScore={liveRun?.held_out}
+          live={live}
+          bar="bg-green"
+          main
+        />
+        <ScoreCard
+          id="score-practice"
+          title="Practice emails"
+          note="used while tuning"
+          score={tested?.synthetic}
+          liveScore={liveRun?.synthetic}
+          live={live}
+          bar="bg-blue"
+        />
+        <ScoreCard
+          id="score-corrections"
+          title="Your corrections"
+          note="emails a person fixed"
+          score={tested?.human}
+          liveScore={liveRun?.human}
+          live={live}
+          bar="bg-orange"
+          tooFew
+        />
+        {tested && <GoLive tested={tested} live={live} liveRun={liveRun} />}
+      </div>
+      <AccuracyChecks runs={runs} live={live} />
+    </section>
   );
 }

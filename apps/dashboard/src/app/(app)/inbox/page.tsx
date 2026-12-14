@@ -38,7 +38,7 @@ import { useUrlState } from "@/lib/url";
 
 const STATUS: Record<Schemas["MessageSummary"]["status"], { label: string; tone: Tone }> = {
   auto_replied: { label: "Auto-replied", tone: "success" },
-  waiting_approval: { label: "Waiting for approval", tone: "waiting" },
+  waiting_approval: { label: "Needs approval", tone: "waiting" },
   with_person: { label: "Sent to a person", tone: "danger" },
 };
 
