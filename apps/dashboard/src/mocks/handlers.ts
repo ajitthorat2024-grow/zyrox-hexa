@@ -723,6 +723,25 @@ export const handlers = [
       detail: "Connected. A test write was refused, so the user is read-only.",
     });
   }),
+  route("post", "/customer-sources/:id/test", ({ params }) => {
+    const source = db.sources.find((candidate) => candidate.id === params.id);
+    if (!source) return notFound();
+    // A source that was never tested fails once; testing again passes.
+    const fails = source.status === "pending";
+    source.status = fails ? "failing" : "connected";
+    if (!fails && source.customer_count === null) source.customer_count = 1200;
+    const checks: Schemas["SourceTestResult"]["checks"] = [
+      { name: "connect", passed: true },
+      { name: "read_only", passed: !fails },
+      { name: "sample_lookup", passed: !fails },
+    ];
+    return HttpResponse.json({
+      ok: !fails,
+      checks,
+      customer_count: fails ? null : source.customer_count,
+      status: fails ? "failed" : "active",
+    });
+  }),
   route("post", "/customer-sources", async ({ body }) => {
     const { type } = await body<Schemas["NewCustomerSource"]>();
     const source: Schemas["CustomerSource"] = {
