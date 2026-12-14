@@ -125,7 +125,14 @@ _UNITS = frozenset(
 )
 _AFTER_GAP = re.compile(r"\s*([A-Za-z]+)", _FLAG)
 _HASH_ID = re.compile(r"#\s{0,2}(\d{1,30})(?!\d)", _FLAG)
-_PREFIXED_ID = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{1,10})-(\d{1,30})(?![A-Za-z0-9])", _FLAG)
+# One id: letters, then 1 to 5 hyphen-separated alphanumeric segments (ZR-2026-001005, RF-000123).
+# The lookahead needs a digit somewhere in the run, so plain words like "e-mail" are not ids.
+# Every repeat is bounded and the group has a literal "-" lead, so run time stays linear.
+_PREFIXED_ID = re.compile(
+    r"(?<![A-Za-z0-9])(?=[A-Za-z0-9-]{0,200}\d)"
+    r"([A-Za-z]{1,10}(?:-[A-Za-z0-9]{1,30}){1,5})(?![A-Za-z0-9])",
+    _FLAG,
+)
 _UP = "A-Z\u00c0-\u00d6\u00d8-\u00de"
 _LO = "a-z\u00df-\u00f6\u00f8-\u00ff"
 _WORD = f"[{_UP}][{_LO}]+"
@@ -210,7 +217,7 @@ def _h_hash_id(m: re.Match[str]) -> _Hit:
 
 
 def _h_prefixed_id(m: re.Match[str]) -> _Hit:
-    ident = f"{m[1]}-{m[2]}".upper()
+    ident = m[1].upper()
     return _Hit("id", ident, ident=ident)
 
 
