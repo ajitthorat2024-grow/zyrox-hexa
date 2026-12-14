@@ -1,0 +1,14 @@
+# Approved by Ajit in his answers to the lead on 2026-12-14; see docs/decisions-log.md
+id: refund_approved
+version: 1
+intent: REFUND_STATUS
+approved_by: Ajit
+approved_on: 2026-12-14
+slots: [customer_name, refund_id, refund_amount]
+body: |
+  Hello {{customer_name}},
+
+  Thank you for your message. Your refund {{refund_id}} for {{refund_amount}} is approved.
+
+  Kind regards,
+  Support team
