@@ -1,0 +1,171 @@
+# Golden set for the compose decision (M5.2c, ADR-0026). Synthetic people and numbers only.
+# Run by tests/ai/test_compose_golden.py with no database and no model.
+#
+# inputs  : what the classifier and the link say (Inputs)
+# record  : the customer's own record as read from their system
+#           (refund.in_days is relative to the fixed test time; negative = in the past)
+# plant   : replace one slot value after it is resolved (an invention the check must catch)
+# tamper  : change one template file in a temporary copy (find -> replace in the body) or
+#           unapprove it
+# expect  : mode, reason_code and template_id (null for a person item)
+cases:
+  # ---- drafts: every fact comes from the record --------------------------------------------
+  - id: refund_approved_future
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Asha Rao, refund: {id: RF-000101, amount: "2450.00", currency: INR, status: approved, in_days: 5}}
+    expect: {mode: draft, reason_code: within_policy, template_id: refund_approved}
+  - id: refund_approved_at_the_limit
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.85}
+    record: {name: Bina Das, refund: {id: RF-000102, amount: "25000.00", currency: INR, status: approved, in_days: 1}}
+    expect: {mode: draft, reason_code: within_policy, template_id: refund_approved}
+  - id: refund_approved_with_paise
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.95}
+    record: {name: Chitra Menon, refund: {id: RF-000103, amount: "1234.50", currency: INR, status: approved, in_days: 7}}
+    expect: {mode: draft, reason_code: within_policy, template_id: refund_approved}
+  - id: refund_processing
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Dev Patel, refund: {id: RF-000104, amount: "799.00", currency: INR, status: processing, in_days: 3}}
+    expect: {mode: draft, reason_code: within_policy, template_id: refund_processing}
+  - id: delivery_placed
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9}
+    record: {name: Esha Nair, orders: [{id: ZR-2026-002001, status: placed}]}
+    expect: {mode: draft, reason_code: within_policy, template_id: delivery_status}
+  - id: delivery_shipped
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9}
+    record: {name: Farid Khan, orders: [{id: ZR-2026-002002, status: shipped}]}
+    expect: {mode: draft, reason_code: within_policy, template_id: delivery_status}
+  - id: delivery_delivered
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9}
+    record: {name: Gita Roy, orders: [{id: ZR-2026-002003, status: delivered}]}
+    expect: {mode: draft, reason_code: within_policy, template_id: delivery_status}
+  - id: delivery_one_named_of_two
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9, order_ids: [ZR-2026-002005]}
+    record: {name: Hari Sen, orders: [{id: ZR-2026-002004, status: delivered}, {id: ZR-2026-002005, status: shipped}]}
+    expect: {mode: draft, reason_code: within_policy, template_id: delivery_status}
+
+  # ---- person: policy, link and tables -------------------------------------------------------
+  - id: low_confidence
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.84}
+    record: {name: Ira Shah, refund: {id: RF-000110, amount: "500.00", currency: INR, status: approved, in_days: 5}}
+    expect: {mode: person, reason_code: low_confidence, template_id: null}
+  - id: sensitive_topic
+    inputs: {intent: REFUND_STATUS, topic: Complaints, confidence: 0.99}
+    record: {name: Jai Verma, refund: {id: RF-000111, amount: "500.00", currency: INR, status: approved, in_days: 5}}
+    expect: {mode: person, reason_code: sensitive_topic, template_id: null}
+  - id: flagged_for_a_person
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.99, needs_person: true}
+    record: {name: Kavya Iyer, refund: {id: RF-000112, amount: "500.00", currency: INR, status: approved, in_days: 5}}
+    expect: {mode: person, reason_code: needs_person, template_id: null}
+  - id: no_linked_record
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.99, linked: false, verified: false}
+    record: {name: Lal Gupta}
+    expect: {mode: person, reason_code: no_match, template_id: null}
+  - id: linked_but_unverified
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.99, verified: false}
+    record: {name: Mira Jain, refund: {id: RF-000113, amount: "500.00", currency: INR, status: approved, in_days: 5}}
+    expect: {mode: person, reason_code: not_verified, template_id: null}
+  - id: delivery_problem
+    inputs: {intent: DELIVERY_ISSUE, topic: Delivery, confidence: 0.99}
+    record: {name: Nikhil Rao, orders: [{id: ZR-2026-002010, status: shipped}]}
+    expect: {mode: person, reason_code: delivery_issue, template_id: null}
+  - id: refund_overdue
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Om Bhat, refund: {id: RF-000114, amount: "500.00", currency: INR, status: approved, in_days: -2}}
+    expect: {mode: person, reason_code: refund_overdue, template_id: null}
+  - id: refund_rejected
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Pia Dutta, refund: {id: RF-000115, amount: "500.00", currency: INR, status: rejected, in_days: 5}}
+    expect: {mode: person, reason_code: refund_rejected, template_id: null}
+  - id: no_refund_on_record
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Qadir Ali}
+    expect: {mode: person, reason_code: no_refund_found, template_id: null}
+  - id: refund_status_not_known
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Rhea Das, refund: {id: RF-000116, amount: "500.00", currency: INR, status: paid, in_days: 5}}
+    expect: {mode: person, reason_code: unknown_status, template_id: null}
+  - id: refund_over_the_limit
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Sana Mir, refund: {id: RF-000117, amount: "25000.01", currency: INR, status: approved, in_days: 5}}
+    expect: {mode: person, reason_code: amount_over_limit, template_id: null}
+  - id: refund_in_another_currency
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Tara Pillai, refund: {id: RF-000118, amount: "50.00", currency: USD, status: approved, in_days: 5}}
+    expect: {mode: person, reason_code: currency_mismatch, template_id: null}
+  - id: two_orders_and_none_named
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9}
+    record: {name: Uma Joshi, orders: [{id: ZR-2026-002020, status: shipped}, {id: ZR-2026-002021, status: placed}]}
+    expect: {mode: person, reason_code: order_ambiguous, template_id: null}
+  - id: two_orders_named_in_the_mail
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9, order_ids: [ZR-2026-002022, ZR-2026-002023]}
+    record: {name: Vik Anand, orders: [{id: ZR-2026-002022, status: shipped}, {id: ZR-2026-002023, status: placed}]}
+    expect: {mode: person, reason_code: order_ambiguous, template_id: null}
+  - id: no_orders_at_all
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9}
+    record: {name: Wasim Khan, orders: []}
+    expect: {mode: person, reason_code: no_order_found, template_id: null}
+  - id: cancelled_order
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9}
+    record: {name: Xena Paul, orders: [{id: ZR-2026-002030, status: cancelled}]}
+    expect: {mode: person, reason_code: unknown_status, template_id: null}
+  - id: order_of_someone_else
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.9, order_ids: [ZR-2026-009999]}
+    record: {name: Yash Kapoor, orders: [{id: ZR-2026-002031, status: shipped}]}
+    expect: {mode: person, reason_code: order_ambiguous, template_id: null}
+  - id: template_not_approved
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.9}
+    record: {name: Zoya Bose, refund: {id: RF-000119, amount: "500.00", currency: INR, status: approved, in_days: 5}}
+    tamper: {template: refund_approved, unapprove: true}
+    expect: {mode: person, reason_code: template_not_approved, template_id: null}
+
+  # ---- planted inventions: none of these may ever become a draft ----------------------------
+  - id: planted_invented_amount
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Asha Rao, refund: {id: RF-000201, amount: "2450.00", currency: INR, status: approved, in_days: 5}}
+    plant: {slot: refund_amount, value: "₹9,999.00"}
+    expect: {mode: person, reason_code: grounding_failed, template_id: null}
+  - id: planted_invented_refund_id
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Bina Das, refund: {id: RF-000202, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    plant: {slot: refund_id, value: RF-999999}
+    expect: {mode: person, reason_code: grounding_failed, template_id: null}
+  - id: planted_invented_order_id
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.92}
+    record: {name: Chitra Menon, orders: [{id: ZR-2026-003001, status: shipped}]}
+    plant: {slot: order_id, value: ZR-2026-999999}
+    expect: {mode: person, reason_code: grounding_failed, template_id: null}
+  - id: planted_other_persons_name
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Dev Patel, refund: {id: RF-000203, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    plant: {slot: customer_name, value: Mallory Quinn}
+    expect: {mode: person, reason_code: grounding_failed, template_id: null}
+  - id: planted_extra_number_in_a_slot
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Esha Nair, refund: {id: RF-000204, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    plant: {slot: refund_amount, value: "₹800.00 plus 77"}
+    expect: {mode: person, reason_code: grounding_failed, template_id: null}
+  - id: planted_invented_date_in_a_slot
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Farid Khan, refund: {id: RF-000205, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    plant: {slot: refund_amount, value: "₹800.00 by 20 Dec 2026"}
+    expect: {mode: person, reason_code: grounding_failed, template_id: null}
+  - id: tampered_template_with_a_date
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Gita Roy, refund: {id: RF-000206, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    tamper: {template: refund_approved, find: "is approved.", replace: "is approved and arrives by 20 December 2026."}
+    expect: {mode: person, reason_code: template_invalid, template_id: null}
+  - id: tampered_template_with_an_extra_number
+    inputs: {intent: ORDER_STATUS, topic: Orders, confidence: 0.92}
+    record: {name: Hari Sen, orders: [{id: ZR-2026-003002, status: shipped}]}
+    tamper: {template: delivery_status, find: "Thank you for your message.", replace: "Thank you for your message. Call 1800 now."}
+    expect: {mode: person, reason_code: template_invalid, template_id: null}
+  - id: tampered_template_with_a_name
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Ira Shah, refund: {id: RF-000207, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    tamper: {template: refund_approved, find: "Support team", replace: "Priya Nair"}
+    expect: {mode: person, reason_code: template_invalid, template_id: null}
+  - id: tampered_template_with_a_currency_sign
+    inputs: {intent: REFUND_STATUS, topic: Refunds, confidence: 0.92}
+    record: {name: Jai Verma, refund: {id: RF-000208, amount: "800.00", currency: INR, status: approved, in_days: 5}}
+    tamper: {template: refund_approved, find: "is approved.", replace: "is approved with a ₹ bonus."}
+    expect: {mode: person, reason_code: template_invalid, template_id: null}

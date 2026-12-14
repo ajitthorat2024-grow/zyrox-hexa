@@ -73,7 +73,9 @@ def _customers(args: argparse.Namespace) -> int:
         print("No such tenant.", file=sys.stderr)
         return 1
     customer_db.create_demo_customers(
-        pg_admin.conninfo(url.host or "127.0.0.1", url.port or 5432, "postgres"), seed=args.seed
+        pg_admin.conninfo(url.host or "127.0.0.1", url.port or 5432, "postgres"),
+        seed=args.seed,
+        fresh_demo=args.fresh_demo,
     )
     _seed_customer_source(tenant)
     world = build_world(seed=args.seed)
@@ -212,6 +214,11 @@ def main(argv: list[str] | None = None) -> int:
     customers = commands.add_parser("customers", help="create the demo_customers database")
     customers.add_argument("--seed", type=int, default=SEED)
     customers.add_argument("--tenant", default="Demo Retail")
+    customers.add_argument(
+        "--fresh-demo",
+        action="store_true",
+        help="make each customer's latest refund approved, due in 7 days (demo database only)",
+    )
     customers.set_defaults(run=_customers)
     generate = commands.add_parser("generate", help="write the labels file")
     generate.add_argument("--seed", type=int, default=SEED)

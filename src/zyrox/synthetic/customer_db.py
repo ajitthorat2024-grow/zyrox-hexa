@@ -162,9 +162,32 @@ def _load(db: psycopg.Connection, world: World) -> None:
     _ddl(db, "grant select on all tables in schema ", schema, " to ", reader)
 
 
-def create_demo_customers(admin_dsn: str, seed: int = SEED) -> None:
+def _freshen(db: psycopg.Connection) -> None:
+    """Demo only: each customer's latest refund that is not rejected becomes `approved`, due in a
+    week, so the compose job can show a draft. Runs only inside the invented demo database."""
+    name = db.execute("select current_database()").fetchone()
+    if name is None or name[0] != DATABASE:
+        raise ValueError("fresh_demo only changes the invented demo customers database")
+    _ddl(db, "set local role ", sql.Identifier(OWNER))
+    _ddl(db, "set local search_path to ", sql.Identifier(SCHEMA))
+    db.execute(
+        "update refunds set status = 'approved', expected_by = now() + interval '7 days'"
+        " where refund_id in (select distinct on (o.customer_key) r.refund_id"
+        " from refunds r join orders o using (order_id) where r.status <> 'rejected'"
+        " order by o.customer_key, r.requested_at desc)"
+    )
+    db.execute("reset role")
+
+
+def create_demo_customers(admin_dsn: str, seed: int = SEED, fresh_demo: bool = False) -> None:
     """Create or refresh `demo_customers`; safe to run again. `admin_dsn` is a local superuser
-    connection to the `postgres` database, used only here."""
+    connection to the `postgres` database, used only here. `fresh_demo` also makes each customer's
+    latest non-rejected refund approved, due in 7 days (only this invented database is changed)."""
+    if fresh_demo and conninfo_to_dict(admin_dsn).get("dbname", "postgres") not in (
+        "postgres",
+        DATABASE,
+    ):
+        raise ValueError("fresh_demo needs the admin connection to the postgres database")
     world = build_world(seed=seed)
     path = secret_path()
     password = _reader_password(path)
@@ -186,6 +209,8 @@ def create_demo_customers(admin_dsn: str, seed: int = SEED) -> None:
     with psycopg.connect(make_conninfo(admin_dsn, dbname=DATABASE)) as db:
         db.execute("revoke create on schema public from public")
         _load(db, world)
+        if fresh_demo:
+            _freshen(db)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         make_conninfo(

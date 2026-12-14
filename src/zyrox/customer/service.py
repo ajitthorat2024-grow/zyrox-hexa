@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from zyrox.classify.entities import Entity
 from zyrox.common.audit import record_system_event
 from zyrox.common.storage import ObjectStore
+from zyrox.compose.service import COMPOSE_INTENTS
 from zyrox.customer.cache import TtlCache
 from zyrox.customer.connector import (
     CustomerConnector,
@@ -30,7 +31,7 @@ from zyrox.customer.connector import (
     open_connector,
 )
 from zyrox.customer.resolver import resolve
-from zyrox.queue import Handler, Job, PermanentError
+from zyrox.queue import Handler, Job, PermanentError, enqueue
 from zyrox.queue.jobs import DeferredError
 
 KIND = "customer_link"
@@ -99,7 +100,7 @@ def make_handler(
         message_id = UUID(str(job.payload["message_id"]))
         row = session.execute(
             text(
-                "select m.from_addr, m.text_ref, c.entities, l.message_id as linked"
+                "select m.from_addr, m.text_ref, c.entities, c.intent, l.message_id as linked"
                 " from inbound_messages m"
                 " left join classifications c on c.inbound_message_id = m.id"
                 " left join customer_links l on l.message_id = m.id"
@@ -171,6 +172,8 @@ def make_handler(
                 "owner_verified": match.owner_verified,
             },
         )
+        if match.owner_verified and row.intent in COMPOSE_INTENTS:
+            enqueue(session, "compose", {"message_id": str(message_id)}, dedupe_key=str(message_id))
         log.info("customer_linked id=%s method=%s", message_id, match.method)
 
     return handle

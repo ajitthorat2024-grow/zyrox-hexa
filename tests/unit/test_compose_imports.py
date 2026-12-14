@@ -31,6 +31,21 @@ def hits(names: set[str], banned: tuple[str, ...]) -> set[str]:
 def test_the_compose_package_has_its_modules() -> None:
     assert (COMPOSE / "templates.py").is_file()
     assert (COMPOSE / "tables.py").is_file()
+    assert (COMPOSE / "service.py").is_file()
+
+
+def test_the_compose_service_imports_nothing_from_effects_or_a_send_client() -> None:
+    assert hits(imported(COMPOSE / "service.py"), SEND) == set()
+
+
+def test_the_compose_service_does_not_import_the_customer_link_service() -> None:
+    # customer.service imports COMPOSE_INTENTS from compose.service: the other way would loop
+    assert "zyrox.customer.service" not in imported(COMPOSE / "service.py")
+
+
+def test_the_policy_package_imports_nothing_from_effects_or_a_send_client() -> None:
+    for path in sorted((COMPOSE.parent / "policy").glob("*.py")):
+        assert hits(imported(path), SEND) == set(), path.name
 
 
 @pytest.mark.parametrize("name", [p.name for p in sorted(COMPOSE.glob("*.py"))])
