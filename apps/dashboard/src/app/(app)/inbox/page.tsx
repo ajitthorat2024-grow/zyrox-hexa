@@ -21,6 +21,7 @@ import {
   PageHeader,
   type Tone,
 } from "@/components/ui/basics";
+import { DraftPanel } from "@/components/DraftPanel";
 import { Modal, ModalActions, useToast } from "@/components/ui/overlays";
 import {
   formatMoney,
@@ -364,6 +365,7 @@ function Detail({ id }: { id: string }) {
             )}
           </div>
           <CustomerPanel customer={m.customer} />
+          <DraftPanel id={id} />
           {m.reply && (
             <div className="rounded-box border border-green-border bg-green-wash p-3.5">
               <p className="mb-1.5 text-[13px] font-bold text-green-text">

@@ -383,6 +383,14 @@ export const handlers = [
     }
     return HttpResponse.json(message);
   }),
+  route("get", "/messages/:id/draft", ({ params }) => {
+    if (!db.messages.some((candidate) => candidate.id === params.id)) return notFound();
+    const draft = seed.drafts[String(params.id)] ?? seed.noDraft;
+    if (scenario() !== "customer-down" || draft.state !== "draft") return HttpResponse.json(draft);
+    // The customer's system cannot be reached: no body and no values, nothing from an earlier look.
+    const facts = draft.facts.map((fact) => ({ ...fact, value: null }));
+    return HttpResponse.json({ ...draft, unavailable: true, body: null, facts, checks: [] });
+  }),
   route("get", "/attachments/:id/url", () =>
     HttpResponse.json({
       url: "data:text/plain,Sample%20attachment",

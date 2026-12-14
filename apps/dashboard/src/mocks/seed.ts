@@ -291,6 +291,91 @@ export function seedMessages(): Schemas["MessageDetail"][] {
   );
 }
 
+type Draft = Schemas["MessageDraft"];
+
+const draftBase: Draft = {
+  state: "draft",
+  draft_only: true,
+  review_status: "pending",
+  mode: "draft",
+  reason_code: "within_policy",
+  reason_text: "Within the rules, so a draft was written from the customer's record.",
+  confidence: 0.93,
+  intent: "REFUND_STATUS",
+  topic: "Refunds",
+  policy_version: 1,
+  template_id: "refund_approved",
+  template_version: 1,
+  unavailable: false,
+  body: null,
+  facts: [],
+  checks: [
+    { gate: "G6a", name: "ownership", passed: true },
+    { gate: "G7", name: "policy", passed: true },
+    { gate: "lint", name: "template", passed: true },
+    { gate: "G6b", name: "grounding (checked again now)", passed: true },
+  ],
+  trace_id: "tr_8f21c4",
+};
+
+/** What the draft panel shows when no draft was written for the email. */
+export const noDraft: Draft = {
+  ...draftBase,
+  state: "none",
+  review_status: null,
+  mode: null,
+  reason_code: null,
+  reason_text: "No draft was written for this message.",
+  confidence: null,
+  intent: null,
+  topic: null,
+  policy_version: null,
+  template_id: null,
+  template_version: null,
+  checks: [],
+  trace_id: null,
+};
+
+/** Invented drafts, keyed by message id: a refund draft, a delivery draft, one for a person. */
+export const drafts: Record<string, Draft> = {
+  e1: {
+    ...draftBase,
+    body: "Hello Rahul Mehta,\n\nThank you for your message. Your refund RF-4471 for ₹2,499.00 is approved.\n\nKind regards,\nSupport team",
+    facts: [
+      { label: "Customer name", value: "Rahul Mehta", source: "customers C4471 · name" },
+      { label: "Refund number", value: "RF-4471", source: "refunds RF-4471 · refund_id" },
+      { label: "Refund amount", value: "₹2,499.00", source: "refunds RF-4471 · amount" },
+    ],
+  },
+  e2: {
+    ...draftBase,
+    intent: "ORDER_STATUS",
+    topic: "Order status",
+    template_id: "delivery_status",
+    confidence: 0.95,
+    trace_id: "tr_8f2111",
+    body: "Hello Priya Iyer,\n\nThank you for your message. The status of your order ZR-4502 is shipped.\n\nKind regards,\nSupport team",
+    facts: [
+      { label: "Customer name", value: "Priya Iyer", source: "customers C4502 · name" },
+      { label: "Order number", value: "ZR-4502", source: "orders ZR-4502 · order_id" },
+      { label: "Order status", value: "shipped", source: "orders ZR-4502 · status" },
+    ],
+  },
+  e4: {
+    ...draftBase,
+    state: "person",
+    mode: "person",
+    reason_code: "refund_overdue",
+    reason_text: "The refund date has passed, so a person checks it.",
+    confidence: 0.9,
+    policy_version: null,
+    template_id: null,
+    template_version: null,
+    checks: [],
+    trace_id: "tr_8f2113",
+  },
+};
+
 export const topicCounts: Record<string, number> = {
   All: 5124,
   Refund: 1210,

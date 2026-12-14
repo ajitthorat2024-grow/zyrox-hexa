@@ -360,6 +360,36 @@ class GuardrailCheck(BaseModel):
     passed: bool
 
 
+class DraftFact(BaseModel):
+    """A fact in a draft. `value` is null when the draft is unavailable."""
+
+    label: str
+    value: str | None
+    source: str
+
+
+class MessageDraft(BaseModel):
+    """The draft of one message, filled live from the customer's record. Read only, never sent."""
+
+    state: Literal["draft", "person", "none"]
+    draft_only: Literal[True]
+    review_status: str | None
+    mode: Literal["draft", "person"] | None
+    reason_code: str | None
+    reason_text: str
+    confidence: float | None
+    intent: str | None
+    topic: str | None
+    policy_version: int | None
+    template_id: str | None
+    template_version: int | None
+    unavailable: bool
+    body: str | None
+    facts: list[DraftFact]
+    checks: list[GuardrailCheck]
+    trace_id: str | None
+
+
 class ReviewItemDetail(ReviewItem):
     confidence: float
     trace_id: str

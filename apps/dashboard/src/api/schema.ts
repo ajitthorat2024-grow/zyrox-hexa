@@ -780,6 +780,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messages/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Message Draft
+         * @description The draft, filled live and checked again. Read only: nothing is written or sent.
+         *
+         *     Any signed-in role of the tenant may read it (POC, ADR-0026); revisit before the first client.
+         */
+        get: operations["get_messages_id_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages/{id}/escalate": {
         parameters: {
             query?: never;
@@ -1668,6 +1690,18 @@ export interface components {
             /** Body */
             body: string;
         };
+        /**
+         * DraftFact
+         * @description A fact in a draft. `value` is null when the draft is unavailable.
+         */
+        DraftFact: {
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: string | null;
+        };
         /** EnrollmentStart */
         EnrollmentStart: {
             /** Qr Data Uri */
@@ -1976,6 +2010,52 @@ export interface components {
             topic: string;
             /** Trace Id */
             trace_id: string;
+        };
+        /**
+         * MessageDraft
+         * @description The draft of one message, filled live from the customer's record. Read only, never sent.
+         */
+        MessageDraft: {
+            /** Body */
+            body: string | null;
+            /** Checks */
+            checks: components["schemas"]["GuardrailCheck"][];
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Draft Only
+             * @constant
+             */
+            draft_only: true;
+            /** Facts */
+            facts: components["schemas"]["DraftFact"][];
+            /** Intent */
+            intent: string | null;
+            /** Mode */
+            mode: ("draft" | "person") | null;
+            /** Policy Version */
+            policy_version: number | null;
+            /** Reason Code */
+            reason_code: string | null;
+            /** Reason Text */
+            reason_text: string;
+            /** Review Status */
+            review_status: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "person" | "none";
+            /** Template Id */
+            template_id: string | null;
+            /** Template Version */
+            template_version: number | null;
+            /** Topic */
+            topic: string | null;
+            /** Trace Id */
+            trace_id: string | null;
+            /** Unavailable */
+            unavailable: boolean;
         };
         /** MessageSummary */
         MessageSummary: {
@@ -3982,6 +4062,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_messages_id_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageDraft"];
+                };
             };
             /** @description Client Error */
             "4XX": {

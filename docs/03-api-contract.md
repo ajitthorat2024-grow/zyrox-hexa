@@ -42,6 +42,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | GET | `/messages?topic=&status=&q=&cursor=` | items: `{id, from_name, from_email, subject, received_at, topic, status:"auto_replied|waiting_approval|with_person", has_attachments, ai_state:"done|waiting_for_ai"}` (`waiting_for_ai`: not yet classified because the AI could not be reached; the job retries hourly, ADR-0020) |
 | GET | `/messages/topic-counts?range=` | `{All: n, Refund: n, …}` |
 | GET | `/messages/{id}` | `{…list fields (incl. ai_state), body_text, attachments:[{id,name,mime,scan:"clean|infected|pending"}], classification:{topic,intent,entities:[{type,value}],confidence,method}, customer:{id,display,match_method,summary,owner_verified,refund:{refund_id,amount,currency,status,expected_by}\|null}\|null, reply:{state:"sent|draft|none", body, sent_at}, trace_id}` |
+| GET | `/messages/{id}/draft` | `{state:"draft|person|none", draft_only:true, review_status, mode, reason_code, reason_text, confidence, intent, topic, policy_version, template_id, template_version, unavailable, body, facts:[{label,value\|null,source}], checks:[{gate,name,passed}], trace_id}`. Read only. 404 `not_found` for an unknown message. |
 | GET | `/attachments/{id}/url` | short-lived signed URL; 403 if not clean |
 | POST | `/messages/{id}/corrections` [R,G,A] | `{field:"topic|intent", new_value, reason}` |
 | POST | `/messages/{id}/escalate` [G,A] | `{reason}` → creates review item |
@@ -158,6 +159,8 @@ Numbers and names only. No email text is ever returned. The shapes are in `apps/
 | GET | `/ai-health/evals?limit=20` | `list_eval_runs`. Saved accuracy checks, newest first. `limit` is 1 to 100, default 20. Returns `{runs:[{id, at, model?, prompt_version?, labelled, correct, accuracy, human:{correct,total}, synthetic:{…}, held_out:{…}, flagged_for_person, avg_seconds?, by_method:[{method,correct,total}], per_topic:[{topic,correct,total}], top_mistakes:[{label,predicted,count}], backfilled}]}`. `human` is your corrections, `synthetic` the practice emails, `held_out` the unseen practice emails. `backfilled` is true for rows added from earlier results. Older rows with no counts return zero totals and empty lists |
 
 ## Customer panel on a message (M4.5, ADR-0023)
+
+`GET /messages/{id}/draft` fills the draft's `{{slot}}` tokens live from the customer record (same 5-minute cache, nothing stored) and runs the grounding check (G6b) again; the G6b entry in `checks` is named "grounding (checked again now)". `unavailable:true` (customer system down, record or wording changed, or the check fails now) returns no `body` and every fact `value` null, still 200. `state:"none"` means no draft was written. `draft_only` is always true: the endpoint never sends or writes. Any signed-in role may read it (POC, same as the mail body). It is separate from `reply` on `GET /messages/{id}`, which is unchanged.
 
 `customer` on `GET /messages/{id}` is fetched live from the client's customer system on each view (kept in memory for 5 minutes, never stored or logged). It is `null` when the mail has no customer link yet. Any signed-in role of the tenant sees the matched fields, the same as the mail body (confirmed by Ajit for the POC; revisit before the first real client). `display` says:
 

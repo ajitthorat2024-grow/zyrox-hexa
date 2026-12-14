@@ -1106,6 +1106,37 @@
         "title": "Draft",
         "type": "object"
       },
+      "DraftFact": {
+        "description": "A fact in a draft. `value` is null when the draft is unavailable.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "source"
+        ],
+        "title": "DraftFact",
+        "type": "object"
+      },
       "EnrollmentStart": {
         "properties": {
           "qr_data_uri": {
@@ -1883,6 +1914,193 @@
           "trace_id"
         ],
         "title": "MessageDetail",
+        "type": "object"
+      },
+      "MessageDraft": {
+        "description": "The draft of one message, filled live from the customer's record. Read only, never sent.",
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/GuardrailCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "draft_only": {
+            "const": true,
+            "title": "Draft Only",
+            "type": "boolean"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/DraftFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "person"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "reason_text": {
+            "title": "Reason Text",
+            "type": "string"
+          },
+          "review_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Status"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "person",
+              "none"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "template_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Version"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "unavailable": {
+            "title": "Unavailable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "draft_only",
+          "review_status",
+          "mode",
+          "reason_code",
+          "reason_text",
+          "confidence",
+          "intent",
+          "topic",
+          "policy_version",
+          "template_id",
+          "template_version",
+          "unavailable",
+          "body",
+          "facts",
+          "checks",
+          "trace_id"
+        ],
+        "title": "MessageDraft",
         "type": "object"
       },
       "MessageSummary": {
@@ -5527,6 +5745,49 @@
           }
         },
         "summary": "Post Correction",
+        "tags": [
+          "messages"
+        ]
+      }
+    },
+    "/api/v1/messages/{id}/draft": {
+      "get": {
+        "description": "The draft, filled live and checked again. Read only: nothing is written or sent.\n\nAny signed-in role of the tenant may read it (POC, ADR-0026); revisit before the first client.",
+        "operationId": "get_messages_id_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Message Draft",
         "tags": [
           "messages"
         ]
