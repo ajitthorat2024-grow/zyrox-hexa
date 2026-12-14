@@ -106,7 +106,7 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
 - **ADR:** likely needed for how the count is stored; the planner decides.
 
 ### M5.1 Policy engine (G7), limited scope first
-- **Status:** todo
+- **Status:** planned (see `.claude/reports/m5-limited-plan.md`; split M5.1, M5.2a to M5.2e; ADR-0025 and ADR-0026 accepted 2026-12-14; branch for M5.1 is `feat/m5-1-policy`)
 - **Branch:** `feat/m5-1-policy-engine`
 - **Needs:** M4.5 and RED-AUDIT (limited scope below; the full scope still follows M4.8)
 - **Limited scope (POC demo):** refund and delivery status only; drafts only (`draft` or `person`), nothing is sent. The knowledge base and attachments are not needed for these replies. Other topics and `auto_send` follow M4.8.
@@ -119,7 +119,7 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
 - **ADR:** needed (policy tables and versioning).
 
 ### M5.2 Composer and grounding check (G6b), limited scope first
-- **Status:** todo
+- **Status:** planned (see `.claude/reports/m5-limited-plan.md`; split M5.1, M5.2a to M5.2e; ADR-0025 and ADR-0026 accepted 2026-12-14; branch for M5.1 is `feat/m5-1-policy`)
 - **Branch:** `feat/m5-2-composer-grounding`
 - **Needs:** M5.1 and RED-AUDIT (limited scope; the full scope still follows M4.8)
 - **Limited scope (POC demo):** drafts for refund status and delivery status only, from the customer record (M4.5); draft only, nothing is sent. Knowledge-base answers and attachment facts follow M4.8.
