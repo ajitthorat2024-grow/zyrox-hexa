@@ -150,6 +150,16 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
   where an invented prefix glued to an allowed date (for example `ZR-2026-12-14`) is not caught.
 - **Done when:** each item has a test and `make lint test-fast` passes.
 
+### Found 15 Dec
+- **Status:** todo (after the demo)
+- **BUG (priority after the demo):** order id extraction in `src/zyrox/classify/entities.py` `_ORDER` stops at the first dash after the digits, so `ZR-2026-000123` is read as `ZR-2026` and no real mail links to a customer record (772 links stored as method `none`, `owner_verified` false). Fix the regex for multi-part ids `PREFIX-YEAR-SEQ`, add tests, re-extract entities for existing classifications (regex only, no LLM), delete the `none` links, rerun `scripts/enqueue_customer_links.py` then `scripts/enqueue_compose.py`. Also check the sender emails of the synthetic mail against the demo customers (owner verification needs a matching sender).
+- Restore the Customer data section to third place on the Connectors page (design order).
+- `--fresh-demo` should keep the demo customer source active by running the same read-only checks as `POST /customer-sources/{id}/test` (about 35 lines plus a test); the seed now resets the source to pending.
+- Test connection wording nice-to-haves.
+- Reviewer nice-to-haves from the AI Health PRs: `scoreText` unit test (899/1000 -> 89.9%); hard-coded 'OK' word in sample step rows; retries wording on the Failed tile; sample data in the production bundle (use dynamic import); fixed 400 ms wait in `mock-seed-contract.spec.ts`; shared `SMALL_SAMPLE` constant.
+- Pre-existing 'check by hand' email lines in `tests/unit/test_maildesk_name.py:44` and `test_run_gates.py:172-197`: switch to reserved example domains.
+- Decide whether to raise or optimise the 500 KB large-file hook for design images (needs Ajit's approval).
+
 ### Rename to MailDesk AI
 - **Status:** done (PR 1 code and screens #78; PR 2 docs, design and config text, 2026-12-14)
 - **Build:** the product display name is "MailDesk AI" everywhere people read it; code, package, folder, env var, bucket, docker and repo names stay `zyrox` (ADR-0027); no logo.
