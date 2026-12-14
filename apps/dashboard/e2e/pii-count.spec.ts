@@ -7,9 +7,11 @@
  *    one of them "name", all counts > 0 and summing to `pii_redacted_24h`.
  *  - scenario "empty": GET /ai-ops answers `pii_redacted_24h: 0` and `pii_by_class_24h: {}`
  *    (the rest of the answer may stay as is).
- *  - AI Health: a region (aria-label) named "PII redacted" holding the title text "PII redacted",
+ *  - AI Health, tab "4 · Privacy (PII)" (URL ?tab=privacy): a region (aria-label) named "PII redacted" holding the title text "PII redacted",
  *    the 24h total (formatNumber), the exact wording "Numbers and ids masked, names best-effort",
  *    and a list whose items each show a plain-English class name and its count.
+ *  - The Ops tab (?tab=ops) may show a "PII redacted" tile, but it must not be a second region
+ *    named "PII redacted"; only the Privacy tab has that region.
  *  - Empty state text in that region: "Nothing hidden yet" (and no class list items).
  *  - Settings: the security tile says "Numbers and ids masked, names best-effort", no longer says
  *    "Personal data masked", and its element shows the same 24h total as AI Health.
@@ -40,7 +42,7 @@ const tile = (page: Page) => region(page, "PII redacted");
 
 async function open(page: Page, scenario?: "empty") {
   await signedIn(page, { scenario });
-  await page.goto("/ai-health");
+  await page.goto("/ai-health?tab=privacy");
   await expect(page.getByRole("heading", { level: 1, name: "AI Health" })).toBeVisible();
 }
 
@@ -129,4 +131,12 @@ test("settings: the security tile uses the new wording and the live count", asyn
   await expect(page.getByText("Personal data masked")).toHaveCount(0);
   await expect(page.getByText("before the AI reads it")).toHaveCount(0);
   await expect(words.locator("xpath=..")).toContainText(formatNumber(total));
+});
+
+test("pii tile: the Ops tab has no second region named PII redacted", async ({ page }) => {
+  await signedIn(page);
+  await page.goto("/ai-health?tab=ops");
+  await expect(page.getByRole("heading", { level: 1, name: "AI Health" })).toBeVisible();
+  await expect(page.getByText("Settled without a person")).toBeVisible();
+  await expect(tile(page)).toHaveCount(0);
 });

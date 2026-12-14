@@ -242,7 +242,7 @@ test("roles: a reviewer cannot approve, release spam or change settings", async 
   await page.goto("/approvals");
   await expect(region(page, "Selected message")).toContainText("can read this queue but not act");
   await page.goto("/spam");
-  await expect(page.getByText("win-prize@luckydraw.biz")).toBeVisible();
+  await expect(page.getByText(/^win-prize@/)).toBeVisible();
   await expect(page.getByRole("button", { name: /release|Block sender/ })).toHaveCount(0);
   await page.goto("/settings");
   await expect(page.getByRole("switch", { name: "Pause all auto-replies" })).toBeDisabled();
@@ -259,7 +259,7 @@ test("every stopped message links to its trace", async ({ page }) => {
     .getByRole("navigation", { name: "Main menu" })
     .getByRole("link", { name: /Spam/ })
     .click();
-  await page.getByRole("link", { name: "Trace for mail from win-prize@luckydraw.biz" }).click();
+  await page.getByRole("link", { name: /^Trace for mail from win-prize@/ }).click();
   await expect(page.getByText("Stopped before the AI")).toBeVisible();
 });
 
@@ -300,11 +300,12 @@ test("digest: says how many emails need you today", async ({ page }) => {
   await expect(page.getByTestId("digest-headline")).toHaveText("1 email needs you today");
 });
 
-test("ai health: admins see five numbers and recent calls; a reviewer sees no menu entry", async ({
+test("ai health: admins see the Ops numbers and recent calls on the Ops tab; a reviewer sees no menu entry", async ({
   page,
 }) => {
   await signedIn(page);
   await page.goto("/ai-health");
+  await page.getByRole("tab", { name: "3 · AI & ML Ops" }).click();
   await expect(page.getByText("Settled without a person")).toBeVisible();
   await expect(page.getByText("84%")).toBeVisible();
   await expect(region(page, "Recent model calls")).toContainText("classify v4");

@@ -52,3 +52,17 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
+
+const dayParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: IST,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** "14 Dec 2026, 21:21" in IST, the same in every browser language. */
+export function formatRunDate(iso: string): string {
+  const date = new Date(iso);
+  const p = Object.fromEntries(dayParts.formatToParts(date).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}, ${time.format(date)}`;
+}

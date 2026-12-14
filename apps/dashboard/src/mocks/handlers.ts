@@ -1,7 +1,8 @@
 /**
  * A pretend backend for demos and tests, until the real API exists. State resets on page reload.
  *
- * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | no-live | customer-down.
+ * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | no-live | customer-down | real.
+ * real: the same API answers as the default, but the page leaves out the mock-only sample labels (see lib/sample.ts).
  * no-live: /ai-ops has no classify call, so the live prompt version is unknown.
  */
 

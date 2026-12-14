@@ -47,13 +47,13 @@ const messageSeeds: MessageSeed[] = [
     "When will my refund arrive?",
     "Refund",
     "refund status",
-    "auto_replied",
+    "waiting_approval",
     "Hi, I returned the blender from order #4471 last week. When will I get my money back?",
     [["order", "#4471"]],
     0.97,
     "Matched by email",
     "6 past orders",
-    "Hi Rahul, your refund of ₹2,499 for order #4471 was issued on 28 Nov.\nIt should reach your HDFC card by 3 Dec.",
+    "Hi Rahul, your refund of ₹2,499 for order #4471 was issued on 28 Nov.\nIt should reach your account by 3 Dec.",
     "tr_8f21c4",
   ],
   [
@@ -64,7 +64,7 @@ const messageSeeds: MessageSeed[] = [
     "Where is my order? It said 2 days",
     "Order status",
     "delivery tracking",
-    "auto_replied",
+    "waiting_approval",
     "My order #4502 was supposed to come yesterday. Can you check?",
     [["order", "#4502"]],
     0.95,
@@ -97,12 +97,12 @@ const messageSeeds: MessageSeed[] = [
   [
     "e4",
     "Gopal Shetty",
-    "accounts@shettytraders.in",
+    "accounts@trader.example.test",
     "14:09",
     "GST invoice needed for November orders",
     "Billing",
     "invoice copy",
-    "auto_replied",
+    "with_person",
     "Please send GST invoices for all our November orders.",
     [
       ["month", "Nov 2026"],
@@ -548,8 +548,14 @@ export function seedReviews(): ReviewSeed[] {
 
 export function seedSpam(): Schemas["SpamItem"][] {
   const rows: [string, string, string, Schemas["SpamItem"]["reason"], number | null][] = [
-    ["s1", "win-prize@luckydraw.biz", "Congratulations! You won an iPhone 17", "spam", 14.2],
-    ["s2", "security@hdfc-verify.co", "Your account is blocked, verify KYC now", "phishing", 18.9],
+    ["s1", "win-prize@mail.example.test", "Congratulations! You won an iPhone 17", "spam", 14.2],
+    [
+      "s2",
+      "security@secure.example.test",
+      "Your account is blocked, verify KYC now",
+      "phishing",
+      18.9,
+    ],
     [
       "s3",
       "mailer-daemon@mailer.example.test",
@@ -558,7 +564,7 @@ export function seedSpam(): Schemas["SpamItem"][] {
       null,
     ],
     ["s4", "rohan.d@mail.example.test", "Out of office until 8 Dec", "auto_reply", null],
-    ["s5", "news@shopdeals.in", "Mega winter sale, 70% off everything", "newsletter", 6.1],
+    ["s5", "news@shop.example.test", "Mega winter sale, 70% off everything", "newsletter", 6.1],
     ["s6", "anita.p@mail.example.test", "RE: invoice for order 4421 (see zip)", "virus", 9.8],
     ["s7", "karan.s@post.example.test", "Urgent: refund money not received!!!", "spam", 5.4],
   ];
@@ -772,7 +778,7 @@ export const traces: Schemas["Trace"][] = [
     ["info", "Draft edited by Neha", "2 sentences changed", 1020000],
     ["sent", "Reply sent, encrypted", "approved by Neha Sharma", 1080000],
   ]),
-  trace("tr_8f2140", "unknown@spam.biz", "Spam", "14:31:12", 200, [
+  trace("tr_8f2140", "unknown@spam.example.test", "Spam", "14:31:12", 200, [
     ["info", "Received", "SES inbound", 0],
     ["blocked", "Blocked as spam", "Rspamd score 16.3 · bad link", 200],
     ["info", "Never sent to the AI", "kept 30 days, then deleted", 200],
@@ -824,7 +830,16 @@ export const auditEvents: Schemas["AuditEvent"][] = (
       "Approved by Neha",
       "tr_8f2177",
     ],
-    ["a4", "14:31:12", "email", "unknown@spam.biz", "Spam", "blocked", "Blocked", "tr_8f2140"],
+    [
+      "a4",
+      "14:31:12",
+      "email",
+      "unknown@spam.example.test",
+      "Spam",
+      "blocked",
+      "Blocked",
+      "tr_8f2140",
+    ],
     [
       "a5",
       "14:30:47",
