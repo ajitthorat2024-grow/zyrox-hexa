@@ -1,6 +1,7 @@
 """Policy versions in the database and the `compose.decided` audit row (ADR-0025)."""
 
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -40,6 +41,7 @@ def record_decision(
     trace_id: str,
     intent: str,
     confidence: float,
+    extra: dict[str, Any] | None = None,
 ) -> None:
     """Ids, codes and numbers only: no amount, name or text from the mail."""
     record_system_event(
@@ -55,6 +57,7 @@ def record_decision(
             "reason_code": decision.reason_code,
             "intent": intent,
             "confidence": confidence,
+            **(extra or {}),
         },
         trace_id=trace_id,
     )
