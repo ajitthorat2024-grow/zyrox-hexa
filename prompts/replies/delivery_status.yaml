@@ -1,0 +1,18 @@
+# Approved by Ajit in his answers to the lead on 2026-12-14; see docs/decisions-log.md
+id: delivery_status
+version: 1
+intent: ORDER_STATUS
+approved_by: Ajit
+approved_on: 2026-12-14
+slots: [customer_name, order_id, order_status]
+status_words:
+  placed: placed
+  shipped: shipped
+  delivered: delivered
+body: |
+  Hello {{customer_name}},
+
+  Thank you for your message. The status of your order {{order_id}} is {{order_status}}.
+
+  Kind regards,
+  Support team

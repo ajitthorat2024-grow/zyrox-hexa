@@ -120,7 +120,7 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
 - **ADR:** needed (policy tables and versioning).
 
 ### M5.2 Composer and grounding check (G6b), limited scope first
-- **Status:** planned (see `.claude/reports/m5-limited-plan.md`; split M5.1, M5.2a to M5.2e; ADR-0025 and ADR-0026 accepted 2026-12-14; branch for M5.1 is `feat/m5-1-policy`)
+- **Status:** M5.2b planned (see `.claude/reports/m5-2b-plan.md`; PR split M5.2b-1 tables+templates, M5.2b-2 context+decision tables); M5.2a done; M5.2c to M5.2e planned (see `.claude/reports/m5-limited-plan.md`; ADR-0025 and ADR-0026 accepted 2026-12-14)
 - **Branch:** `feat/m5-2-composer-grounding`
 - **Needs:** M5.1 and RED-AUDIT (limited scope; the full scope still follows M4.8)
 - **Limited scope (POC demo):** drafts for refund status and delivery status only, from the customer record (M4.5); draft only, nothing is sent. Knowledge-base answers and attachment facts follow M4.8.

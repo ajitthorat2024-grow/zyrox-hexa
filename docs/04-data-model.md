@@ -153,6 +153,16 @@ Both have row-level security on `tenant_id`. Numbers only, never mail text.
 
 `policies(id, tenant_id, version int, doc jsonb, active bool, created_by uuid null -> users, created_at)`, row-level security on `tenant_id`. Unique on (tenant, version) and a partial unique index allowing one `active` row per tenant. `doc` is the parsed policy file (currency, sensitive topics, per-topic mode, minimum confidence and maximum amount as a string-encoded `Decimal`). `created_by` null means seeded from `policies/default.yaml` on first use. The app role can only select and insert: a change is a new version, never an update. Each decision writes an `audit_events` row `compose.decided` with the policy version, mode, reason code and `trace_id`, and no customer values.
 
+## Review items and draft replies (ADR-0026, migration 0024)
+
+These two tables are built as below; the proposed SQL earlier in this file is superseded for them.
+
+`review_items(id, tenant_id, source_kind 'email' only, inbound_message_id, reason_code, reason_text, status, assigned_to, decided_by, decided_at, decision_reason, trace_id, version, created_at, updated_at)`. `status` is `pending`, `approved`, `rejected` or `expired` (the earlier list had `assigned`; assignment is the `assigned_to` column, not a status). One row per message (unique on tenant and message). Composite foreign key (tenant_id, inbound_message_id) to `inbound_messages` with cascade, so the row goes with the mail. The app role can select, insert and update, never delete.
+
+`draft_replies(id, tenant_id, review_item_id, inbound_message_id, template_id, template_version, body_template, facts jsonb, documents jsonb, checks jsonb, policy_version, prompt_version, model, created_at)`. `body_template` is the approved wording with `{{slot}}` tokens; `facts` are field references (label, slot, source table, source ref, field), never customer values (ADR-0023, ADR-0026). One draft per message; composite foreign keys to the message and to `review_items`, both with cascade. The app role can select and insert only: a draft is immutable.
+
+Both have row-level security with the `tenant_isolation` policy.
+
 ## Seed data
 
 `scripts/seed_demo.py` should create tenant "Acme Retail", users Neha Sharma (admin), Rahul Verma (agent), Priya Kulkarni (reviewer), Amit Desai (supervisor), and the sample emails, chats, spam rows and documents shown in `design/screens/` so the screens look like the designs on first run.
