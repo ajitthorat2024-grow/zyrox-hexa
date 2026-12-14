@@ -107,7 +107,7 @@ test("approvals: a refused action is rolled back and explained", async ({ page }
 test("spam: release works, blocking asks first, a virus cannot be released", async ({ page }) => {
   await signedIn(page);
   await page.goto("/spam");
-  const virus = page.getByRole("row", { name: /anita\.p@gmail\.com/ });
+  const virus = page.getByRole("row", { name: /anita\.p@mail\.example\.test/ });
   await expect(virus.getByRole("button", { name: "Block sender" })).toBeVisible();
   await expect(virus.getByRole("button", { name: /release/ })).toHaveCount(0);
 
