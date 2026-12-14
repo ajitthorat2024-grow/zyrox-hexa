@@ -149,7 +149,7 @@ def precheck(doc: PolicyDoc, version: int, inp: Inputs) -> Outcome | None:
     return _person(version, result.reason_code) if result.mode == "person" else None
 
 
-def _money(amount: Decimal, currency: str) -> str:
+def money(amount: Decimal, currency: str) -> str:
     shown = f"{amount.quantize(CENTS):,.2f}"
     return f"₹{shown}" if currency == "INR" else f"{currency} {shown}"
 
@@ -168,7 +168,7 @@ def resolve_slots(plan: Plan, ctx: CustomerContext) -> dict[str, str]:
         elif ref == "refunds.refund_id" and refund is not None:
             values[slot] = refund.refund_id
         elif ref == "refunds.amount" and refund is not None:
-            values[slot] = _money(refund.amount, refund.currency)
+            values[slot] = money(refund.amount, refund.currency)
         else:
             raise KeyError(ref)
     return values

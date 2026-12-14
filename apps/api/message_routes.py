@@ -20,6 +20,7 @@ from zyrox import classify, inbox
 from zyrox.auth import service
 from zyrox.auth.errors import AuthError
 from zyrox.common.db import tenant_session
+from zyrox.compose import view as draft_view
 from zyrox.customer import panel
 from zyrox.customer.cache import TtlCache
 from zyrox.customer.connector import CustomerConnector, SourceConfig
@@ -171,6 +172,38 @@ def get_message(
         reply=None,
         trace_id=found.trace_id,
     )
+
+
+@router.get(
+    "/messages/{id}/draft",
+    operation_id="get_messages_id_draft",
+    response_model=s.MessageDraft,
+    responses=PROBLEM,
+)
+def get_message_draft(
+    id: str,
+    engine: EngineDep,
+    who: IdentityDep,
+    opener: Annotated[Callable[[SourceConfig], CustomerConnector], Depends(get_customer_opener)],
+    cache: Annotated[TtlCache, Depends(get_customer_cache)],
+) -> s.MessageDraft:
+    """The draft, filled live and checked again. Read only: nothing is written or sent.
+
+    Any signed-in role of the tenant may read it (POC, ADR-0026); revisit before the first client.
+    """
+    try:
+        message_id = UUID(id)
+    except ValueError:
+        raise AuthError(404, "not_found", "No such message.") from None
+    with tenant_session(engine, who.tenant_id) as session:
+        stored = draft_view.read_stored(session, message_id)
+    if stored is None:
+        raise AuthError(404, "not_found", "No such message.")
+    # The database session is closed: the client's system is asked without holding it.
+    view = draft_view.build_view(
+        stored, message_id, opener=opener, cache=cache, tenant_id=who.tenant_id
+    )
+    return s.MessageDraft(**view.model_dump())
 
 
 _CORRECTION_PROBLEMS = {
