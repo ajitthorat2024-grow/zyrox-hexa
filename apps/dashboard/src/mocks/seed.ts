@@ -42,7 +42,7 @@ const messageSeeds: MessageSeed[] = [
   [
     "e1",
     "Rahul Mehta",
-    "rahul.m@gmail.com",
+    "rahul.m@mail.example.test",
     "14:32",
     "When will my refund arrive?",
     "Refund",
@@ -59,7 +59,7 @@ const messageSeeds: MessageSeed[] = [
   [
     "e2",
     "Priya Iyer",
-    "priya.iyer@outlook.com",
+    "priya.iyer@post.example.test",
     "14:28",
     "Where is my order? It said 2 days",
     "Order status",
@@ -76,7 +76,7 @@ const messageSeeds: MessageSeed[] = [
   [
     "e3",
     "Vikram Rao",
-    "vikram.rao@yahoo.in",
+    "vikram.rao@inbox.example.test",
     "14:21",
     "Refund for TV order #8812",
     "Refund",
@@ -117,7 +117,7 @@ const messageSeeds: MessageSeed[] = [
   [
     "e5",
     "Aisha Khan",
-    "aisha.k@gmail.com",
+    "aisha.k@mail.example.test",
     "13:57",
     "Third time asking, I want to talk to your lawyer",
     "Complaint",
@@ -137,7 +137,7 @@ const messageSeeds: MessageSeed[] = [
   [
     "e6",
     "Meera Joshi",
-    "meera.j@gmail.com",
+    "meera.j@mail.example.test",
     "13:40",
     "Does the 1.5 ton AC come with installation?",
     "Product question",
@@ -157,7 +157,7 @@ const messageSeeds: MessageSeed[] = [
   [
     "e7",
     "Deepak Nair",
-    "deepak.nair@gmail.com",
+    "deepak.nair@mail.example.test",
     "13:22",
     "Parcel shows delivered but I did not get it",
     "Delivery issue",
@@ -349,7 +349,7 @@ export function seedReviews(): ReviewSeed[] {
     review(
       "r1",
       "Vikram Rao",
-      "vikram.rao@yahoo.in",
+      "vikram.rao@inbox.example.test",
       "email",
       42,
       "amount_over_limit",
@@ -370,7 +370,7 @@ export function seedReviews(): ReviewSeed[] {
     review(
       "r2",
       "Aisha Khan",
-      "aisha.k@gmail.com",
+      "aisha.k@mail.example.test",
       "email",
       35,
       "legal_words",
@@ -388,7 +388,7 @@ export function seedReviews(): ReviewSeed[] {
     review(
       "r3",
       "Sofia Lobo",
-      "sofia.lobo@gmail.com",
+      "sofia.lobo@mail.example.test",
       "chat",
       18,
       "low_confidence",
@@ -402,7 +402,7 @@ export function seedReviews(): ReviewSeed[] {
     review(
       "r4",
       "Deepak Nair",
-      "deepak.nair@gmail.com",
+      "deepak.nair@mail.example.test",
       "email",
       12,
       "missing_parcel",
@@ -416,7 +416,7 @@ export function seedReviews(): ReviewSeed[] {
     review(
       "r5",
       "Kenji Tanaka",
-      "kenji.t@protonmail.com",
+      "kenji.t@secure.example.test",
       "email",
       6,
       "new_sender",
@@ -467,15 +467,15 @@ export function seedSpam(): Schemas["SpamItem"][] {
     ["s2", "security@hdfc-verify.co", "Your account is blocked, verify KYC now", "phishing", 18.9],
     [
       "s3",
-      "mailer-daemon@googlemail.com",
+      "mailer-daemon@mailer.example.test",
       "Delivery Status Notification (Failure)",
       "bounce",
       null,
     ],
-    ["s4", "rohan.d@gmail.com", "Out of office until 8 Dec", "auto_reply", null],
+    ["s4", "rohan.d@mail.example.test", "Out of office until 8 Dec", "auto_reply", null],
     ["s5", "news@shopdeals.in", "Mega winter sale, 70% off everything", "newsletter", 6.1],
-    ["s6", "anita.p@gmail.com", "RE: invoice for order 4421 (see zip)", "virus", 9.8],
-    ["s7", "karan.s@outlook.com", "Urgent: refund money not received!!!", "spam", 5.4],
+    ["s6", "anita.p@mail.example.test", "RE: invoice for order 4421 (see zip)", "virus", 9.8],
+    ["s7", "karan.s@post.example.test", "Urgent: refund money not received!!!", "spam", 5.4],
   ];
   return rows.map(([id, from_email, subject, reason, score], index) => ({
     id,
@@ -529,7 +529,7 @@ export function seedChats(): Schemas["ConversationDetail"][] {
     chat(
       "c1",
       "Kenji Tanaka",
-      "kenji.t@protonmail.com",
+      "kenji.t@secure.example.test",
       "ai",
       "Mar 2024",
       4,
@@ -550,7 +550,7 @@ export function seedChats(): Schemas["ConversationDetail"][] {
     chat(
       "c2",
       "Sofia Lobo",
-      "sofia.lobo@gmail.com",
+      "sofia.lobo@mail.example.test",
       "waiting_person",
       "Jan 2025",
       2,
@@ -576,7 +576,7 @@ export function seedChats(): Schemas["ConversationDetail"][] {
     chat(
       "c3",
       "Arjun Reddy",
-      "arjun.r@gmail.com",
+      "arjun.r@mail.example.test",
       "ai",
       "New today",
       0,
@@ -597,7 +597,7 @@ export function seedChats(): Schemas["ConversationDetail"][] {
     chat(
       "c4",
       "Nisha Bhat",
-      "nisha.bhat@gmail.com",
+      "nisha.bhat@mail.example.test",
       "resolved",
       "Aug 2023",
       11,
@@ -618,7 +618,7 @@ export function seedChats(): Schemas["ConversationDetail"][] {
     chat(
       "c5",
       "Farhan Ali",
-      "farhan.a@gmail.com",
+      "farhan.a@mail.example.test",
       "waiting_person",
       "Jun 2024",
       3,
