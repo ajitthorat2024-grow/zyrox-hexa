@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { api, unwrap, type Schemas } from "@/api/client";
-import { Button, Chip, cx, Field, inputClass, Loadable, PageHeader } from "@/components/ui/basics";
+import { Button, Chip, cx, Field, inputClass, PageHeader, Skeleton } from "@/components/ui/basics";
 import { ConfirmDialog, Modal, ModalActions, type Confirmation } from "@/components/ui/overlays";
 import { useAction } from "@/lib/query";
 import { useSession } from "@/lib/session";
@@ -21,13 +21,15 @@ const GROUPS: { id: Entry["group"]; title: string; sub: string }[] = [
     title: "Chat",
     sub: "Answer customers live on your website or inside your own bot.",
   },
-  {
-    id: "customer_data",
-    title: "Customer data",
-    sub: "Read-only. MailDesk AI looks up orders, refunds and accounts to answer with real facts.",
-  },
   { id: "alerts", title: "Team alerts", sub: "Tell your team when something needs a person." },
 ];
+
+const MAIL_GROUPS = GROUPS;
+const SOURCE_GROUP: (typeof GROUPS)[number] = {
+  id: "customer_data",
+  title: "Customer data",
+  sub: "Read-only. MailDesk AI looks up orders, refunds and accounts to answer with real facts.",
+};
 
 const TILES: Record<string, [string, string]> = {
   google: ["GW", "bg-blue-pale"],
@@ -391,6 +393,16 @@ function ConnectorCard({
   );
 }
 
+/** Fixed words only: a failed section never shows the server's error text. */
+function SectionError({ retry }: { retry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2 rounded-box bg-red-pale p-3">
+      <p className="font-semibold text-red-text">We could not load this</p>
+      <Button onClick={retry}>Try again</Button>
+    </div>
+  );
+}
+
 export default function ConnectorsPage() {
   const { can } = useSession();
   const [connecting, setConnecting] = useState<Entry | null>(null);
@@ -416,6 +428,47 @@ export default function ConnectorsPage() {
     connections.find(
       (c) => c.type === entry.type && c.source === (entry.group === "customer_data"),
     );
+  // Without the catalog, a saved source still shows from its own type and display name.
+  const sourceEntries: Entry[] | undefined = catalog.data
+    ? catalog.data.items.filter((entry) => entry.group === "customer_data")
+    : sources.data?.items.map((s) => ({
+        type: s.type,
+        name: s.display,
+        group: "customer_data" as const,
+        status: "available" as const,
+        description: "",
+      }));
+  const cards = (entries: Entry[]) => (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3.5">
+      {entries.map((entry) => {
+        const connection = connectionFor(entry);
+        return (
+          <ConnectorCard
+            key={entry.type}
+            entry={entry}
+            connection={connection}
+            canManage={can("connectors:manage")}
+            onConnect={() => setConnecting(entry)}
+            onManage={() => connection && setManaging({ entry, connection })}
+          />
+        );
+      })}
+    </ul>
+  );
+  const section = (group: (typeof GROUPS)[number], body: ReactNode) => (
+    <section key={group.id} aria-labelledby={`g-${group.id}`} className="mt-1 flex flex-col gap-3">
+      <div>
+        <h2 id={`g-${group.id}`} className="font-display text-[19px] font-bold">
+          {group.title}
+        </h2>
+        <p className="text-[13.5px] text-muted">{group.sub}</p>
+      </div>
+      {body}
+    </section>
+  );
+  const failed = [catalog, accounts].filter((q) => q.error);
+  const retry = (queries: { refetch: () => unknown }[]) => () =>
+    queries.forEach((q) => void q.refetch());
 
   return (
     <>
@@ -426,45 +479,24 @@ export default function ConnectorsPage() {
       {!can("connectors:manage") && (
         <p className="text-muted">Only an admin can add or remove connectors.</p>
       )}
-      <Loadable query={catalog} rows={8}>
-        {(data) =>
-          GROUPS.map((group) => (
-            <section
-              key={group.id}
-              aria-labelledby={`g-${group.id}`}
-              className="mt-1 flex flex-col gap-3"
-            >
-              <div>
-                <h2 id={`g-${group.id}`} className="font-display text-[19px] font-bold">
-                  {group.title}
-                </h2>
-                <p className="text-[13.5px] text-muted">{group.sub}</p>
-              </div>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3.5">
-                {data.items
-                  .filter((entry) => entry.group === group.id)
-                  .map((entry) => {
-                    const connection = connectionFor(entry);
-                    return (
-                      <ConnectorCard
-                        key={entry.type}
-                        entry={entry}
-                        connection={connection}
-                        canManage={can("connectors:manage")}
-                        onConnect={() => setConnecting(entry)}
-                        onManage={() => connection && setManaging({ entry, connection })}
-                      />
-                    );
-                  })}
-              </ul>
-            </section>
-          ))
-        }
-      </Loadable>
-      {(accounts.error || sources.error) && (
-        <p role="alert" className="rounded-box bg-red-pale p-3 text-red-text">
-          We could not check which connectors are connected. Reload to try again.
-        </p>
+      {catalog.data && accounts.data ? (
+        MAIL_GROUPS.map((group) =>
+          section(group, cards(catalog.data.items.filter((entry) => entry.group === group.id))),
+        )
+      ) : failed.length > 0 ? (
+        <SectionError retry={retry(failed)} />
+      ) : (
+        <Skeleton rows={8} />
+      )}
+      {section(
+        SOURCE_GROUP,
+        sources.error && !sources.data ? (
+          <SectionError retry={retry([sources])} />
+        ) : sourceEntries ? (
+          cards(sourceEntries)
+        ) : (
+          <Skeleton rows={3} />
+        ),
       )}
       {connecting && <Connect entry={connecting} onClose={() => setConnecting(null)} />}
       {managing && <Manage {...managing} onClose={() => setManaging(null)} />}

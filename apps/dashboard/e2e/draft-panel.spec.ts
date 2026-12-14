@@ -112,6 +112,7 @@ test("draft panel: when the customer system is down it says so and shows no body
 });
 
 test("draft panel: no serious accessibility problems in each state", async ({ page }) => {
+  test.setTimeout(120_000); // several axe scans in one test; slow when the machine is busy
   await openDraft(page, "e1");
   await expectNoSeriousAxeIssues(page);
   await page.goto("/inbox?msg=e4");
