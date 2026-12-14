@@ -346,16 +346,24 @@ export function DataTable({
   label,
   columns,
   minWidth = 640,
+  landmark = true,
   children,
 }: {
   label: string;
   columns: ReactNode[];
   minWidth?: number;
+  /** False when the table sits inside a card that is already the named region. */
+  landmark?: boolean;
   children: ReactNode;
 }) {
   return (
     // Focusable so keyboard users can scroll the table on narrow screens.
-    <div className="relative overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
+    <div
+      className="relative overflow-x-auto"
+      role={landmark ? "region" : undefined}
+      aria-label={landmark ? label : undefined}
+      tabIndex={0}
+    >
       <table
         aria-label={label}
         className="w-full border-collapse text-sm [&_tbody_tr]:border-t [&_tbody_tr]:border-line-soft [&_td]:px-2 [&_td]:py-3 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4"

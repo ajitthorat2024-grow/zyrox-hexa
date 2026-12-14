@@ -26,10 +26,10 @@
  *    (wrapping), Home selects the first, End the last. Only the selected panel is in the DOM.
  *    Each tab is at least 44px tall. The selected tab is in the URL as ?tab=evaluation | journey
  *    | ops | privacy; no parameter or an unknown value means evaluation.
- *  - Tab 1 holds the "Model evaluation" region (see ai-health-redesign.spec.ts). Until PR B and C,
- *    tab 3 holds the existing Ops tiles ("Settled without a person", ...) and the region
- *    "Recent model calls"; tab 4 holds the region "PII redacted"; tab 2 holds anything (a
- *    placeholder) but no figure invented outside the mock.
+ *  - Tab 1 holds the "Model evaluation" region (see ai-health-redesign.spec.ts). Tab 2 holds the
+ *    region "Improvement journey" (ai-health-journey.spec.ts). Tab 3 holds the Ops content: the
+ *    tile "Settled without a person" (once) and the region "Recent model calls"
+ *    (ai-health-ops.spec.ts). Tab 4 holds the region "PII redacted" (pii-count.spec.ts).
  *  - Mock mode on tab 1: "SAMPLE DATE" chips (data-testid "sample-chip") only on the Recent eval
  *    runs rows the mock invented (`backfilled`), nowhere else on the tab.
  */
