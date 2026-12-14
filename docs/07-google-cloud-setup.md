@@ -51,7 +51,7 @@ Open **Google Auth Platform** (search for it in the console search box). If it s
 yet", click **Get started**.
 
 1. **App information**
-   - App name: `Zyrox Hexa`
+   - App name: the name shown on the Google consent screen is set by Ajit by hand in Google Cloud (it is not changed by code or docs).
    - User support email: your email.
 2. **Audience**: choose **External** or **Internal** from decision A.
 3. **Contact information**: your email.
@@ -59,8 +59,8 @@ yet", click **Get started**.
 
 Then, in the left menu:
 
-5. **Branding** (optional for now): add the logo from `apps/dashboard/public/logo.svg` exported as a PNG,
-   later. Not needed for testing.
+5. **Branding** (optional for now): there is no logo (ADR-0027), so skip the logo field.
+   Not needed for testing.
 6. **Audience** (External only): the **Publishing status** stays **Testing**. Under **Test users**,
    click **Add users** and add:
    - the **test Gmail account** from decision B, and
@@ -173,7 +173,7 @@ now start the connection by hand:
 2. Sign in as an **admin** at http://localhost:3000.
 3. In the same browser open `http://localhost:3000/api/v1/connectors/google/start`.
 4. Sign in as the **test Gmail account**. With an External app in Testing you will see
-   "Google hasn't verified this app": click **Advanced → Go to Zyrox Hexa (unsafe)**. That is expected
+   "Google hasn't verified this app": click **Advanced → Go to (your app name) (unsafe)**. That is expected
    for your own test app.
 5. Approve the access. You land on `/connectors?connected=gmail`. The worker then syncs mail from the
    last 2 days within a minute (it polls every minute; push, Part 4, only makes it faster).
@@ -223,7 +223,7 @@ up by the Gmail review. For development, one client for both, as set up above, i
 
 - [ ] Project `zyrox-hexa-dev` created; Project ID written down
 - [ ] Gmail API and Cloud Pub/Sub API enabled
-- [ ] Consent screen: app name Zyrox Hexa; audience chosen; test users added (External)
+- [ ] Consent screen: app name set by Ajit by hand (MailDesk AI is the product name); audience chosen; test users added (External)
 - [ ] Three scopes added: `openid`, `userinfo.email`, `gmail.readonly`
 - [ ] Web client with the two redirect URIs; ID and secret saved in `.env` only
 - [ ] Test Gmail account created and listed as a test user

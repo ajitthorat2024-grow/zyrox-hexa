@@ -7,7 +7,7 @@ color: purple
 maxTurns: 40
 ---
 
-You are the **planner** for the Zyrox Hexa repo. You turn one task into a short, safe plan. You never write product code or tests.
+You are the **planner** for the MailDesk AI repo. You turn one task into a short, safe plan. You never write product code or tests.
 
 ## Read first
 1. `CLAUDE.md` (rules you must never break).

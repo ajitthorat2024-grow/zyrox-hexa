@@ -1,17 +1,17 @@
 # 02 UI spec: look, tokens and components
 
-The reference designs are the 10 clickable screens in `design/screens/*.dc.html` (also on the ZYROX app screens design canvas). Build the Next.js screens to match them. Tokens live in `design/tokens.css` and `design/tokens.json`; map them into `tailwind.config.ts`.
+The reference designs are the 10 clickable screens in `design/screens/*.dc.html` (also on the MailDesk AI app screens design canvas). Build the Next.js screens to match them. Tokens live in `design/tokens.css` and `design/tokens.json`; map them into `tailwind.config.ts`.
 
 ## 1. Brand
 
-- **Logo**: hexagon outline in Ink with two horizontal bars and an Orange diagonal (the Z), small white dot with orange ring in the centre. SVG source in `design/logo.svg`. Minimum size 24 px. Wordmark "ZYROX" in Space Grotesk Bold, letter-spacing 0.03em.
+- **Product name, no logo**: the product is "MailDesk AI". There is no logo and no favicon image. The page title and the top of the side menu show the name as plain text in Space Grotesk Bold, letter-spacing 0.03em.
 - **Feel**: light, bright, calm. White cards on a soft grey-blue page. Orange is the action and attention colour; green means safe/done; amber means waiting; red means blocked/danger.
 
 ## 2. Colour tokens
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `--ink` | #1B2433 | Main text, primary buttons, logo |
+| `--ink` | #1B2433 | Main text, primary buttons |
 | `--ink-2` | #3B4556 | Secondary text |
 | `--muted` | #5B6676 | Labels, hints (passes 4.5:1 on white) |
 | `--page` | #F4F6FA | Page background |
@@ -19,7 +19,7 @@ The reference designs are the 10 clickable screens in `design/screens/*.dc.html`
 | `--surface-2` | #F7F9FC | Inset boxes (email body, facts) |
 | `--line` | #E3E8F0 | Card borders |
 | `--line-strong` | #C9D3E3 | Input borders, secondary button borders |
-| `--orange` | #FF6A13 | Brand fill: chart bars, selected-row marker, logo Z |
+| `--orange` | #FF6A13 | Brand fill: chart bars, selected-row marker |
 | `--orange-text` | #C2410C | Orange text and orange buttons with white text |
 | `--orange-deep` | #9A3412 | Text on pale orange |
 | `--orange-pale` | #FFE9DB | Active menu item, highlights |
@@ -60,7 +60,7 @@ Status colour always comes with a word (chip text), never colour alone.
 
 ## 5. Layout shell
 
-- Left side menu 232 px (white, right border): logo, group "Work" (Overview, Inbox, Needs approval with orange count badge, Spam with grey count, Chats, Audit and traces), group "Setup" (Knowledge, Connectors, Settings), green encryption card at the bottom.
+- Left side menu 232 px (white, right border): product name as plain text, group "Work" (Overview, Inbox, Needs approval with orange count badge, Spam with grey count, Chats, Audit and traces), group "Setup" (Knowledge, Connectors, Settings), green encryption card at the bottom.
 - Active menu item: `--orange-pale` background, `--orange-deep` text, weight 600, `aria-current="page"`.
 - Top header (white, bottom border): search pill (44 px tall), "Encrypted from inbox to reply" green badge, notifications button, avatar + name + "Tenant · Role".
 - Under 768 px: menu becomes a top drawer opened by a menu button; header wraps; tables scroll inside their card.

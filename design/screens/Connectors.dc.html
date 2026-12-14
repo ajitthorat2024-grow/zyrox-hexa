@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ZYROX Connectors</title>
+<title>MailDesk AI Connectors</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@ a{color:#2F5FD0}a:hover{color:#1E3F99}
 </helmet>
 <div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
 <nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
-<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">MailDesk AI</span></a>
 <p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
 <a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
 <a href="Inbox.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
@@ -50,7 +50,7 @@ a{color:#2F5FD0}a:hover{color:#1E3F99}
 <div style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 26px; max-width: 1280px; width: 100%; box-sizing: border-box">
 <div>
 <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Connectors</h1>
-<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Plug ZYROX into your mailboxes, your chat and your customer database. Every link is encrypted, and databases are read-only.</p>
+<p style="margin: 6px 0 0; color: #5B6676; font-size: 15px">Plug MailDesk AI into your mailboxes, your chat and your customer database. Every link is encrypted, and databases are read-only.</p>
 </div>
 
 <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
@@ -86,14 +86,14 @@ class Component extends DCLogic {
         { id: 'smtp', abbr: 'SM', tile: '#FFE9DB', name: 'Your own mail server', state: 'off', desc: 'Any IMAP or SMTP server. Good for companies that host their own mail.', detail: '' },
         { id: 'ses', abbr: 'SES', tile: '#EEF2F8', name: 'Amazon SES', state: 'off', desc: 'Receive and send through AWS email, kept in the Mumbai region.', detail: '' } ] },
       { title: 'Chat', sub: 'Answer customers live on your website or inside your own bot.', items: [
-        { id: 'zw', abbr: 'ZX', tile: '#FFE9DB', name: 'ZYROX chat widget', state: 'on', desc: 'Add one line of code to your site. Same knowledge and rules as email.', detail: '<script src="zyrox.chat/w.js">' },
-        { id: 'own', abbr: 'API', tile: '#DFF6EA', name: 'Your own chatbot', state: 'off', desc: 'Already have a bot? Send its messages to ZYROX by API and get answers back.', detail: '' },
+        { id: 'zw', abbr: 'ZX', tile: '#FFE9DB', name: 'MailDesk AI chat widget', state: 'on', desc: 'Add one line of code to your site. Same knowledge and rules as email.', detail: '<script src="zyrox.chat/w.js">' },
+        { id: 'own', abbr: 'API', tile: '#DFF6EA', name: 'Your own chatbot', state: 'off', desc: 'Already have a bot? Send its messages to MailDesk AI by API and get answers back.', detail: '' },
         { id: 'wa', abbr: 'WA', tile: '#EEF2F8', name: 'WhatsApp', state: 'soon', desc: 'WhatsApp Business messages. Planned for phase 2.', detail: '' } ] },
-      { title: 'Customer data', sub: 'Read-only. ZYROX looks up orders, refunds and accounts to answer with real facts.', items: [
+      { title: 'Customer data', sub: 'Read-only. MailDesk AI looks up orders, refunds and accounts to answer with real facts.', items: [
         { id: 'pg', abbr: 'PG', tile: '#E4ECFD', name: 'PostgreSQL', state: 'on', desc: 'Orders and refunds database. New customers are picked up automatically.', detail: '1,82,430 customers · synced 4 min ago' },
         { id: 'my', abbr: 'MY', tile: '#FFF4D6', name: 'MySQL', state: 'off', desc: 'Connect a read-only user or a replica.', detail: '' },
         { id: 'ms2', abbr: 'SQL', tile: '#EEF2F8', name: 'SQL Server', state: 'off', desc: 'Connect a read-only user or a replica.', detail: '' },
-        { id: 'rest', abbr: 'API', tile: '#DFF6EA', name: 'REST API', state: 'off', desc: 'Point ZYROX at your own customer API, for example a CRM.', detail: '' },
+        { id: 'rest', abbr: 'API', tile: '#DFF6EA', name: 'REST API', state: 'off', desc: 'Point MailDesk AI at your own customer API, for example a CRM.', detail: '' },
         { id: 'csv', abbr: 'CSV', tile: '#FFE9DB', name: 'File upload', state: 'off', desc: 'Upload a CSV or Excel file daily if you have no database link.', detail: '' } ] },
       { title: 'Team alerts', sub: 'Tell your team when something needs a person.', items: [
         { id: 'sl', abbr: 'SL', tile: '#E4ECFD', name: 'Slack', state: 'off', desc: 'Post to a channel when a message waits more than 30 minutes.', detail: '' },

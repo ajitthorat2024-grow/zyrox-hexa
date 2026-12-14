@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ZYROX Inbox</title>
+<title>MailDesk AI Inbox</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -19,7 +19,7 @@ a{color:#2F5FD0}a:hover{color:#1E3F99}
 </helmet>
 <div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6FA; font-family: Inter, system-ui, sans-serif; color: #1B2433">
 <nav aria-label="Main menu" style="flex: 1 1 232px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
-<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L105 34 L105 86 L60 112 L15 86 L15 34 Z" fill="none" stroke="#1B2433" stroke-width="9" stroke-linejoin="round"></path><path d="M36 42 H84 M36 78 H84" fill="none" stroke="#1B2433" stroke-width="10" stroke-linecap="round"></path><path d="M84 42 L36 78" fill="none" stroke="#FF6A13" stroke-width="10" stroke-linecap="round"></path><circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="#FF6A13" stroke-width="5"></circle></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">ZYROX</span></a>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; text-decoration: none; color: #1B2433"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 0.03em">MailDesk AI</span></a>
 <p style="margin: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5B6676">Work</p>
 <a href="Main.dc.html" class="nav" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1B2433; text-decoration: none; font-size: 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
 <a href="Inbox.dc.html" class="nav" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFE9DB; color: #9A3412; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"></path><path d="M5.5 5h13l2.5 8v6H3v-6z"></path></svg>Inbox</a>
@@ -125,7 +125,7 @@ class Component extends DCLogic {
         replyTitle: 'Reply sent automatically · 14:09:55', reply: 'Hi Gopal, the 4 GST invoices for November are attached.\nYour GSTIN 27AAB…1Z5 is on each one.' },
       { id: 'e5', initials: 'AK', avatar: '#FDE7E5', from: 'Aisha Khan', fromEmail: 'aisha.k@gmail.com', time: '13:57', subject: 'Third time asking, I want to talk to your lawyer', cat: 'Complaint', intent: 'escalation', status: 'Sent to a person', attach: false,
         body: 'This is the third time I am writing. Nobody fixes my account. I will take legal action.', entities: 'legal words · angry tone', conf: '0.88', customer: 'Matched by email · 3 open tickets',
-        replyTitle: 'No auto-reply · legal words found', reply: 'ZYROX sent a short holding note and moved this to the Complaints team with high priority.' },
+        replyTitle: 'No auto-reply · legal words found', reply: 'MailDesk AI sent a short holding note and moved this to the Complaints team with high priority.' },
       { id: 'e6', initials: 'MJ', avatar: '#E4ECFD', from: 'Meera Joshi', fromEmail: 'meera.j@gmail.com', time: '13:40', subject: 'Does the 1.5 ton AC come with installation?', cat: 'Product question', intent: 'product info', status: 'Auto-replied', attach: false,
         body: 'Is installation free for the 1.5 ton split AC? I am in Nashik.', entities: 'product: 1.5T split AC · city: Nashik', conf: '0.94 (high)', customer: 'New customer · added today',
         replyTitle: 'Reply sent automatically · 13:40:12', reply: 'Hi Meera, yes. Standard installation is free in Nashik, and our technician visits within 48 hours of delivery.\nSource: Installation policy v3.' },

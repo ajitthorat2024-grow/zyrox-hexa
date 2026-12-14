@@ -48,6 +48,7 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
 
 ### SYN1 Synthetic Company dataset (Demo Retail)
 - **Status:** done (SYN1a #50, SYN1b #51, SYN1d #52, SYN1c #53; Demo Retail mail is in use by the eval runs and M4.5)
+- **Note:** SYN1 is done: the 800 mails were imported into the demo Gmail on 12 Dec.
 - **Branch:** `feat/synthetic-company-dataset` (PR base `develop`; split SYN1a, SYN1b, SYN1d, SYN1c)
 - **Needs:** M4.4 done
 - **Spec:** ADR-0019 (to write), ADR-0012, ADR-0014, ADR-0016, `.claude/reports/auto-plan.md`.
@@ -130,6 +131,18 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
   the record or an approved document; `review_items` and `draft_replies` tables.
 - **Done when:** a reply with an invented amount is blocked with the unmatched facts listed.
 - **ADR:** needed (new tables, template format).
+
+### Hardening after M5.2d
+- **Status:** planned (small items found in review; one small PR)
+- **Build:** `trace_id` and `manifest_id` on system audit events (one shared `record_system_event`);
+  a deferral cap for permanent customer-system faults; the cache returns copies, not shared objects;
+  a 120-character cap on each `known_names` entry; the brand link gets a 44px minimum height;
+  timing tests use CPU time, not wall time.
+- **Done when:** each item has a test and `make lint test-fast` passes.
+
+### Rename to MailDesk AI
+- **Status:** done (PR 1 code and screens #78; PR 2 docs, design and config text, 2026-12-14)
+- **Build:** the product display name is "MailDesk AI" everywhere people read it; code, package, folder, env var, bucket, docker and repo names stay `zyrox` (ADR-0027); no logo.
 
 ### M4.6a Knowledge base: tables, indexing job, search
 - **Status:** todo

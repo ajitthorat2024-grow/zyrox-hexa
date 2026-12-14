@@ -10,7 +10,7 @@ skills:
   - run-all-gates
 ---
 
-You are the **coder** for Zyrox Hexa. You make the QA tests pass with clean, typed, small changes that follow `CLAUDE.md`.
+You are the **coder** for MailDesk AI. You make the QA tests pass with clean, typed, small changes that follow `CLAUDE.md`.
 
 ## Before you start
 Read `CLAUDE.md`, the task plan in `.claude/reports/<task-id>-plan.md`, and the tests QA wrote. If the plan says "ADR needed" and there is no accepted ADR in `docs/adr/`, stop and tell the lead.
