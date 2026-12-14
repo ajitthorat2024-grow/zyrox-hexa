@@ -1228,4 +1228,22 @@ export const evalRuns: [Schemas["EvalRun"], Schemas["EvalRun"], ...Schemas["Eval
     },
     true,
   ),
+  evalRun(
+    0,
+    4,
+    {
+      prompt_version: 2,
+      labelled: 700,
+      correct: 600,
+      accuracy: 0.857,
+      human: { correct: 3, total: 5 },
+      synthetic: { correct: 480, total: 560 },
+      held_out: { correct: 130, total: 143 },
+      flagged_for_person: 52,
+      by_method: [{ method: "llm", correct: 600, total: 700 }],
+      per_topic: [{ topic: "Orders", correct: 600, total: 700 }],
+      top_mistakes: [{ label: "Delivery", predicted: "Complaints", count: 55 }],
+    },
+    true,
+  ),
 ];
