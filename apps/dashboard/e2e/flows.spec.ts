@@ -307,7 +307,9 @@ test("ai health: admins see the Ops numbers and recent calls on the Ops tab; a r
   await page.goto("/ai-health");
   await page.getByRole("tab", { name: "3 · AI & ML Ops" }).click();
   await expect(page.getByText("Settled without a person")).toBeVisible();
-  await expect(page.getByText("84%")).toBeVisible();
+  await expect(page.getByTestId("ops-tile-settled")).toContainText("84%");
+  await expect(page.getByTestId("ops-tile-settled")).toContainText("On target");
+  await expect(page.getByTestId("ops-tile-p95")).toContainText("Close to limit");
   await expect(region(page, "Recent model calls")).toContainText("classify v4");
   await expect(page.getByRole("link", { name: "AI Health" })).toBeVisible();
 });

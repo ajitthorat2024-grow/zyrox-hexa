@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
 import { api, unwrap } from "@/api/client";
-import { Card, Chip, EmptyState, Loadable, PageHeader, Skeleton } from "@/components/ui/basics";
+import { Chip, EmptyState, Loadable, PageHeader, Skeleton } from "@/components/ui/basics";
 import { LIVE_REFETCH_MS } from "@/lib/query";
 import { useSampleMode } from "@/lib/sample";
 import { useSession } from "@/lib/session";
 
 import { ModelEvaluation, liveVersion } from "./hero";
+import { JourneyPanel } from "./journey";
 import { OpsPanel, PrivacyPanel } from "./ops";
 import { Tabs, type TabDef } from "./tabs";
 
@@ -89,13 +90,7 @@ export default function AiHealthPage() {
               {({ runs: all }) => <ModelEvaluation runs={all} live={live} />}
             </Loadable>
           ))}
-        {active === "journey" && (
-          <Card aria-label="Improvement journey">
-            <EmptyState title="Not measured yet">
-              The step-by-step story of how the AI improved will show here.
-            </EmptyState>
-          </Card>
-        )}
+        {active === "journey" && <JourneyPanel />}
         {active === "ops" && <OpsPanel query={health} />}
         {active === "privacy" && <PrivacyPanel query={health} />}
       </Tabs>
