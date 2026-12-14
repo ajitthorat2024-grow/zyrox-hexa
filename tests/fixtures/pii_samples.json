@@ -1714,6 +1714,33 @@
       "keep": [
         "Invoice attached"
       ]
+    },
+    {
+      "id": "neg-36",
+      "lang": "en",
+      "text": "MailDesk AI",
+      "pii": [],
+      "keep": [
+        "MailDesk AI"
+      ]
+    },
+    {
+      "id": "neg-37",
+      "lang": "en",
+      "text": "Welcome to MailDesk AI",
+      "pii": [],
+      "keep": [
+        "MailDesk AI"
+      ]
+    },
+    {
+      "id": "neg-38",
+      "lang": "en",
+      "text": "Thanks for writing. MailDesk AI support team",
+      "pii": [],
+      "keep": [
+        "MailDesk AI support team"
+      ]
     }
   ]
 }

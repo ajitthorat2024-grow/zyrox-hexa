@@ -245,7 +245,7 @@ export const handlers = [
         return problem(
           403,
           "wrong_tenant",
-          "That email domain does not belong to any Zyrox Hexa workspace.",
+          "That email domain does not belong to any MailDesk AI workspace.",
         );
       }
       if (!db.users.some((user) => user.email === email) || password === "wrong") {
