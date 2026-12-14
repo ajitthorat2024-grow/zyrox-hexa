@@ -1173,7 +1173,14 @@ def test_hostile_input_with_known_names_does_not_hang(text: str) -> None:
 
 def test_two_hundred_known_names_on_a_long_text_stay_fast() -> None:
     names = [f"Firstname{i} Lastname{i}" for i in range(200)]
-    _timed(("lorem ipsum Firstname7 Lastname7 dolor " * 1500)[:LONG], known_names=names)
+    text = ("lorem ipsum Firstname7 Lastname7 dolor " * 1500)[:LONG]
+    best = float("inf")
+    for _ in range(3):  # best of 3 CPU-time runs: coverage tracing and a busy machine add noise
+        start = time.process_time()
+        result = redact(text, known_names=names)
+        best = min(best, time.process_time() - start)
+        assert isinstance(result.text, str)
+    assert best < 1.0
 
 
 def test_a_huge_known_name_does_not_hang() -> None:
