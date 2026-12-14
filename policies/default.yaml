@@ -1,0 +1,8 @@
+# Gate G7 rules (ADR-0025). POC demo values set on 2026-12-14; revisit before the first real client.
+# Modes: draft (write a reply for a person to approve) or person (send to a person). No auto_send.
+version: 1
+currency: INR
+sensitive_topics: [Complaints]
+topics:
+  Refunds: {mode: draft, min_confidence: 0.85, max_amount: "25000"}
+  Orders: {mode: draft, min_confidence: 0.85}

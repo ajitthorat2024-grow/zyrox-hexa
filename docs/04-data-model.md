@@ -149,6 +149,10 @@ Both have row-level security on `tenant_id`. Numbers only, never mail text.
 
 `corrections.source text not null default 'human'`, one of `human`, `synthetic`, `synthetic_eval`. `user_id` is now nullable, but `check (source <> 'human' or user_id is not null)` keeps every human row tied to a person. Synthetic rows (the invented Demo Retail dataset) have no user. The fast tier trains on `human` and `synthetic` rows and never on `synthetic_eval`; `classify_eval` reports each source on its own line. Row-level security is unchanged.
 
+## Policy versions (ADR-0025, migration 0023)
+
+`policies(id, tenant_id, version int, doc jsonb, active bool, created_by uuid null -> users, created_at)`, row-level security on `tenant_id`. Unique on (tenant, version) and a partial unique index allowing one `active` row per tenant. `doc` is the parsed policy file (currency, sensitive topics, per-topic mode, minimum confidence and maximum amount as a string-encoded `Decimal`). `created_by` null means seeded from `policies/default.yaml` on first use. The app role can only select and insert: a change is a new version, never an update. Each decision writes an `audit_events` row `compose.decided` with the policy version, mode, reason code and `trace_id`, and no customer values.
+
 ## Seed data
 
 `scripts/seed_demo.py` should create tenant "Acme Retail", users Neha Sharma (admin), Rahul Verma (agent), Priya Kulkarni (reviewer), Amit Desai (supervisor), and the sample emails, chats, spam rows and documents shown in `design/screens/` so the screens look like the designs on first run.

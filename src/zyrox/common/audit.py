@@ -20,12 +20,14 @@ def record_system_event(
     subject_type: str,
     subject_id: str,
     detail: dict[str, Any] | None = None,
+    trace_id: str | None = None,
 ) -> None:
     """`detail` holds ids and numbers only: never email text, addresses, tokens or secrets."""
     session.execute(
         text(
             "insert into audit_events (tenant_id, actor_kind, action, result, subject_type,"
-            " subject_id, detail) values (:t, 'system', :a, :r, :st, :si, cast(:d as jsonb))"
+            " subject_id, detail, trace_id) values (:t, 'system', :a, :r, :st, :si,"
+            " cast(:d as jsonb), :tr)"
         ),
         {
             "t": tenant_id,
@@ -34,5 +36,6 @@ def record_system_event(
             "st": subject_type,
             "si": subject_id,
             "d": json.dumps(detail or {}),
+            "tr": trace_id,
         },
     )
