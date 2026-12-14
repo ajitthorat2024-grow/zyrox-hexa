@@ -998,6 +998,15 @@ export function seedCustomerSources(): Schemas["CustomerSource"][] {
       customer_count: 182430,
       last_sync_at: at("14:28"),
     },
+    {
+      id: "cs2",
+      type: "rest",
+      display: "REST API",
+      status: "pending",
+      detail: "Not tested yet",
+      customer_count: null,
+      last_sync_at: null,
+    },
   ];
 }
 

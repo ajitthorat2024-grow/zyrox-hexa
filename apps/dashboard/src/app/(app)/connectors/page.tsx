@@ -228,6 +228,38 @@ function Connect({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   );
 }
 
+const CHECK_WORDS: Record<Schemas["SourceCheck"]["name"], [string, string]> = {
+  connect: ["Reached your database", "Could not reach your database"],
+  read_only: ["User is read-only", "User can write, please give a read-only user"],
+  sample_lookup: ["Found a sample customer", "Could not look up a customer"],
+};
+
+/** Pass or fail in words for each check, then a summary. Never any config or error text. */
+function SourceChecks({ result }: { result: Schemas["SourceTestResult"] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-1 text-[14px]">
+        {result.checks.map((check) => (
+          <li key={check.name}>
+            <strong>{check.passed ? "Passed" : "Failed"}:</strong>{" "}
+            {CHECK_WORDS[check.name][check.passed ? 0 : 1]}
+          </li>
+        ))}
+      </ul>
+      <p
+        className={cx(
+          "rounded-box p-3",
+          result.ok ? "bg-green-pale text-green-text" : "bg-red-pale text-red-text",
+        )}
+      >
+        {result.ok
+          ? `All checks passed.${result.customer_count === null ? "" : ` ${result.customer_count.toLocaleString("en-IN")} customers found.`}`
+          : "Some checks failed. Nothing was changed."}
+      </p>
+    </div>
+  );
+}
+
 function Manage({
   entry,
   connection,
@@ -240,6 +272,9 @@ function Manage({
   const [confirm, setConfirm] = useState(false);
   const path = { params: { path: { id: connection.id } } };
   const test = useAction(() => unwrap(api.POST("/api/v1/channel-accounts/{id}/test", path)));
+  const sourceTest = useAction(() => unwrap(api.POST("/api/v1/customer-sources/{id}/test", path)), {
+    refresh: [["customer-sources"]],
+  });
   const disconnect = useAction(
     () =>
       connection.source
@@ -263,9 +298,21 @@ function Manage({
           {test.data && (
             <p className="rounded-box bg-green-pale p-3 text-green-text">{test.data.detail}</p>
           )}
+          {sourceTest.data && <SourceChecks result={sourceTest.data} />}
         </div>
         <ModalActions>
           {!connection.source && <Button onClick={() => test.mutate()}>Test connection</Button>}
+          {connection.source && (
+            <Button
+              disabled={sourceTest.isPending}
+              onClick={() => {
+                sourceTest.reset();
+                sourceTest.mutate();
+              }}
+            >
+              {sourceTest.isPending ? "Testing..." : "Test connection"}
+            </Button>
+          )}
           <Button variant="danger-outline" onClick={() => setConfirm(true)}>
             Disconnect
           </Button>
@@ -315,6 +362,8 @@ function ConnectorCard({
           <h3 className="text-[15px] font-bold">{entry.name}</h3>
           {failing ? (
             <Chip tone="danger">Not working</Chip>
+          ) : connection?.status === "pending" ? (
+            <Chip tone="waiting">Waiting for a test</Chip>
           ) : connection ? (
             <Chip tone="success">Connected</Chip>
           ) : entry.status === "soon" ? (

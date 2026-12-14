@@ -91,6 +91,14 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
   how connection secrets are stored (path only, never the value), and the demo customer database
   (a seeded local Postgres schema with invented customers).
 
+### M4.5d Test connection button for an existing customer source
+- **Status:** planned
+- **Plan:** `.claude/reports/m4-5d-plan.md`
+- **Branch:** `feat/m4-5d-test-connection-button`
+- **Needs:** M4.5 (done)
+- **Build:** dashboard only: a Test connection button in the Connectors Manage dialog for a saved customer source, showing each check as Passed or Failed; MSW mock, Playwright and axe.
+- **ADR:** not needed.
+
 ### RED-AUDIT PII redaction audit and fixes
 - **Status:** planned (plan: .claude/reports/red-audit-plan.md, gaps: .claude/reports/red-audit-gaps.md; ADR-0024 and Q1 to Q6 need Ajit)
 - **Branch:** `feat/red-audit-pii`
