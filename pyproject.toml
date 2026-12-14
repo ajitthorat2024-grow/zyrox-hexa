@@ -1,7 +1,7 @@
 [project]
 name = "zyrox-platform"
 version = "0.1.0"
-description = "ZYROX Email + AI ChatBot platform"
+description = "MailDesk AI: Email + AI ChatBot platform"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",

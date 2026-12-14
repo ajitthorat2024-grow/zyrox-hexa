@@ -131,7 +131,7 @@ const messageSeeds: MessageSeed[] = [
     0.88,
     "Matched by email",
     "3 open tickets",
-    "Zyrox Hexa sent a short holding note and moved this to the Complaints team with high priority.",
+    "MailDesk AI sent a short holding note and moved this to the Complaints team with high priority.",
     "tr_8f2177",
   ],
   [
@@ -505,7 +505,7 @@ function chat(
   const messages = lines.map(([role, text, clock, source], index) => ({
     id: `${id}-${index}`,
     role,
-    author: role === "customer" ? name : "Zyrox Hexa AI",
+    author: role === "customer" ? name : "MailDesk AI",
     text,
     sources: source ? [source] : [],
     at: at(clock),
@@ -827,14 +827,14 @@ export const catalog: Schemas["CatalogEntry"][] = (
     [
       "chat_widget",
       "chat",
-      "Zyrox Hexa chat widget",
+      "MailDesk AI chat widget",
       "Add one line of code to your site. Same knowledge and rules as email.",
     ],
     [
       "own_bot",
       "chat",
       "Your own chatbot",
-      "Already have a bot? Send its messages to Zyrox Hexa by API and get answers back.",
+      "Already have a bot? Send its messages to MailDesk AI by API and get answers back.",
     ],
     ["whatsapp", "chat", "WhatsApp", "WhatsApp Business messages. Planned for phase 2.", "soon"],
     [
@@ -849,7 +849,7 @@ export const catalog: Schemas["CatalogEntry"][] = (
       "rest",
       "customer_data",
       "REST API",
-      "Point Zyrox Hexa at your own customer API, for example a CRM.",
+      "Point MailDesk AI at your own customer API, for example a CRM.",
     ],
     [
       "csv",
@@ -886,7 +886,7 @@ export function seedChannelAccounts(): Schemas["ChannelAccount"][] {
     {
       id: "ca2",
       type: "chat_widget",
-      display: "Zyrox Hexa chat widget",
+      display: "MailDesk AI chat widget",
       status: "connected",
       detail: '<script src="zyrox.chat/w.js">',
       last_sync_at: at("14:30"),

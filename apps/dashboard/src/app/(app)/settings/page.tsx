@@ -74,7 +74,7 @@ function KillSwitch({ editable, confirm }: { editable: boolean; confirm: Confirm
       confirm({
         title: "Turn auto-replies back on?",
         description:
-          "Zyrox Hexa will start sending replies by itself again, following the rules below.",
+          "MailDesk AI will start sending replies by itself again, following the rules below.",
         action: "Turn on",
         run: () => change.mutate(false),
       });
@@ -206,7 +206,7 @@ function Rules({ editable, confirm }: { editable: boolean; confirm: Confirm }) {
             confirm({
               title: `Turn on auto-send for ${rule.topic}?`,
               description:
-                "Zyrox Hexa will send these replies without a person reading them. A second admin must approve.",
+                "MailDesk AI will send these replies without a person reading them. A second admin must approve.",
               action: "Turn on auto-send",
               run: () => change({ ...rule, mode }),
             });

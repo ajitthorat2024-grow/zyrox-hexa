@@ -23,9 +23,9 @@ def reserved(domain: str) -> bool:
     return d.endswith(RESERVED) or d == "example.com"
 
 
-def test_the_fixture_has_85_positives_and_35_negatives() -> None:
+def test_the_fixture_has_85_positives_and_38_negatives() -> None:
     assert len(POSITIVES) == 85
-    assert len(NEGATIVES) == 35
+    assert len(NEGATIVES) == 38
 
 
 def test_ids_and_texts_are_unique() -> None:

@@ -38,7 +38,7 @@ def test_an_admin_without_an_authenticator_must_enroll_before_getting_a_session(
     assert (refused.status_code, refused.json()["code"]) == (409, "enrollment_required")
 
     offered = start(client)
-    assert offered["uri"].startswith("otpauth://totp/Zyrox%20Hexa%3A")
+    assert offered["uri"].startswith("otpauth://totp/MailDesk%20AI%3A")
     assert offered["qr_data_uri"].startswith("data:image/svg+xml")
     assert len(offered["secret"]) == 32
 

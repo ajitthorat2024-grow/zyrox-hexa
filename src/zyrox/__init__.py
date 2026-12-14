@@ -1,1 +1,1 @@
-"""ZYROX platform: one folder per layer."""
+"""MailDesk AI platform: one folder per layer."""

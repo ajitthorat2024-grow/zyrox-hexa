@@ -291,7 +291,7 @@ export default function LoginPage() {
           className="absolute -right-30 -bottom-30 size-[360px] rounded-full bg-green-pale"
         />
         <div className="relative">
-          <Logo size={40} wordSize={26} />
+          <Logo wordSize={26} />
         </div>
         <div className="relative max-w-[520px]">
           <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-[-0.025em] sm:text-5xl">
@@ -299,7 +299,7 @@ export default function LoginPage() {
             <span className="text-orange-text">You approve only what matters.</span>
           </h1>
           <p className="mt-4 text-[17px] text-ink-2">
-            Zyrox Hexa reads every email and chat, answers from your approved documents and each
+            MailDesk AI reads every email and chat, answers from your approved documents and each
             customer&apos;s own records, and sends you only the messages that need a human.
           </p>
         </div>

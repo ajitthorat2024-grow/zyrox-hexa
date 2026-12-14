@@ -5,7 +5,7 @@ import { Providers } from "@/components/Providers";
 
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Zyrox Hexa", icons: { icon: "/logo.svg" } };
+export const metadata: Metadata = { title: "MailDesk AI" };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (

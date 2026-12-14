@@ -36,7 +36,7 @@ def _pick_cue_name(m: re.Match[str]) -> tuple[int, int] | None:
             if not kept:
                 return None  # "Hello Please check": no name at all
             if word[0].isupper() and word.lower() in p.TEAM_STOP:
-                return None  # "Zyrox Support Desk": a team, not a person
+                return None  # "Support Desk": a team, not a person
             break  # "Hello Asha Please ...": the name ends before the stop word
         if word[0].islower():
             if word in p.LOWER_STOP or seen_capital or lower >= p.LOWER_NAME_WORDS:
