@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import psycopg
 import pytest
@@ -224,6 +225,141 @@ def test_the_seed_command_without_the_flag_leaves_the_world_alone(
     assert seed(tenant_name) == 0
     rows = refund_rows()
     assert all(rows[r.refund_id] == (r.status, r.expected_by, r.amount) for r in WORLD.refunds)
+
+
+# ---- `--fresh-demo` also re-verifies the customer source ----------------------------------
+
+
+@pytest.fixture
+def two_tenants(
+    make_person: Callable[..., Person],  # noqa: F811
+    owner_engine: Engine,
+) -> Iterator[tuple[UUID, str, UUID]]:
+    one, two = make_person(role="admin"), make_person(role="admin")
+    try:
+        yield one.tenant_id, rename_tenant(owner_engine, one.tenant_id), two.tenant_id
+    finally:
+        purge(owner_engine, [one.tenant_id, two.tenant_id])
+
+
+def source_rows(owner: Engine, tenant: UUID) -> list[dict[str, Any]]:
+    with owner.connect() as c:
+        return [
+            dict(r._mapping)
+            for r in c.execute(
+                text("select * from customer_sources where tenant_id = :t order by created_at"),
+                {"t": tenant},
+            )
+        ]
+
+
+def test_after_fresh_demo_the_source_is_active_and_verified_read_only(
+    restore: None, owner_engine: Engine, two_tenants: tuple[UUID, str, UUID]
+) -> None:
+    tenant, name, _ = two_tenants
+    assert seed(name, "--fresh-demo") == 0
+    (row,) = source_rows(owner_engine, tenant)
+    assert row["status"] == "active"
+    assert row["readonly_verified_at"] is not None
+    assert row["customer_count"] > 0
+    assert row["last_sync_at"] is not None
+
+
+def test_fresh_demo_prints_the_source_state_without_secrets(
+    restore: None,
+    two_tenants: tuple[UUID, str, UUID],
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _, name, _ = two_tenants
+    assert seed(name, "--fresh-demo") == 0
+    out = capsys.readouterr()
+    shown = out.out + out.err + caplog.text
+    assert "customer source: active" in shown
+    for forbidden in ("password", "postgresql://", "postgres://", "demo_reader@", "host="):
+        assert forbidden not in shown.lower()
+    assert read_secret() not in shown
+
+
+def test_fresh_demo_twice_keeps_one_active_source(
+    restore: None, owner_engine: Engine, two_tenants: tuple[UUID, str, UUID]
+) -> None:
+    tenant, name, _ = two_tenants
+    assert seed(name, "--fresh-demo") == 0
+    (first,) = source_rows(owner_engine, tenant)
+    assert seed(name, "--fresh-demo") == 0
+    (second,) = source_rows(owner_engine, tenant)
+    assert second["id"] == first["id"]
+    assert second["status"] == "active"
+
+
+def test_without_the_flag_the_source_status_is_not_changed(
+    restore: None, owner_engine: Engine, two_tenants: tuple[UUID, str, UUID]
+) -> None:
+    tenant, name, _ = two_tenants
+    assert seed(name) == 0
+    (row,) = source_rows(owner_engine, tenant)
+    assert row["status"] == "pending"
+    assert row["readonly_verified_at"] is None
+    assert seed(name) == 0
+    assert source_rows(owner_engine, tenant)[0]["status"] == "pending"
+
+
+def test_a_wrong_reader_secret_makes_the_source_failed_and_the_command_exit_one(
+    restore: None,
+    owner_engine: Engine,
+    two_tenants: tuple[UUID, str, UUID],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tenant, name, _ = two_tenants
+    monkeypatch.setattr(customer_db, "reader_dsn_reference", lambda: "file:no-such-reader-zz9")
+    assert seed(name, "--fresh-demo") == 1
+    (row,) = source_rows(owner_engine, tenant)
+    assert row["status"] == "failed"
+    assert row["readonly_verified_at"] is None
+    out = capsys.readouterr()
+    assert "customer source: failed" in out.out + out.err
+    for forbidden in ("password", "postgresql://", "postgres://", "host="):
+        assert forbidden not in (out.out + out.err).lower()
+
+
+def test_a_failed_source_is_made_active_again_by_a_good_run(
+    restore: None,
+    owner_engine: Engine,
+    two_tenants: tuple[UUID, str, UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tenant, name, _ = two_tenants
+    with monkeypatch.context() as bad:
+        bad.setattr(customer_db, "reader_dsn_reference", lambda: "file:no-such-reader-zz9")
+        assert seed(name, "--fresh-demo") == 1
+    assert source_rows(owner_engine, tenant)[0]["status"] == "failed"
+    assert seed(name, "--fresh-demo") == 0
+    (row,) = source_rows(owner_engine, tenant)
+    assert row["status"] == "active"
+    assert row["readonly_verified_at"] is not None
+
+
+def test_fresh_demo_never_touches_another_tenants_sources(
+    restore: None, owner_engine: Engine, two_tenants: tuple[UUID, str, UUID]
+) -> None:
+    from tests.integration.customer_helpers import add_source
+
+    _, name, other = two_tenants
+    add_source(owner_engine, other, status="pending", name="Other tenant system")
+    before = source_rows(owner_engine, other)
+    with owner_engine.connect() as c:
+        audits_before = c.execute(
+            text("select count(*) from audit_events where tenant_id = :t"), {"t": other}
+        ).scalar_one()
+    assert seed(name, "--fresh-demo") == 0
+    assert source_rows(owner_engine, other) == before
+    with owner_engine.connect() as c:
+        audits_after = c.execute(
+            text("select count(*) from audit_events where tenant_id = :t"), {"t": other}
+        ).scalar_one()
+    assert audits_after == audits_before
 
 
 def test_the_command_unknown_tenant_still_fails_with_the_flag(

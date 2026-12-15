@@ -7,11 +7,11 @@ import re
 from dataclasses import dataclass
 
 _ORDER = re.compile(
-    r"(?:order|ord)\s*(?:no\.?|number|id|#)?\s*[:#]?\s*([A-Z]{0,3}-?\d{4,12})\b|#\s*(\d{4,12})\b",
+    r"(?:order|ord)\s*(?:no\.?|number|id|#)?\s*[:#]?\s*([A-Z]{0,4}-?(?:\d{4}-)?\d{4,12})\b|#\s*(\d{4,12})\b",
     re.IGNORECASE,
 )
 _AMOUNT = re.compile(r"(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.\d{1,2})?)", re.IGNORECASE)
-ORDER_FORMAT = re.compile(r"^[A-Za-z]{0,3}-?\d{4,12}$")
+ORDER_FORMAT = re.compile(r"^[A-Za-z]{0,4}-?(?:\d{4}-)?\d{4,12}$")
 
 
 @dataclass(frozen=True)

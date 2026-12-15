@@ -151,7 +151,7 @@ then M5.3, M5.4, M5.5, M5.6. The sections below follow this order.
 - **Done when:** each item has a test and `make lint test-fast` passes.
 
 ### Found 15 Dec
-- **Status:** todo (after the demo)
+- **Status:** planned (order-id fix + `--fresh-demo` source check; plan in `.claude/reports/order-id-extraction-plan.md`)
 - **BUG (priority after the demo):** order id extraction in `src/zyrox/classify/entities.py` `_ORDER` stops at the first dash after the digits, so `ZR-2026-000123` is read as `ZR-2026` and no real mail links to a customer record (772 links stored as method `none`, `owner_verified` false). Fix the regex for multi-part ids `PREFIX-YEAR-SEQ`, add tests, re-extract entities for existing classifications (regex only, no LLM), delete the `none` links, rerun `scripts/enqueue_customer_links.py` then `scripts/enqueue_compose.py`. Also check the sender emails of the synthetic mail against the demo customers (owner verification needs a matching sender).
 - Restore the Customer data section to third place on the Connectors page (design order).
 - `--fresh-demo` should keep the demo customer source active by running the same read-only checks as `POST /customer-sources/{id}/test` (about 35 lines plus a test); the seed now resets the source to pending.
