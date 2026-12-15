@@ -23,15 +23,14 @@ from apps.api.deps import (
 from zyrox.auth import service
 from zyrox.auth.errors import AuthError
 from zyrox.common.db import tenant_session
-from zyrox.customer.connector import CustomerConnector, ReadOnlyViolation, SourceConfig
+from zyrox.customer.checks import CHECKS, Check, run_checks
+from zyrox.customer.connector import CustomerConnector, SourceConfig
 
 router = APIRouter(prefix="/api/v1", tags=["connectors"])
 PROBLEM: dict[int | str, dict[str, Any]] = {"4XX": {"model": s.Problem}}
 Manager = Annotated[service.Identity, Depends(require_permission("connectors:manage"))]
 Opener = Annotated[Callable[[SourceConfig], CustomerConnector], Depends(get_customer_opener)]
 Shown = Literal["connected", "failing", "pending"]
-Check = Literal["connect", "read_only", "sample_lookup"]
-CHECKS: tuple[Check, ...] = ("connect", "read_only", "sample_lookup")
 SHOWN: dict[str, Shown] = {"active": "connected", "failed": "failing"}
 DETAIL: dict[Shown, str] = {
     "connected": "Connected, read only",
@@ -73,27 +72,6 @@ def get_customer_sources(engine: EngineDep, who: IdentityDep) -> s.Page[s.Custom
     return s.Page[s.CustomerSource](items=items, next_cursor=None)
 
 
-def _run_checks(connector: CustomerConnector) -> tuple[dict[Check, bool], int | None]:
-    """connect, read_only, sample_lookup, in that order; a check that cannot run has failed."""
-    result = dict.fromkeys(CHECKS, False)
-    try:
-        connector.prove_read_only()  # the first thing that really talks to the system
-        result["connect"] = result["read_only"] = True
-    except ReadOnlyViolation:
-        result["connect"] = True
-    except Exception as error:
-        log.warning("customer_source_connect_failed error=%s", type(error).__name__)
-    if not result["read_only"]:
-        return result, None
-    try:
-        count = connector.customer_count()
-    except Exception as error:
-        log.warning("customer_source_sample_failed error=%s", type(error).__name__)
-        return result, None
-    result["sample_lookup"] = True
-    return result, count
-
-
 @router.post(
     "/customer-sources/{id}/test",
     operation_id="post_customer_sources_id_test",
@@ -121,7 +99,7 @@ def post_customer_source_test(
     connector: CustomerConnector | None = None
     try:
         connector = opener(config)
-        checks, count = _run_checks(connector)
+        checks, count = run_checks(connector)
     except Exception as error:  # secret missing, bad mapping, unreachable: an answer, not a 500
         log.warning("customer_source_open_failed error=%s", type(error).__name__)
     finally:

@@ -55,6 +55,68 @@ def _seed_customer_source(tenant_id: UUID) -> None:
             )
 
 
+def _verify_customer_source(tenant_id: UUID) -> bool:
+    """Run the same read-only checks as the dashboard's Test button and record the result."""
+    from sqlalchemy import text
+
+    from zyrox.common.audit import record_system_event
+    from zyrox.common.db import make_engine, tenant_session
+    from zyrox.customer.checks import CHECKS, run_checks
+    from zyrox.customer.connector import CustomerConnector, SourceConfig, open_connector
+    from zyrox.synthetic import customer_db
+
+    engine = make_engine()
+    with tenant_session(engine, tenant_id) as session:
+        row = session.execute(
+            text(
+                "select id, type, secret_ref, mapping from customer_sources"
+                " where tenant_id = :t and display_name = :n"
+            ),
+            {"t": tenant_id, "n": customer_db.DISPLAY_NAME},
+        ).one()
+    checks = dict.fromkeys(CHECKS, False)
+    count: int | None = None
+    connector: CustomerConnector | None = None
+    try:
+        connector = open_connector(
+            SourceConfig(type=row.type, secret_ref=row.secret_ref, mapping=row.mapping)
+        )
+        checks, count = run_checks(connector)
+    except Exception as error:  # secret missing, bad mapping, unreachable: a result, not a crash
+        print(f"customer source check could not run ({type(error).__name__})", file=sys.stderr)
+    finally:
+        if connector is not None:
+            connector.close()
+    ok = all(checks.values())
+    with tenant_session(engine, tenant_id) as session:
+        session.execute(
+            text(
+                "update customer_sources set status = :st, updated_at = now(),"
+                " customer_count = case when :ok then cast(:n as bigint) else customer_count end,"
+                " last_sync_at = case when :ok then now() else last_sync_at end,"
+                " readonly_verified_at = case when :ok then now()"
+                " when :unsafe then null else readonly_verified_at end where id = :i"
+            ),
+            {
+                "st": "active" if ok else "failed",
+                "ok": ok,
+                "n": count,
+                "unsafe": checks["connect"] and not checks["read_only"],
+                "i": row.id,
+            },
+        )
+        record_system_event(
+            session,
+            tenant_id,
+            "customer_source.tested",
+            "ok" if ok else "failed",
+            "customer_source",
+            str(row.id),
+            {"checks": checks},
+        )
+    return ok
+
+
 def _customers(args: argparse.Namespace) -> int:
     from sqlalchemy import create_engine, text
     from sqlalchemy.engine import make_url
@@ -84,8 +146,12 @@ def _customers(args: argparse.Namespace) -> int:
         f" {len(world.refunds)} refunds"
     )
     print(f"reader secret: {customer_db.reader_dsn_reference()}")
-    print("customer source saved for the tenant (status unchanged; a new one starts as pending)")
-    return 0
+    if not args.fresh_demo:
+        print("customer source saved for the tenant (status unchanged; a new one starts pending)")
+        return 0
+    verified = _verify_customer_source(tenant)
+    print(f"customer source: {'active' if verified else 'failed'}")
+    return 0 if verified else 1
 
 
 def _generate(args: argparse.Namespace) -> int:
