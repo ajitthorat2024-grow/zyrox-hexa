@@ -3,7 +3,7 @@ name: zyrox
 
 services:
   postgres:
-    image: pgvector/pgvector:0.8.7-pg16
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       # Bootstrap superuser. Application code never uses it: superusers bypass Row-Level Security.
       POSTGRES_USER: postgres
