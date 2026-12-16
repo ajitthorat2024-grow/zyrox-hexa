@@ -67,7 +67,7 @@ services:
   # machine with a bearer token; run `python -m scripts.observability_setup` once to create the
   # token and the Grafana password in .env.
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     mem_limit: 300m
     command:
       - --config.file=/etc/prometheus/prometheus.yml
