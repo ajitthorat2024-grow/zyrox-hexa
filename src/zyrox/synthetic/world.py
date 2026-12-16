@@ -1,6 +1,7 @@
 """The invented company: customers, orders and refunds, the same for the same seed."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -137,6 +138,86 @@ def _refunds(seed: int, orders: tuple[Order, ...]) -> tuple[Refund, ...]:
             )
         )
     return tuple(made)
+
+
+RESERVED_SUFFIXES = (".example", ".test", ".invalid", ".localhost")  # RFC 2606
+RESERVED_DOMAINS = ("example.com", "example.net", "example.org")
+
+
+def is_reserved_address(address: str) -> bool:
+    """True only for an address on a reserved (never real) domain: the privacy guard."""
+    parts = address.split("@")
+    if len(parts) != 2 or not parts[0]:
+        return False
+    domain = parts[1].lower()
+    if domain in RESERVED_DOMAINS or domain.endswith(tuple(f".{d}" for d in RESERVED_DOMAINS)):
+        return True
+    return any(domain.endswith(s) and domain != s for s in RESERVED_SUFFIXES)
+
+
+@dataclass(frozen=True)
+class SenderOverlay:
+    """Counts only; never an address."""
+
+    customers: int
+    orders_moved: int
+    skipped_not_reserved: int
+    skipped_already_customer: int
+
+
+def with_senders(world: World, senders: Mapping[str, Sequence[str]]) -> tuple[World, SenderOverlay]:
+    """Add one customer per reserved sender address and give each the existing orders it quotes.
+
+    Deterministic: addresses are lower-cased and handled in sorted order; the first sender to
+    quote an order id owns it. Addresses that are not reserved, or already a customer, are skipped.
+    """
+    merged: dict[str, list[str]] = {}
+    for address, quoted in senders.items():
+        merged.setdefault(address.strip().lower(), []).extend(quoted)
+    known = {c.email.lower() for c in world.customers}
+    owners: dict[str, str] = {}
+    by_id = {o.order_id for o in world.orders}
+    added: list[Customer] = []
+    not_reserved = already = 0
+    stream = rng(SEED, "sender-customers")
+    for address in sorted(merged):
+        if not is_reserved_address(address):
+            not_reserved += 1
+            continue
+        if address in known:
+            already += 1
+            continue
+        known.add(address)
+        n = len(added) + 1
+        key = f"S{n:05d}"
+        added.append(
+            Customer(
+                key=key,
+                # A numeric suffix in the greeting is an ungrounded number.
+                name=f"{stream.choice(FIRST_NAMES)} {stream.choice(LAST_NAMES)}",
+                email=address,
+                phone=f"+91 98765 3{n % 10_000:04d}",
+                city=stream.choice(CITIES),
+                tier=stream.choice(TIERS),
+                created_at=ANCHOR - timedelta(days=stream.randint(300, 600)),
+            )
+        )
+        for order_id in merged[address]:
+            if order_id in by_id and order_id not in owners:
+                owners[order_id] = key
+    orders = tuple(
+        replace(o, customer_key=owners[o.order_id]) if o.order_id in owners else o
+        for o in world.orders
+    )
+    overlay = SenderOverlay(
+        customers=len(added),
+        orders_moved=len(owners),
+        skipped_not_reserved=not_reserved,
+        skipped_already_customer=already,
+    )
+    if not added:
+        return world, overlay
+    return World(world.customers + tuple(added), orders, world.refunds), overlay
 
 
 def build_world(seed: int = SEED, customers: int = 300) -> World:

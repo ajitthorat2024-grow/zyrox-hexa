@@ -8,6 +8,7 @@ and only its path is ever printed.
 """
 
 import secrets
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ from psycopg.types.json import Jsonb
 
 from zyrox.common.config import get_settings
 from zyrox.synthetic.rng import SEED
-from zyrox.synthetic.world import World, build_world
+from zyrox.synthetic.world import SenderOverlay, World, build_world, with_senders
 
 DATABASE = "demo_customers"
 SCHEMA = "retail"
@@ -179,16 +180,23 @@ def _freshen(db: psycopg.Connection) -> None:
     db.execute("reset role")
 
 
-def create_demo_customers(admin_dsn: str, seed: int = SEED, fresh_demo: bool = False) -> None:
+def create_demo_customers(
+    admin_dsn: str,
+    seed: int = SEED,
+    fresh_demo: bool = False,
+    senders: Mapping[str, Sequence[str]] | None = None,
+) -> SenderOverlay:
     """Create or refresh `demo_customers`; safe to run again. `admin_dsn` is a local superuser
     connection to the `postgres` database, used only here. `fresh_demo` also makes each customer's
-    latest non-rejected refund approved, due in 7 days (only this invented database is changed)."""
+    latest non-rejected refund approved, due in 7 days (only this invented database is changed).
+    `senders` maps a sender address to the order ids it quotes; reserved-domain senders become
+    customers (see `with_senders`). Returns counts only."""
     if fresh_demo and conninfo_to_dict(admin_dsn).get("dbname", "postgres") not in (
         "postgres",
         DATABASE,
     ):
         raise ValueError("fresh_demo needs the admin connection to the postgres database")
-    world = build_world(seed=seed)
+    world, overlay = with_senders(build_world(seed=seed), senders or {})
     path = secret_path()
     password = _reader_password(path)
     base = conninfo_to_dict(admin_dsn)
@@ -224,3 +232,4 @@ def create_demo_customers(admin_dsn: str, seed: int = SEED, fresh_demo: bool = F
         encoding="utf-8",
     )
     path.chmod(0o600)
+    return overlay
