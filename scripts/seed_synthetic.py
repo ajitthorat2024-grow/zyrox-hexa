@@ -117,6 +117,28 @@ def _verify_customer_source(tenant_id: UUID) -> bool:
     return ok
 
 
+def _sender_orders(tenant_id: UUID) -> dict[str, list[str]]:
+    """Each sender address (lower-cased) with the order ids quoted in its mail. Kept in memory."""
+    from sqlalchemy import text
+
+    from zyrox.common.db import make_engine, tenant_session
+
+    found: dict[str, list[str]] = {}
+    with tenant_session(make_engine(), tenant_id) as session:
+        rows = session.execute(
+            text(
+                "select lower(m.from_addr), c.entities from inbound_messages m"
+                " left join classifications c on c.inbound_message_id = m.id"
+            )
+        ).all()
+    for address, entities in rows:
+        ids = found.setdefault(str(address), [])
+        for entity in entities or []:
+            if entity.get("type") == "order_id" and entity.get("value"):
+                ids.append(str(entity["value"]))
+    return found
+
+
 def _customers(args: argparse.Namespace) -> int:
     from sqlalchemy import create_engine, text
     from sqlalchemy.engine import make_url
@@ -134,17 +156,24 @@ def _customers(args: argparse.Namespace) -> int:
     if tenant is None:
         print("No such tenant.", file=sys.stderr)
         return 1
-    customer_db.create_demo_customers(
+    overlay = customer_db.create_demo_customers(
         pg_admin.conninfo(url.host or "127.0.0.1", url.port or 5432, "postgres"),
         seed=args.seed,
         fresh_demo=args.fresh_demo,
+        senders=_sender_orders(tenant) if args.match_mail else None,
     )
     _seed_customer_source(tenant)
     world = build_world(seed=args.seed)
     print(
-        f"demo_customers ready: {len(world.customers)} customers, {len(world.orders)} orders,"
-        f" {len(world.refunds)} refunds"
+        f"demo_customers ready: {len(world.customers) + overlay.customers} customers,"
+        f" {len(world.orders)} orders, {len(world.refunds)} refunds"
     )
+    if args.match_mail:
+        print(
+            f"senders matched: {overlay.customers}, skipped (not reserved):"
+            f" {overlay.skipped_not_reserved}, skipped (already a customer):"
+            f" {overlay.skipped_already_customer}, orders moved: {overlay.orders_moved}"
+        )
     print(f"reader secret: {customer_db.reader_dsn_reference()}")
     if not args.fresh_demo:
         print("customer source saved for the tenant (status unchanged; a new one starts pending)")
@@ -284,6 +313,11 @@ def main(argv: list[str] | None = None) -> int:
         "--fresh-demo",
         action="store_true",
         help="make each customer's latest refund approved, due in 7 days (demo database only)",
+    )
+    customers.add_argument(
+        "--match-mail",
+        action="store_true",
+        help="add one demo customer per reserved-domain mail sender, with the orders it quotes",
     )
     customers.set_defaults(run=_customers)
     generate = commands.add_parser("generate", help="write the labels file")

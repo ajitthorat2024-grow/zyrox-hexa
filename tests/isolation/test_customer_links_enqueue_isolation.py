@@ -47,6 +47,41 @@ def test_tenant_a_backfill_never_queues_tenant_b_mail_and_the_reverse(
     assert queued(owner_engine, b.tenant) == [str(mail_b)]
 
 
+def test_reset_unverified_as_tenant_a_deletes_none_of_tenant_bs_links(
+    owner_engine: Engine, make_world: Callable[[], World]
+) -> None:
+    from scripts.enqueue_customer_links import main
+
+    a, b = make_world(), make_world()
+    name_a = rename_tenant(owner_engine, a.tenant)
+    add_mail(owner_engine, a, link=("order_id", "C91001", False))
+    add_mail(owner_engine, b, link=("order_id", "C91001", False))
+    add_mail(owner_engine, b, link=("none", None, False))
+
+    def unverified(tenant: object) -> int:
+        with owner_engine.connect() as c:
+            return int(
+                c.execute(
+                    text(
+                        "select count(*) from customer_links"
+                        " where tenant_id = :t and owner_verified = false"
+                    ),
+                    {"t": tenant},
+                ).scalar_one()
+            )
+
+    assert main(["--tenant", name_a, "--reset-unverified"]) == 0
+    assert unverified(a.tenant) == 0
+    assert unverified(b.tenant) == 2
+    assert queued(owner_engine, b.tenant) == []
+    with owner_engine.connect() as c:
+        events_b = c.execute(
+            text("select count(*) from audit_events where tenant_id = :t and action = :a"),
+            {"t": b.tenant, "a": "customer.links_reset"},
+        ).scalar_one()
+    assert events_b == 0
+
+
 def test_a_source_of_another_tenant_does_not_enable_the_backfill(
     owner_engine: Engine, make_world: Callable[[], World]
 ) -> None:
