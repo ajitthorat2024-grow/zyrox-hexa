@@ -253,7 +253,7 @@ export default function ApprovalsPage() {
         title="Needs your approval"
         intro="Only these messages wait for a person. The AI wrote a draft for each and says why it stopped."
       >
-        {pending.data && (
+        {pending.data && !list.isError && (
           <span className="rounded-full border border-line bg-surface px-3.5 py-2 font-semibold">
             {pending.data.pending} waiting{oldest && ` · oldest ${formatAge(oldest.age_s)}`}
           </span>

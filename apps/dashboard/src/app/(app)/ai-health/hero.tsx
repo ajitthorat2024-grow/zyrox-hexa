@@ -6,7 +6,14 @@ import { formatRunDate } from "@/lib/format";
 import { useSampleMode } from "@/lib/sample";
 
 import { AccuracyChecks } from "./accuracy";
-import { MIN_CORRECTIONS, UNSEEN_TARGET, releaseGates, scoreText, type Gate } from "./gates";
+import {
+  MIN_CORRECTIONS,
+  UNSEEN_TARGET,
+  newestScoredRun,
+  releaseGates,
+  scoreText,
+  type Gate,
+} from "./gates";
 
 type Run = Schemas["EvalRun"];
 type Score = Schemas["EvalScore"];
@@ -32,6 +39,7 @@ function ScoreCard({
   bar,
   main,
   tooFew,
+  hasRuns,
 }: {
   id: string;
   title: string;
@@ -42,6 +50,7 @@ function ScoreCard({
   bar: string;
   main?: boolean;
   tooFew?: boolean;
+  hasRuns: boolean;
 }) {
   const shown = score && score.total > 0 ? score : undefined;
   const before = liveScore && liveScore.total > 0 ? liveScore : undefined;
@@ -95,7 +104,9 @@ function ScoreCard({
           )}
         </>
       ) : (
-        <p className="mt-2 text-[15px] font-semibold">No data yet</p>
+        <p className="mt-2 text-[15px] font-semibold">
+          {hasRuns ? "Latest run has no split scores" : "No data yet"}
+        </p>
       )}
     </div>
   );
@@ -179,6 +190,12 @@ function GoLive({ tested, live, liveRun }: { tested: Run; live: number | null; l
 export function ModelEvaluation({ runs, live }: { runs: Run[]; live: number | null }) {
   const sample = useSampleMode();
   const tested = runs[0];
+  // The cards show the newest run that has split scores, so an empty newest run does not blank them.
+  const scored = newestScoredRun(runs);
+  const scoredLive =
+    live === null || !scored
+      ? undefined
+      : runs.find((r) => r.id !== scored.id && r.prompt_version === live);
   // The live run is the newest check of the live version, never the tested run itself.
   const liveRun =
     live === null || !tested
@@ -223,8 +240,9 @@ export function ModelEvaluation({ runs, live }: { runs: Run[]; live: number | nu
           id="score-unseen"
           title="Unseen emails"
           note="never used while tuning"
-          score={tested?.held_out}
-          liveScore={liveRun?.held_out}
+          score={scored?.held_out}
+          liveScore={scoredLive?.held_out}
+          hasRuns={runs.length > 0}
           live={live}
           bar="bg-green"
           main
@@ -233,8 +251,9 @@ export function ModelEvaluation({ runs, live }: { runs: Run[]; live: number | nu
           id="score-practice"
           title="Practice emails"
           note="used while tuning"
-          score={tested?.synthetic}
-          liveScore={liveRun?.synthetic}
+          score={scored?.synthetic}
+          liveScore={scoredLive?.synthetic}
+          hasRuns={runs.length > 0}
           live={live}
           bar="bg-blue"
         />
@@ -242,14 +261,21 @@ export function ModelEvaluation({ runs, live }: { runs: Run[]; live: number | nu
           id="score-corrections"
           title="Your corrections"
           note="emails a person fixed"
-          score={tested?.human}
-          liveScore={liveRun?.human}
+          score={scored?.human}
+          liveScore={scoredLive?.human}
+          hasRuns={runs.length > 0}
           live={live}
           bar="bg-orange"
           tooFew
         />
         {tested && <GoLive tested={tested} live={live} liveRun={liveRun} />}
       </div>
+      {scored && tested && scored.id !== tested.id && (
+        <p data-testid="scores-from" className="mt-3 text-[12px] text-muted">
+          Scores from the check on {formatRunDate(scored.at)} IST,{" "}
+          {scored.prompt_version == null ? "no AI step used" : `prompt v${scored.prompt_version}`}
+        </p>
+      )}
       <AccuracyChecks runs={runs} live={live} />
     </section>
   );

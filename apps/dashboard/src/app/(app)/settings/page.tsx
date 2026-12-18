@@ -66,7 +66,8 @@ function KillSwitch({ editable, confirm }: { editable: boolean; confirm: Confirm
       refresh: [["kill-switch"]],
     },
   );
-  const paused = state.data?.paused ?? false;
+  const loaded = state.data !== undefined;
+  const paused = state.data?.paused === true;
   const toggle = (next: boolean) => {
     // Pausing is the safe direction. Turning sending back on needs a confirmation.
     if (next) change.mutate(true);
@@ -89,17 +90,29 @@ function KillSwitch({ editable, confirm }: { editable: boolean; confirm: Confirm
     >
       <div className="min-w-[240px] flex-1">
         <H2 id="h-kill">Pause all auto-replies</H2>
-        <p className="mt-1 text-[13.5px] text-ink-2">
-          {paused
-            ? "Paused. Every reply now waits in the approval queue until you turn this off."
-            : "Emergency switch. Turn on to stop every automatic email and chat answer at once."}
-        </p>
+        {state.isError ? (
+          <div role="alert" className="mt-1 flex flex-wrap items-center gap-3 text-[13.5px]">
+            <span className="text-red-text">We could not load this setting.</span>
+            <Button onClick={() => void state.refetch()}>Retry</Button>
+          </div>
+        ) : !loaded ? (
+          <div
+            aria-busy="true"
+            className="mt-2 h-4 w-64 max-w-full animate-pulse rounded bg-line"
+          />
+        ) : (
+          <p className="mt-1 text-[13.5px] text-ink-2">
+            {paused
+              ? "Paused. Every reply now waits in the approval queue until you turn this off."
+              : "Emergency switch. Turn on to stop every automatic email and chat answer at once."}
+          </p>
+        )}
       </div>
       <Toggle
         label="Pause all auto-replies"
         checked={paused}
         onChange={toggle}
-        disabled={!editable || !state.data || change.isPending}
+        disabled={!editable || !loaded || change.isPending}
       />
     </section>
   );
