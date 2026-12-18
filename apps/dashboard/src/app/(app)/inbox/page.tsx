@@ -321,7 +321,7 @@ function Detail({ id }: { id: string }) {
                 </dd>
                 <dt className="text-muted">Found in email</dt>
                 <dd className="font-mono text-[13px]">
-                  {m.classification.entities.map((e) => `${e.type} ${e.value}`).join(" · ")}
+                  {m.classification.entities.map((e) => `${e.type} ${mask(e.value)}`).join(" · ")}
                 </dd>
                 {m.classification.action_level && (
                   <>

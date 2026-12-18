@@ -15,6 +15,11 @@ export type Gate = {
 };
 
 const hasEmails = (score: Score) => score.total > 0;
+
+/** The newest run that scored at least one email in any split (runs are newest first). */
+export function newestScoredRun(runs: Run[]): Run | undefined {
+  return runs.find((run) => [run.held_out, run.synthetic, run.human].some(hasEmails));
+}
 const percentText = (score: Score) => `${((100 * score.correct) / score.total).toFixed(1)}%`;
 
 /** Whole percent, but one decimal when rounding would show the target (90%) on a score below it. */

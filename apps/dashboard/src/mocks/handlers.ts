@@ -1,7 +1,8 @@
 /**
  * A pretend backend for demos and tests, until the real API exists. State resets on page reload.
  *
- * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | no-live | customer-down | real.
+ * Tests can set localStorage "zyrox_mock_scenario" to: empty | error | slow | conflict | one-run | no-live | customer-down | real |
+ * raw-order-id | kill-switch-error | kill-switch-flaky | review-list-error | evals-newest-no-split | evals-no-split.
  * real: the same API answers as the default, but the page leaves out the mock-only sample labels (see lib/sample.ts).
  * no-live: /ai-ops has no classify call, so the live prompt version is unknown.
  */
@@ -65,6 +66,15 @@ const db = {
 
 const newId = (prefix: string) => `${prefix}${db.nextId++}`;
 const scenario = () => localStorage.getItem(SCENARIO_KEY);
+/** Counts kill-switch reads, so "kill-switch-flaky" fails only the first one. MSW state resets on every page load. */
+let killSwitchReads = 0;
+const noSplit = { correct: 0, total: 0 };
+const withoutSplits = (run: Schemas["EvalRun"]): Schemas["EvalRun"] => ({
+  ...run,
+  held_out: noSplit,
+  synthetic: noSplit,
+  human: noSplit,
+});
 /** In "auth" mode the server decides who is signed in, so the sample data uses a fixed admin. */
 const REAL_AUTH = process.env.NEXT_PUBLIC_API_MOCKING === "auth";
 const currentUser = () =>
@@ -360,7 +370,11 @@ export const handlers = [
         ? []
         : scenario() === "one-run"
           ? seed.evalRuns.slice(0, 1)
-          : seed.evalRuns;
+          : scenario() === "evals-newest-no-split"
+            ? seed.evalRuns.map((run, index) => (index === 0 ? withoutSplits(run) : run))
+            : scenario() === "evals-no-split"
+              ? seed.evalRuns.map(withoutSplits)
+              : seed.evalRuns;
     return HttpResponse.json({ runs: runs.slice(0, limit) });
   }),
   route("get", "/messages/digest", () => {
@@ -387,6 +401,15 @@ export const handlers = [
         refund: null,
       };
       return HttpResponse.json({ ...message, customer: down });
+    }
+    if (scenario() === "raw-order-id" && message.classification) {
+      const id = "ZR-2026-001678";
+      return HttpResponse.json({
+        ...message,
+        subject: `Where is order ${id}?`,
+        body_text: `Hello, please check order ${id} for me.`,
+        classification: { ...message.classification, entities: [{ type: "order", value: id }] },
+      });
     }
     return HttpResponse.json(message);
   }),
@@ -443,12 +466,14 @@ export const handlers = [
     HttpResponse.json({ pending: scenario() === "empty" ? 0 : pendingReviews().length }),
   ),
   route("get", "/review-items", ({ url }) =>
-    page(
-      pendingReviews()
-        .sort((a, b) => b.age_s - a.age_s)
-        .map(reviewSummary),
-      url,
-    ),
+    scenario() === "review-list-error"
+      ? problem(501, "not_implemented", "Not built yet.")
+      : page(
+          pendingReviews()
+            .sort((a, b) => b.age_s - a.age_s)
+            .map(reviewSummary),
+          url,
+        ),
   ),
   route("get", "/review-items/:id", ({ params }) => {
     const item = db.reviews.find((candidate) => candidate.id === params.id);
@@ -769,7 +794,15 @@ export const handlers = [
   }),
 
   // ---- Settings ----------------------------------------------------------
-  route("get", "/settings/kill-switch", () => HttpResponse.json({ paused: db.killSwitch })),
+  route("get", "/settings/kill-switch", () => {
+    killSwitchReads += 1;
+    const failing =
+      scenario() === "kill-switch-error" ||
+      (scenario() === "kill-switch-flaky" && killSwitchReads === 1);
+    return failing
+      ? problem(501, "not_implemented", "Not built yet.")
+      : HttpResponse.json({ paused: db.killSwitch });
+  }),
   route("put", "/settings/kill-switch", async ({ body }) => {
     db.killSwitch = (await body<Schemas["KillSwitch"]>()).paused;
     return HttpResponse.json({ paused: db.killSwitch });
