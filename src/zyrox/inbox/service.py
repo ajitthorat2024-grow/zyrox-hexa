@@ -101,6 +101,19 @@ def decode_cursor(cursor: str) -> tuple[datetime, UUID] | None:
         return None
 
 
+_SEARCH = (
+    "(cast(:q as text) is null or m.subject ilike :q or m.from_addr ilike :q"
+    " or m.from_name ilike :q)"
+)
+
+
+def _needle(q: str | None) -> str | None:
+    """The search text as an ilike pattern, with %, _ and backslash taken literally."""
+    if not q:
+        return None
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 def list_messages(
     session: Session,
     *,
@@ -114,11 +127,7 @@ def list_messages(
     if status and status != "with_person":
         return []  # nothing is answered automatically before M5
     wanted = None if not topic or topic == "All" else topic
-    needle = (
-        None
-        if not q
-        else "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-    )
+    needle = _needle(q)
     stmt = (
         select(_LIST_COLUMNS)
         .select_from(_READY_MAIL)
@@ -126,10 +135,7 @@ def list_messages(
             text(_READY),
             text("(cast(:topic as text) is null or c.topic = :topic)"),
             _needs_you(needs_you),
-            text(
-                "(cast(:q as text) is null or m.subject ilike :q or m.from_addr ilike :q"
-                " or m.from_name ilike :q)"
-            ),
+            text(_SEARCH),
             text("(cast(:ts as timestamptz) is null or (m.received_at, m.id) < (:ts, :id))"),
         )
         .order_by(text("m.received_at desc, m.id desc"))
@@ -147,7 +153,9 @@ def list_messages(
     return [_row(r) for r in rows]
 
 
-def counts(session: Session, range_: str | None, needs_you: bool = False) -> dict[str, int]:
+def counts(
+    session: Session, range_: str | None, needs_you: bool = False, q: str | None = None
+) -> dict[str, int]:
     window = RANGES.get(range_ or "")
     since = None if window is None else datetime.now(UTC) - window
     stmt = (
@@ -157,10 +165,11 @@ def counts(session: Session, range_: str | None, needs_you: bool = False) -> dic
             text(_READY),
             text("(cast(:since as timestamptz) is null or m.received_at >= :since)"),
             _needs_you(needs_you),
+            text(_SEARCH),
         )
         .group_by(text("c.topic"))
     )
-    rows = session.execute(stmt, {"since": since}).all()
+    rows = session.execute(stmt, {"since": since, "q": _needle(q)}).all()
     result = {"All": sum(int(r.n) for r in rows)}
     for r in sorted(rows, key=lambda r: (-int(r.n), str(r.topic))):
         if r.topic:  # unclassified mail counts under All only

@@ -327,10 +327,19 @@ export const handlers = [
   ),
   route("get", "/messages/topic-counts", ({ url }) => {
     if (scenario() === "empty") return HttpResponse.json({ All: 0 });
-    if (url.searchParams.get("needs_you") !== "true") return HttpResponse.json(seed.topicCounts);
+    const q = url.searchParams.get("q")?.toLowerCase();
+    const needsYou = url.searchParams.get("needs_you") === "true";
+    if (!needsYou && !q) return HttpResponse.json(seed.topicCounts);
     const counts: Record<string, number> = { All: 0 };
     for (const message of db.messages) {
-      if (message.classification?.action_level !== "action_needed") continue;
+      if (needsYou && message.classification?.action_level !== "action_needed") continue;
+      if (
+        q &&
+        ![message.from_name, message.from_email, message.subject].some((text) =>
+          text.toLowerCase().includes(q),
+        )
+      )
+        continue;
       counts.All = (counts.All ?? 0) + 1;
       if (message.topic) counts[message.topic] = (counts[message.topic] ?? 0) + 1;
     }

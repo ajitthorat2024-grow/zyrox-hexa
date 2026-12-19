@@ -7,7 +7,10 @@ import re
 from dataclasses import dataclass
 
 _ORDER = re.compile(
-    r"(?:order|ord)\s*(?:no\.?|number|id|#)?\s*[:#]?\s*([A-Z]{0,4}-?(?:\d{4}-)?\d{4,12})\b|#\s*(\d{4,12})\b",
+    r"\b(?:order|ord)\s*(?:no\.?|number|id|#)?\s*[:#]?\s*([A-Z]{0,4}-?(?:\d{4}-)?\d{4,12})\b"
+    r"|\b(?:invoice|inv|ref(?:erence)?)\b\s{0,3}(?:no\.?|number|id|#)?\s{0,3}[:#]?\s{0,3}"
+    r"([A-Z]{1,4}-(?:\d{4}-)?\d{4,12})\b"
+    r"|#\s*(\d{4,12})\b",
     re.IGNORECASE,
 )
 _AMOUNT = re.compile(r"(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.\d{1,2})?)", re.IGNORECASE)
@@ -23,7 +26,7 @@ class Entity:
 def extract(text: str) -> list[Entity]:
     found: list[Entity] = []
     for match in _ORDER.finditer(text):
-        value = match.group(1) or match.group(2)
+        value = match.group(1) or match.group(2) or match.group(3)
         entity = Entity("order_id", value.upper())
         if entity not in found:
             found.append(entity)

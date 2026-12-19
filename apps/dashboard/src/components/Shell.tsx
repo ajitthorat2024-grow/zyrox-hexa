@@ -166,6 +166,23 @@ function Header({ me }: { me: Schemas["Me"] }) {
     return () => window.removeEventListener("keydown", focusSearch);
   }, []);
 
+  // On the Inbox the list and the topic chips follow the box as you type (settled, not per key).
+  const pathname = usePathname();
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  const typed = (value: string) => {
+    if (pathname !== "/inbox") return;
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      const next = new URLSearchParams(window.location.search);
+      const q = value.trim();
+      if (q) next.set("q", q);
+      else next.delete("q");
+      const query = next.toString();
+      router.replace(query ? `/inbox?${query}` : "/inbox", { scroll: false });
+    }, 300);
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const q = search.current?.value.trim();
@@ -194,6 +211,7 @@ function Header({ me }: { me: Schemas["Me"] }) {
           ref={search}
           id="search"
           type="search"
+          onChange={(event) => typed(event.target.value)}
           placeholder="Search emails, chats, customers"
           className="min-w-0 flex-1 bg-transparent text-sm"
         />

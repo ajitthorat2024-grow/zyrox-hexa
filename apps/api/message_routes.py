@@ -109,9 +109,10 @@ def get_topic_counts(
     who: IdentityDep,
     range: s.Range | None = None,
     needs_you: bool = False,
+    q: str | None = None,
 ) -> dict[str, int]:
     with tenant_session(engine, who.tenant_id) as session:
-        return inbox.counts(session, range, needs_you)
+        return inbox.counts(session, range, needs_you, q)
 
 
 @router.get(

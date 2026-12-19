@@ -135,9 +135,12 @@ def stats(session: Session) -> tuple[int, int, int]:
         text(
             "select"
             " count(*) filter (where verdict in ('spam','automated') and released_at is null"
-            "   and created_at >= date_trunc('day', now())),"
+            "   and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata')"
+            "     at time zone 'Asia/Kolkata'),"
             " count(*) filter (where released_at >= now() - interval '7 days'),"
-            " count(*) filter (where reason = 'virus' and created_at >= date_trunc('day', now()))"
+            " count(*) filter (where reason = 'virus'"
+            "   and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata')"
+            "     at time zone 'Asia/Kolkata')"
             " from spam_verdicts"
         )
     ).one()
