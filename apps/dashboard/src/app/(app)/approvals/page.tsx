@@ -22,6 +22,7 @@ import {
 import { Modal, ModalActions } from "@/components/ui/overlays";
 import { formatAge } from "@/lib/format";
 import { useAction } from "@/lib/query";
+import { useRedact } from "@/lib/redact-context";
 import { useSession } from "@/lib/session";
 import { useUrlState } from "@/lib/url";
 
@@ -117,6 +118,7 @@ function Assign({
 
 export default function ApprovalsPage() {
   const { can } = useSession();
+  const { mask } = useRedact();
   const { params, set } = useUrlState();
   const pending = usePendingCount();
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -281,13 +283,13 @@ export default function ApprovalsPage() {
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <span className="flex items-baseline gap-2">
-                        <span className="font-semibold">{row.customer_name}</span>
+                        <span className="font-semibold">{mask(row.customer_name)}</span>
                         <span className="text-xs text-muted">{channelName(row.channel)}</span>
                         <span className="ml-auto font-mono text-xs text-muted">
                           {formatAge(row.age_s)}
                         </span>
                       </span>
-                      <span className="truncate">{row.subject}</span>
+                      <span className="truncate">{mask(row.subject)}</span>
                       <span>
                         <Chip tone="waiting">{row.reason_text}</Chip>
                       </span>
@@ -316,11 +318,11 @@ export default function ApprovalsPage() {
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="min-w-[220px] flex-1">
                       <p className="text-[13px] text-muted">
-                        {current.customer_name} · {current.message.from_email} ·{" "}
+                        {mask(current.customer_name)} · {mask(current.message.from_email)} ·{" "}
                         {channelName(current.channel)}
                       </p>
                       <h2 className="mt-1 font-display text-xl leading-snug font-bold">
-                        {current.subject}
+                        {mask(current.subject)}
                       </h2>
                     </div>
                     <Chip tone="waiting">Stopped: {current.reason_text}</Chip>

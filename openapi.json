@@ -5970,15 +5970,15 @@
             "name": "status",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "expired"
               ],
-              "title": "Status"
+              "title": "Status",
+              "type": "string"
             }
           },
           {
@@ -6044,7 +6044,7 @@
     },
     "/api/v1/review-items/count": {
       "get": {
-        "description": "Nothing can wait for approval before M5: no draft replies exist, and no mailbox may send\n(ADR-0012). When review items exist this counts the tenant's pending ones.",
+        "description": "The tenant's pending review items, live.",
         "operationId": "get_review_items_count",
         "responses": {
           "200": {

@@ -79,12 +79,7 @@ _stub("GET", "/stats/overview", s.OverviewStats, query={"range": s.Range})
 _stub("GET", "/stats/hourly", s.HourlyStats, query={"date": date | None})
 _stub("GET", "/stats/outcomes", s.OutcomeStats, query={"range": s.Range})
 # Messages (list, counts, one): real routes in message_routes.py
-_stub(
-    "GET",
-    "/review-items",
-    s.Page[s.ReviewItem],
-    query={"status": str | None, **_PAGING},
-)
+# GET /review-items (list) is a real route: see apps/api/review_routes.py
 _stub(
     "GET",
     "/conversations",
@@ -127,7 +122,7 @@ _stub("GET", "/attachments/{id}/url", s.SignedUrl)
 _stub("POST", "/messages/{id}/escalate", None, s.ReasonRequest)
 
 # Needs approval
-# GET /review-items/count is a real route now: see apps/api/review_routes.py
+# GET /review-items and /review-items/count are real routes now: see apps/api/review_routes.py
 _stub("GET", "/review-items/{id}", s.ReviewItemDetail)
 _stub("POST", "/review-items/{id}/approve", None, s.ApproveRequest)
 _stub("POST", "/review-items/{id}/reject", None, s.RejectRequest)
