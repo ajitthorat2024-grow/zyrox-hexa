@@ -896,8 +896,7 @@ export interface paths {
         };
         /**
          * Get Review Items Count
-         * @description Nothing can wait for approval before M5: no draft replies exist, and no mailbox may send
-         *     (ADR-0012). When review items exist this counts the tenant's pending ones.
+         * @description The tenant's pending review items, live.
          */
         get: operations["get_review_items_count"];
         put?: never;
@@ -4233,7 +4232,7 @@ export interface operations {
     get_review_items: {
         parameters: {
             query?: {
-                status?: string | null;
+                status?: "pending" | "approved" | "rejected" | "expired";
                 cursor?: string | null;
                 limit?: number | null;
             };
