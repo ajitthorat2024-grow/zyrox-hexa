@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -408,14 +408,15 @@ export default function InboxPage() {
   const needsYou = params.get("show") === "needs_you";
 
   const counts = useQuery({
-    queryKey: ["messages", "counts", needsYou],
+    queryKey: ["messages", "counts", needsYou, q],
     queryFn: () =>
       unwrap(
         api.GET("/api/v1/messages/topic-counts", {
-          params: { query: { needs_you: needsYou || undefined } },
+          params: { query: { needs_you: needsYou || undefined, q: q || undefined } },
         }),
       ),
     refetchInterval: LIVE_REFETCH_MS,
+    placeholderData: keepPreviousData,
   });
   const list = useInfiniteQuery({
     queryKey: ["messages", "list", topic, q, needsYou],

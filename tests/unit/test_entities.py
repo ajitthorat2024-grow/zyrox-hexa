@@ -154,3 +154,65 @@ def test_pathological_input_is_read_in_under_a_second(text: str) -> None:
     extract(text)
     order_id_if_real("A-1111-1111", text)
     assert time.perf_counter() - started < 1.0
+
+
+# ---- PR-B: "Invoice", "Inv" and "Ref" lead-ins (prefix and dash required) -----------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Invoice ZR-2026-000154",
+        "Inv no. ZR-2026-000154",
+        "INV ZR-2026-000154",
+        "ref ZR-2026-000154",
+        "Ref: ZR-2026-000154",
+        "reference ZR-2026-000154",
+        "Reference: ZR-2026-000154",
+        "Invoice #ZR-2026-000154 is attached",
+        "Please see invoice number ZR-2026-000154.",
+    ],
+)
+def test_invoice_and_reference_ids_are_read_whole(text: str) -> None:
+    assert orders(text) == ["ZR-2026-000154"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ref 2024",
+        "ref 12345",
+        "invoice 5 pages attached",
+        "invoice total",
+        "inv 2024",
+        "inv 12345",
+        "reference 2024",
+        "invoice 98765 43210",
+        "Invoice call +91 98765 43210",
+        "ref +91 98765 43210",
+        "refund-12345",
+        "prefer-12345",
+        "ref 1234",
+        "border-12345",
+        "record-1234",
+    ],
+)
+def test_invoice_or_ref_without_a_prefixed_id_is_not_an_order_id(text: str) -> None:
+    assert orders(text) == []
+
+
+def test_the_order_lead_in_still_reads_a_plain_number() -> None:
+    assert orders("order 4410") == ["4410"]
+
+
+def test_a_long_input_full_of_invoice_and_ref_words_is_fast() -> None:
+    started = time.perf_counter()
+    for text in (
+        "invoice " * 5_000,
+        "ref " * 10_000,
+        "inv ref reference invoice " + "A-" * 10_000,
+        "Invoice " + "A-1111-" * 5_000,
+        "reference #" + "1" * 10_000,
+    ):
+        extract(text)
+    assert time.perf_counter() - started < 1.0

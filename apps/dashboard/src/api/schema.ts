@@ -3981,6 +3981,7 @@ export interface operations {
             query?: {
                 range?: ("today" | "7d" | "30d") | null;
                 needs_you?: boolean;
+                q?: string | null;
             };
             header?: never;
             path?: never;
