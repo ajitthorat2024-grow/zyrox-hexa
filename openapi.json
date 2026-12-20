@@ -6649,8 +6649,9 @@
           {
             "in": "query",
             "name": "range",
-            "required": true,
+            "required": false,
             "schema": {
+              "default": "today",
               "enum": [
                 "today",
                 "7d",
@@ -6696,8 +6697,9 @@
           {
             "in": "query",
             "name": "range",
-            "required": true,
+            "required": false,
             "schema": {
+              "default": "today",
               "enum": [
                 "today",
                 "7d",

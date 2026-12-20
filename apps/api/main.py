@@ -15,6 +15,7 @@ from apps.api.message_routes import router as message_router
 from apps.api.ops_routes import router as ops_router
 from apps.api.review_routes import router as review_router
 from apps.api.spam_routes import router as spam_router
+from apps.api.stats_routes import router as stats_router
 from apps.api.stubs import router as stub_router
 from apps.api.team_routes import router as team_router
 from zyrox.auth.errors import AuthError
@@ -59,5 +60,6 @@ app.include_router(message_router)
 app.include_router(ops_router)
 app.include_router(review_router)
 app.include_router(spam_router)
+app.include_router(stats_router)
 app.include_router(team_router)
 app.include_router(stub_router)

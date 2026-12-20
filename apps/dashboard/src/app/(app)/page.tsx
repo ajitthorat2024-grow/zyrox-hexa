@@ -46,7 +46,11 @@ function Tiles({ stats, since }: { stats: Schemas["OverviewStats"]; since: strin
       <StatTile
         label="Answered by AI"
         value={`${stats.ai_answered_pct}%`}
-        note="From approved documents and customer records"
+        note={
+          stats.ai_answered_pct === 0
+            ? "no replies sent yet"
+            : "From approved documents and customer records"
+        }
         tone="success"
       />
       <StatTile

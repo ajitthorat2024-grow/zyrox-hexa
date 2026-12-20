@@ -75,9 +75,7 @@ def _stub(
 # Lists with filters. `cursor` and `limit` page through them.
 _PAGING: dict[str, Any] = {"cursor": str | None, "limit": int | None}
 
-_stub("GET", "/stats/overview", s.OverviewStats, query={"range": s.Range})
-_stub("GET", "/stats/hourly", s.HourlyStats, query={"date": date | None})
-_stub("GET", "/stats/outcomes", s.OutcomeStats, query={"range": s.Range})
+# Stats: real routes in stats_routes.py
 # Messages (list, counts, one): real routes in message_routes.py
 # GET /review-items (list) is a real route: see apps/api/review_routes.py
 _stub(
