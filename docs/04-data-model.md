@@ -107,7 +107,7 @@ create table tenant_settings (
   tenant_id uuid primary key references tenants(id),
   auto_reply_paused boolean not null default false,   -- kill switch
   max_auto_replies_per_hour int not null default 600,
-  retention_days int not null default 365,
+  retention_days int not null default 90,
   updated_by uuid references users(id),
   updated_at timestamptz not null default now()
 );

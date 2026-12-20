@@ -2,6 +2,8 @@
 
 Status: accepted. Date: 2026-12-09.
 
+Extended by ADR-0029, ADR-0031 and the 2026-12-20 decisions-log rows (clamp above 90 days, retired KB documents, conversations).
+
 ## Decision
 
 - **Rules.** Raw mail, its `text/` document and its `inbound_messages` row are deleted after
