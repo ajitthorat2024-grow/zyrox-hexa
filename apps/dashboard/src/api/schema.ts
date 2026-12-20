@@ -4705,8 +4705,8 @@ export interface operations {
     };
     get_stats_outcomes: {
         parameters: {
-            query: {
-                range: "today" | "7d" | "30d";
+            query?: {
+                range?: "today" | "7d" | "30d";
             };
             header?: never;
             path?: never;
@@ -4736,8 +4736,8 @@ export interface operations {
     };
     get_stats_overview: {
         parameters: {
-            query: {
-                range: "today" | "7d" | "30d";
+            query?: {
+                range?: "today" | "7d" | "30d";
             };
             header?: never;
             path?: never;
