@@ -12,7 +12,7 @@ export async function signedIn(page: Page, options: { as?: string; scenario?: Sc
       localStorage.setItem("zyrox_mock_user", email!);
       if (scenario) localStorage.setItem("zyrox_mock_scenario", scenario);
     },
-    [`${options.as ?? "neha"}@acmeretail.in`, options.scenario ?? ""] as const,
+    [`${options.as ?? "neha"}@acme-retail.example`, options.scenario ?? ""] as const,
   );
 }
 

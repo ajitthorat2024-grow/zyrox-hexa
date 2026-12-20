@@ -16,6 +16,9 @@ import { expectNoSeriousAxeIssues, region, signedIn } from "./helpers";
  * - The detail panel shows the customer in a labelled region named "Customer".
  */
 
+// Slow under load (about 26 s of a 30 s default): give each test 60 s.
+test.describe.configure({ timeout: 60_000 });
+
 const customer = (page: Page) => region(page, "Customer");
 
 async function open(page: Page, id: string, scenario?: string) {

@@ -51,7 +51,7 @@ function SignInForm() {
   const client = useQueryClient();
   const params = useSearchParams();
   const [step, setStep] = useState<Step>(() => initialStep(params.get("step")));
-  const [email, setEmail] = useState(DEMO ? "neha@acmeretail.in" : "");
+  const [email, setEmail] = useState(DEMO ? "neha@acme-retail.example" : "");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [code, setCode] = useState("");

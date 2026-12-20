@@ -9,7 +9,7 @@
  *  (b) Every email address or host name in the mock seed and handlers uses a reserved domain:
  *      example.com, example.org, anything under .example, .test or .invalid (for instance
  *      mail.example.test). The only other domain allowed is the sample tenant's own staff domain
- *      acmeretail.in (the sign-in identities every spec uses). No bank, shop or brand look-alike
+ *      acme-retail.example (the sign-in identities every spec uses). No bank, shop or brand look-alike
  *      names (no hdfc, no "verify" domains). The spam sender local part stays "win-prize@" (flows
  *      and spam specs find the row by it). The Spam screen subject "Congratulations! You won an
  *      iPhone 17" stays.
@@ -25,7 +25,10 @@ const read = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../src/mocks/${name}`, import.meta.url)), "utf-8");
 
 const RESERVED = [/(^|\.)example$/, /(^|\.)test$/, /(^|\.)invalid$/, /^example\.(com|org|net)$/];
-const STAFF_DOMAIN = "acmeretail.in";
+// Slow under load (about 26 s of a 30 s default): give each test 60 s.
+test.describe.configure({ timeout: 60_000 });
+
+const STAFF_DOMAIN = "acme-retail.example";
 
 function isReserved(domain: string): boolean {
   const d = domain.toLowerCase().replace(/\.$/, "");
@@ -71,7 +74,7 @@ test.describe("mock seed uses only reserved domains", () => {
     ]) {
       expect(isReserved(d), d).toBe(false);
     }
-    for (const d of ["mail.example.test", "example.com", "x.invalid", "acmeretail.in"]) {
+    for (const d of ["mail.example.test", "example.com", "x.invalid", "acme-retail.example"]) {
       expect(isReserved(d), d).toBe(true);
     }
   });

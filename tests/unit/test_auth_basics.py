@@ -64,8 +64,8 @@ def test_totp_rejects_wrong_old_malformed_and_reused_codes() -> None:
 def test_totp_secret_and_provisioning_uri() -> None:
     secret = totp.new_secret()
     assert len(secret) == 32 and secret != totp.new_secret()
-    uri = totp.provisioning_uri(secret, "neha@acmeretail.in")
-    assert uri.startswith("otpauth://totp/MailDesk%20AI%3Aneha%40acmeretail.in?secret=")
+    uri = totp.provisioning_uri(secret, "neha@acme-retail.example")
+    assert uri.startswith("otpauth://totp/MailDesk%20AI%3Aneha%40acme-retail.example?secret=")
 
 
 def test_stored_secrets_round_trip_and_are_not_plain() -> None:
