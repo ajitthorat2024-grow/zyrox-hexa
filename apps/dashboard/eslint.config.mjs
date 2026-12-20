@@ -5,5 +5,11 @@ import { defineConfig, globalIgnores } from "eslint/config";
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores([".next/**", "next-env.d.ts", "src/api/schema.ts", "public/mockServiceWorker.js"]),
+  globalIgnores([
+    ".next/**",
+    "test-results/**",
+    "next-env.d.ts",
+    "src/api/schema.ts",
+    "public/mockServiceWorker.js",
+  ]),
 ]);

@@ -83,7 +83,7 @@ pnpm install
 pnpm dev:demo         # http://localhost:3000
 ```
 
-Sign in with `neha@acmeretail.in` (admin), `rahul@` (agent), `priya@` (reviewer) or `amit@`
+Sign in with `neha@acme-retail.example` (admin), `rahul@` (agent), `priya@` (reviewer) or `amit@`
 (supervisor), any password and any 6-digit code. Changes reset when you reload the page.
 
 Modes of `NEXT_PUBLIC_API_MOCKING`: `on` everything is sample data, `auth` sign in is real,

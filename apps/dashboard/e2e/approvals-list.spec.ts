@@ -63,7 +63,7 @@ test("approvals: when the list cannot load, there is an error and no '0 waiting'
   await page.addInitScript(() => {
     if (sessionStorage.getItem("e2e-ready")) return;
     sessionStorage.setItem("e2e-ready", "1");
-    localStorage.setItem("zyrox_mock_user", "neha@acmeretail.in");
+    localStorage.setItem("zyrox_mock_user", "neha@acme-retail.example");
     localStorage.setItem("zyrox_mock_scenario", "review-list-error");
   });
   await page.goto("/approvals");

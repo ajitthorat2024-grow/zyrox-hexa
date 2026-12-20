@@ -13,7 +13,7 @@ test("no screen is reachable without the two-step code", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
   await expectNoSeriousAxeIssues(page);
 
-  await submit(page, "neha@acmeretail.in", "demo-password");
+  await submit(page, "neha@acme-retail.example", "demo-password");
   await expect(page.getByLabel("6-digit code")).toBeVisible();
   await page.getByLabel("6-digit code").fill("000000");
   await page.getByRole("button", { name: "Verify" }).click();
@@ -37,9 +37,9 @@ test("the account locks after 5 wrong passwords", async ({ page }) => {
   await page.goto("/login");
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const reply = page.waitForResponse("**/api/v1/auth/login");
-    await submit(page, "neha@acmeretail.in", "wrong");
+    await submit(page, "neha@acme-retail.example", "wrong");
     await reply;
   }
-  await submit(page, "neha@acmeretail.in", "wrong");
+  await submit(page, "neha@acme-retail.example", "wrong");
   await expect(page.getByText("locked for 15 minutes")).toBeVisible();
 });

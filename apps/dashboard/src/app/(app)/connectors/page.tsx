@@ -24,12 +24,14 @@ const GROUPS: { id: Entry["group"]; title: string; sub: string }[] = [
   { id: "alerts", title: "Team alerts", sub: "Tell your team when something needs a person." },
 ];
 
-const MAIL_GROUPS = GROUPS;
 const SOURCE_GROUP: (typeof GROUPS)[number] = {
   id: "customer_data",
   title: "Customer data",
   sub: "Read-only. MailDesk AI looks up orders, refunds and accounts to answer with real facts.",
 };
+
+// Order from design/screens/Connectors.dc.html: Email, Chat, Customer data, Team alerts.
+const ORDER = [GROUPS[0]!, GROUPS[1]!, SOURCE_GROUP, GROUPS[2]!];
 
 const TILES: Record<string, [string, string]> = {
   google: ["GW", "bg-blue-pale"],
@@ -479,25 +481,33 @@ export default function ConnectorsPage() {
       {!can("connectors:manage") && (
         <p className="text-muted">Only an admin can add or remove connectors.</p>
       )}
-      {catalog.data && accounts.data ? (
-        MAIL_GROUPS.map((group) =>
-          section(group, cards(catalog.data.items.filter((entry) => entry.group === group.id))),
-        )
-      ) : failed.length > 0 ? (
-        <SectionError retry={retry(failed)} />
-      ) : (
-        <Skeleton rows={8} />
-      )}
-      {section(
-        SOURCE_GROUP,
-        sources.error && !sources.data ? (
-          <SectionError retry={retry([sources])} />
-        ) : sourceEntries ? (
-          cards(sourceEntries)
+      {ORDER.map((group) => {
+        if (group.id === SOURCE_GROUP.id) {
+          return section(
+            SOURCE_GROUP,
+            sources.error && !sources.data ? (
+              <SectionError retry={retry([sources])} />
+            ) : sourceEntries ? (
+              cards(sourceEntries)
+            ) : (
+              <Skeleton rows={3} />
+            ),
+          );
+        }
+        if (catalog.data && accounts.data) {
+          return section(
+            group,
+            cards(catalog.data.items.filter((entry) => entry.group === group.id)),
+          );
+        }
+        // Not loaded: one error or one skeleton in place of the mail groups, no headings.
+        if (group.id !== ORDER[0]!.id) return null;
+        return failed.length > 0 ? (
+          <SectionError key="mail-error" retry={retry(failed)} />
         ) : (
-          <Skeleton rows={3} />
-        ),
-      )}
+          <Skeleton key="mail-loading" rows={8} />
+        );
+      })}
       {connecting && <Connect entry={connecting} onClose={() => setConnecting(null)} />}
       {managing && <Manage {...managing} onClose={() => setManaging(null)} />}
     </>

@@ -41,8 +41,8 @@ def test_the_project_description_names_maildesk_ai_not_zyrox() -> None:
 
 
 def test_the_default_otp_issuer_is_maildesk_ai() -> None:
-    uri = totp.provisioning_uri("JBSWY3DPEHPK3PXP", "neha@acmeretail.in")
-    assert uri.startswith("otpauth://totp/MailDesk%20AI%3Aneha%40acmeretail.in?secret=")
+    uri = totp.provisioning_uri("JBSWY3DPEHPK3PXP", "neha@acme-retail.example")
+    assert uri.startswith("otpauth://totp/MailDesk%20AI%3Aneha%40acme-retail.example?secret=")
     assert uri.endswith("&issuer=MailDesk%20AI")
     assert "Zyrox" not in uri
 

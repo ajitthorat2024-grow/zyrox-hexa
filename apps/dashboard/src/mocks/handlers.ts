@@ -253,7 +253,7 @@ export const handlers = [
       const { email, password } = await body<Schemas["LoginRequest"]>();
       if (db.failedLogins >= 5)
         return problem(423, "locked", "Too many tries. Your account is locked for 15 minutes.");
-      if (!email.endsWith("@acmeretail.in")) {
+      if (!email.endsWith("@acme-retail.example")) {
         return problem(
           403,
           "wrong_tenant",

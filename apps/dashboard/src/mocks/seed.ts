@@ -12,10 +12,10 @@ export const at = (clock: string) =>
 const rupees = (amount: string) => ({ amount, currency: "INR" });
 
 export const users: Schemas["User"][] = [
-  { id: "u1", name: "Neha Sharma", email: "neha@acmeretail.in", role: "admin" },
-  { id: "u2", name: "Rahul Verma", email: "rahul@acmeretail.in", role: "agent" },
-  { id: "u3", name: "Priya Kulkarni", email: "priya@acmeretail.in", role: "reviewer" },
-  { id: "u4", name: "Amit Desai", email: "amit@acmeretail.in", role: "supervisor" },
+  { id: "u1", name: "Neha Sharma", email: "neha@acme-retail.example", role: "admin" },
+  { id: "u2", name: "Rahul Verma", email: "rahul@acme-retail.example", role: "agent" },
+  { id: "u3", name: "Priya Kulkarni", email: "priya@acme-retail.example", role: "reviewer" },
+  { id: "u4", name: "Amit Desai", email: "amit@acme-retail.example", role: "supervisor" },
 ];
 
 export const tenant = { id: "t1", name: "Acme Retail" };
@@ -996,7 +996,7 @@ export function seedChannelAccounts(): Schemas["ChannelAccount"][] {
       type: "email_alerts",
       display: "Email alerts",
       status: "connected",
-      detail: "team@acmeretail.in",
+      detail: "team@acme-retail.example",
       last_sync_at: null,
     },
   ];
