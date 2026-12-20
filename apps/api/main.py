@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from apps.api.auth_routes import router as auth_router
+from apps.api.connectors_routes import router as connectors_router
 from apps.api.customer_routes import router as customer_router
 from apps.api.gmail_routes import router as gmail_router
 from apps.api.ingest_routes import router as ingest_router
@@ -15,6 +16,7 @@ from apps.api.ops_routes import router as ops_router
 from apps.api.review_routes import router as review_router
 from apps.api.spam_routes import router as spam_router
 from apps.api.stubs import router as stub_router
+from apps.api.team_routes import router as team_router
 from zyrox.auth.errors import AuthError
 from zyrox.common.log_redaction import RedactQueryFilter
 
@@ -49,6 +51,7 @@ def healthz() -> Health:
 
 
 app.include_router(auth_router)
+app.include_router(connectors_router)
 app.include_router(customer_router)
 app.include_router(gmail_router)
 app.include_router(ingest_router)
@@ -56,4 +59,5 @@ app.include_router(message_router)
 app.include_router(ops_router)
 app.include_router(review_router)
 app.include_router(spam_router)
+app.include_router(team_router)
 app.include_router(stub_router)

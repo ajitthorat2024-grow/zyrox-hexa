@@ -4432,6 +4432,7 @@
     },
     "/api/v1/connectors/catalog": {
       "get": {
+        "description": "Every connector we list, with what works today. Paging parameters are not needed.",
         "operationId": "get_connectors_catalog",
         "responses": {
           "200": {
@@ -6832,6 +6833,40 @@
     "/api/v1/users": {
       "get": {
         "operationId": "get_users",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

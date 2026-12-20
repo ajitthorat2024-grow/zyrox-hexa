@@ -7,6 +7,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // Each worker opens its own browser against one Next server; many workers starve it and make
+  // cold pages time out. Four is steady on a laptop and in CI.
+  workers: 4,
   // A cold production page plus the mock server can take a few seconds on a busy machine.
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? "github" : "list",

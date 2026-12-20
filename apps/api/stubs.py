@@ -149,7 +149,7 @@ _stub("POST", "/kb/documents/{id}/retire")
 _stub("POST", "/kb/test-query", s.TestQueryResponse, s.TestQueryRequest)
 
 # Connectors
-_stub("GET", "/connectors/catalog", s.Page[s.CatalogEntry])
+# GET /connectors/catalog is a real route: see apps/api/connectors_routes.py
 _stub("GET", "/channel-accounts", s.Page[s.ChannelAccount])
 _stub("POST", "/channel-accounts", s.ChannelAccount, s.NewChannelAccount)
 _stub("POST", "/channel-accounts/{id}/test", s.ConnectorTest)
@@ -165,7 +165,7 @@ _stub("PUT", "/settings/kill-switch", s.KillSwitch, s.KillSwitch)
 _stub("GET", "/policies/current", s.Policy)
 _stub("POST", "/policies/proposals", s.ProposalResult, s.NewPolicyProposal)
 _stub("POST", "/policies/proposals/{id}/approve")
-_stub("GET", "/users", s.Page[s.User])
+# GET /users is a real route: see apps/api/team_routes.py
 _stub("POST", "/users/invite", s.User, s.InviteRequest)
 _stub("PATCH", "/users/{id}", s.User, s.UserPatch)
 _stub("DELETE", "/users/{id}")

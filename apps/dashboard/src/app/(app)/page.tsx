@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
 import { api, unwrap, type Schemas } from "@/api/client";
@@ -17,7 +16,7 @@ import {
   Segmented,
   StatTile,
 } from "@/components/ui/basics";
-import { formatLongDay, formatMoney, formatNumber, greeting, initials } from "@/lib/format";
+import { formatLongDay, formatNumber, greeting, initials } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { useUrlState } from "@/lib/url";
 
@@ -103,61 +102,35 @@ function Outcomes({ data }: { data: Schemas["OutcomeStats"] }) {
   );
 }
 
-function Health({ health }: { health: Schemas["AiHealth"] }) {
-  const used = Number(health.gpu_cost_today.amount) / Number(health.gpu_budget_today.amount);
-  const normal = health.drift === "normal";
+function percent(share: number | null | undefined) {
+  return share == null ? "No data yet" : `${Math.round(share * 100)}%`;
+}
+
+function Health({ ops }: { ops: Schemas["AiOps"] }) {
   const rows: [string, React.ReactNode][] = [
-    ["Reply accuracy (test set)", `${health.gold_accuracy_pct}%`],
-    ["Average email reply time", `${health.avg_email_reply_s} s`],
-    ["Guardrail blocks today", health.guardrail_blocks_today],
+    ["Mails classified in 24 hours", formatNumber(ops.classified_24h)],
+    ["Handled without a person", percent(ops.auto_share)],
+    ["Reply accuracy (test set)", percent(ops.eval_accuracy)],
     [
-      "Model in use",
-      <span key="model" className="font-mono text-[13px]">
-        {health.model_version}
-      </span>,
+      "Slowest 1 in 20 model calls",
+      ops.latency_p95_ms == null ? "No data yet" : `${(ops.latency_p95_ms / 1000).toFixed(1)} s`,
     ],
-    [
-      "Topic drift",
-      <span
-        key="drift"
-        className={`inline-flex items-center gap-1.5 ${normal ? "text-green-text" : "text-red-text"}`}
-      >
-        {normal ? (
-          <Check size={14} aria-hidden="true" />
-        ) : (
-          <TriangleAlert size={14} aria-hidden="true" />
-        )}
-        {{ normal: "Normal", warning: "Warning", alert: "Alert" }[health.drift]}
-      </span>,
-    ],
+    ["Model calls that failed", percent(ops.error_rate)],
   ];
   return (
-    <>
-      <dl className="mt-3.5 grid grid-cols-[1fr_auto] gap-3">
-        {rows.map(([term, value]) => (
-          <div key={term} className="contents">
-            <dt className="text-ink-2">{term}</dt>
-            <dd className="font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-4">
-        <p className="mb-1.5 flex justify-between text-[13px] text-ink-2">
-          <span>GPU cost today</span>
-          <span className="font-mono">
-            {formatMoney(health.gpu_cost_today)} of {formatMoney(health.gpu_budget_today)}
-          </span>
-        </p>
-        <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-line-soft">
-          <div className="h-full bg-blue" style={{ width: `${Math.min(100, used * 100)}%` }} />
+    <dl className="mt-3.5 grid grid-cols-[1fr_auto] gap-3">
+      {rows.map(([term, value]) => (
+        <div key={term} className="contents">
+          <dt className="text-ink-2">{term}</dt>
+          <dd className="font-semibold">{value}</dd>
         </div>
-      </div>
-    </>
+      ))}
+    </dl>
   );
 }
 
 export default function OverviewPage() {
-  const { user } = useSession();
+  const { user, can } = useSession();
   const { params, set } = useUrlState();
   const range = RANGES.find((r) => r.value === params.get("range")) ?? RANGES[0];
   const query = { range: range.value };
@@ -182,9 +155,10 @@ export default function OverviewPage() {
     queryFn: () => unwrap(api.GET("/api/v1/review-items", { params: { query: { limit: 3 } } })),
   });
   const health = useQuery({
-    queryKey: ["health"],
-    queryFn: () => unwrap(api.GET("/api/v1/aiops/health")),
+    queryKey: ["ai-ops"],
+    queryFn: () => unwrap(api.GET("/api/v1/ai-ops")),
     staleTime: STATS_CACHE_MS,
+    enabled: can("ai:read"),
   });
 
   const now = new Date();
@@ -298,15 +272,17 @@ export default function OverviewPage() {
             )}
           </Loadable>
         </Card>
-        <Card className="flex-[2_1_320px] p-[22px]" aria-labelledby="h-ai">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <H2 id="h-ai">AI health</H2>
-            <Link href="/audit" className="font-semibold">
-              Open traces
-            </Link>
-          </div>
-          <Loadable query={health}>{(data) => <Health health={data} />}</Loadable>
-        </Card>
+        {can("ai:read") && (
+          <Card className="flex-[2_1_320px] p-[22px]" aria-labelledby="h-ai">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <H2 id="h-ai">AI health</H2>
+              <Link href="/ai-health" className="font-semibold">
+                Open AI health
+              </Link>
+            </div>
+            <Loadable query={health}>{(data) => <Health ops={data} />}</Loadable>
+          </Card>
+        )}
       </div>
     </>
   );

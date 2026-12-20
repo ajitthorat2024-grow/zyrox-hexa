@@ -353,7 +353,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Connectors Catalog */
+        /**
+         * Get Connectors Catalog
+         * @description Every connector we list, with what works today. Paging parameters are not needed.
+         */
         get: operations["get_connectors_catalog"];
         put?: never;
         post?: never;
@@ -4826,7 +4829,10 @@ export interface operations {
     };
     get_users: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
