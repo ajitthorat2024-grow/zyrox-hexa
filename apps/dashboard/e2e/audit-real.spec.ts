@@ -117,8 +117,7 @@ test.describe("Audit log: list", () => {
     await expect(log).toContainText("Auto-replied");
     await expect(log).toContainText("Blocked");
     await expect(log).not.toContainText("Approved by Neha");
-    const calls = await sentTo(page, "/audit-events");
-    expect(calls.length).toBeGreaterThan(0);
+    await expect.poll(async () => (await sentTo(page, "/audit-events")).length).toBeGreaterThan(0);
   });
 
   test("changing the Result filter asks the API for that result", async ({ page }) => {
@@ -147,8 +146,10 @@ test.describe("Audit log: Export CSV", () => {
       await page.getByRole("button", { name: "Export CSV" }).click();
       const file = await download;
       expect(file.suggestedFilename().endsWith(".csv")).toBe(true);
+      await expect
+        .poll(async () => (await sentTo(page, "/audit-events/export.csv")).length)
+        .toBe(1);
       const calls = await sentTo(page, "/audit-events/export.csv");
-      expect(calls).toHaveLength(1);
       expect(calls[0]!.query.from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(calls[0]!.query.to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
@@ -187,6 +188,9 @@ test.describe("Audit log: Export CSV", () => {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export CSV" }).click();
     await download;
+    await expect
+      .poll(async () => (await sentTo(page, "/audit-events/export.csv")).length)
+      .toBeGreaterThan(0);
     const calls = await sentTo(page, "/audit-events/export.csv");
     const last = calls[calls.length - 1]!;
     const days =
