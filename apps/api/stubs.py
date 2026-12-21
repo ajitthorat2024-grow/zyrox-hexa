@@ -125,8 +125,7 @@ _stub("POST", "/conversations/{id}/messages", None, s.ChatReplyRequest)
 _stub("POST", "/conversations/{id}/release")
 _stub("POST", "/conversations/{id}/resolve")
 
-# Audit
-_stub("GET", "/traces/{trace_id}", s.Trace)
+# Audit (traces: real route in trace_routes.py)
 
 # Knowledge
 _stub("GET", "/kb/documents", s.Page[s.KbDocument])

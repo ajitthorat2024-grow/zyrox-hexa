@@ -20,6 +20,7 @@ from apps.api.spam_routes import router as spam_router
 from apps.api.stats_routes import router as stats_router
 from apps.api.stubs import router as stub_router
 from apps.api.team_routes import router as team_router
+from apps.api.trace_routes import router as trace_router
 from zyrox.auth.errors import AuthError
 from zyrox.common.log_redaction import RedactQueryFilter
 
@@ -66,4 +67,5 @@ app.include_router(settings_router)
 app.include_router(spam_router)
 app.include_router(stats_router)
 app.include_router(team_router)
+app.include_router(trace_router)
 app.include_router(stub_router)
