@@ -125,12 +125,12 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET / PUT | `/settings/kill-switch` [A] | `{paused:bool}`; effective within 5 s |
+| GET [any] / PUT [A] | `/settings/kill-switch` | `{paused:bool}`; effective within 5 s; a PUT with the value already stored changes and audits nothing |
 | GET | `/policies/current` | per-topic `{topic, mode:"auto_send|draft|person", min_confidence, max_amount?}` + version |
 | POST | `/policies/proposals` [A] | new version; returns `needs_second_approval` when risky |
 | POST | `/policies/proposals/{id}/approve` [A, not the proposer] | |
 | GET | `/users` [A,S] / POST `/users/invite` [A] / PATCH `/users/{id}` [A] / DELETE `/users/{id}` [A] | |
-| GET / PUT | `/settings/data` [A] | `{retention_days, max_auto_replies_per_hour}`; read-only fields `{region, kms_key_alias}` |
+| GET [any] / PUT [A] | `/settings/data` | PUT `{retention_days 7..90, max_auto_replies_per_hour 0..2000}` (whole numbers, else 422); GET adds read-only `{region, kms_key_alias}` (a PUT cannot change them); a change is audited with old and new values |
 
 ## Added while building the dashboard (M2)
 
