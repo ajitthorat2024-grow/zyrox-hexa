@@ -7,10 +7,9 @@ routes, including the role checks.
 
 import inspect
 from collections.abc import Callable
-from datetime import date
 from typing import Annotated, Any, NoReturn, get_args, get_origin
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException
 
 from apps.api import schemas as s
 
@@ -84,15 +83,7 @@ _stub(
     s.Page[s.Conversation],
     query={"status": s.ChatStatus | None, **_PAGING},
 )
-_AUDIT_FILTERS: dict[str, Any] = {
-    "channel": s.Channel | None,
-    "result": s.AuditResult | None,
-    "from_date": Annotated[date | None, Query(alias="from")],
-    "to_date": Annotated[date | None, Query(alias="to")],
-    "q": str | None,
-}
-_stub("GET", "/audit-events", s.Page[s.AuditEvent], query={**_AUDIT_FILTERS, **_PAGING})
-_stub("GET", "/audit-events/export.csv", query=_AUDIT_FILTERS, status=200)
+# Audit (list and CSV export): real routes in audit_routes.py
 # A file upload, declared by hand until the real route parses it.
 _UPLOAD = {
     "requestBody": {
