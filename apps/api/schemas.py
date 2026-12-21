@@ -341,12 +341,14 @@ class ReviewMessage(BaseModel):
 
 
 class Draft(BaseModel):
-    body: str
+    body: str | None  # null when unavailable or no draft was written
+    state: Literal["draft", "person", "none"]
+    unavailable: bool
 
 
 class Fact(BaseModel):
     label: str
-    value: str
+    value: str | None  # null when the draft is unavailable
     source: str
 
 
@@ -393,7 +395,7 @@ class MessageDraft(BaseModel):
 
 
 class ReviewItemDetail(ReviewItem):
-    confidence: float
+    confidence: float | None  # null when nothing was measured, never 0
     trace_id: str
     message: ReviewMessage
     draft: Draft

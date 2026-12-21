@@ -422,7 +422,7 @@ function review(
     confidence: Number(/0\.\d+/.exec(reason_text)?.[0] ?? 0.9),
     trace_id: `tr_review_${id}`,
     message: { from_email: email, body_text: body },
-    draft: { body: draft },
+    draft: { body: draft, state: "draft", unavailable: false },
     facts: facts.map((value) => ({ label: "Record", value, source: "customer database" })),
     documents: documents.map(([doc, version, section]) => ({ doc, version, section })),
     checks,
@@ -543,7 +543,21 @@ export function seedReviews(): ReviewSeed[] {
       [],
     );
   });
-  return [...designed, ...rest];
+  // The last waiting item is one whose draft cannot be shown right now (the customer system could
+  // not be reached), so the page's unavailable state can be seen without a scenario. It replaces
+  // the 14th item, so the queue still has 14.
+  const last = rest.pop()!;
+  const unavailable: ReviewSeed = {
+    ...last,
+    id: "r-unavailable",
+    customer_name: "Farida Contractor",
+    trace_id: "tr_review_r-unavailable",
+    confidence: null,
+    draft: { body: null, state: "draft", unavailable: true },
+    facts: [{ label: "Order", value: null, source: "orders #4708 · order_id" }],
+    checks: [],
+  };
+  return [...designed, ...rest, unavailable];
 }
 
 export function seedSpam(): Schemas["SpamItem"][] {

@@ -478,8 +478,9 @@ def test_approve_reject_and_assign_are_still_not_built(
     assert tuple(row) == ("pending", 1)
 
 
-def test_the_detail_route_is_not_part_of_this_change_and_stays_501(
+def test_the_detail_route_is_real_now_and_no_longer_501(
     desks: tuple[Person, Person],
 ) -> None:
     one, _ = desks
-    assert signed_in(one).get(f"{URL}/{uuid4()}").status_code == 501
+    # Superseded by PR 5: the detail is a real read-only route (an unknown id is 404).
+    assert signed_in(one).get(f"{URL}/{uuid4()}").status_code == 404

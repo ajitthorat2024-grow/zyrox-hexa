@@ -3,10 +3,21 @@
 from zyrox.review.escalate import escalate
 from zyrox.review.service import (
     STATUSES,
+    ReviewHead,
     ReviewRow,
     count_pending,
     encode_cursor,
+    get_head,
     list_items,
 )
 
-__all__ = ["STATUSES", "ReviewRow", "count_pending", "encode_cursor", "escalate", "list_items"]
+__all__ = [
+    "STATUSES",
+    "ReviewHead",
+    "ReviewRow",
+    "count_pending",
+    "encode_cursor",
+    "escalate",
+    "get_head",
+    "list_items",
+]

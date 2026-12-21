@@ -923,7 +923,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Review Items Id */
+        /**
+         * Get Review Item
+         * @description One item: the message, the draft filled live from the record, facts and checks. Read only.
+         *
+         *     Any signed-in role of the tenant may read it (POC, ADR-0026); any review status is readable.
+         */
         get: operations["get_review_items_id"];
         put?: never;
         post?: never;
@@ -1700,7 +1705,14 @@ export interface components {
         /** Draft */
         Draft: {
             /** Body */
-            body: string;
+            body: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "person" | "none";
+            /** Unavailable */
+            unavailable: boolean;
         };
         /**
          * DraftFact
@@ -1820,7 +1832,7 @@ export interface components {
             /** Source */
             source: string;
             /** Value */
-            value: string;
+            value: string | null;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -2374,7 +2386,7 @@ export interface components {
             /** Checks */
             checks: components["schemas"]["GuardrailCheck"][];
             /** Confidence */
-            confidence: number;
+            confidence: number | null;
             /** Customer Name */
             customer_name: string;
             /** Documents */

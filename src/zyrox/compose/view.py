@@ -9,7 +9,7 @@ reached, a reference is gone, the wording is no longer approved or the check fai
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -68,6 +68,7 @@ class Stored:
     checks: list[dict[str, Any]]
     body_template: str
     link: LinkInfo | None
+    documents: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _value(ctx: CustomerContext, template: Template, fact: dict[str, Any]) -> str | None:
@@ -156,7 +157,8 @@ def read_stored(session: Session, message_id: UUID) -> Stored | None:
     item = session.execute(
         text(
             "select r.status, r.reason_code, r.reason_text, r.trace_id, d.template_id,"
-            " d.template_version, d.body_template, d.facts, d.checks, d.policy_version"
+            " d.template_version, d.body_template, d.facts, d.checks, d.policy_version,"
+            " d.documents"
             " from review_items r left join draft_replies d"
             " on d.tenant_id = r.tenant_id and d.review_item_id = r.id"
             " where r.inbound_message_id = :i"
@@ -190,6 +192,7 @@ def read_stored(session: Session, message_id: UUID) -> Stored | None:
         list(item.checks),
         str(item.body_template),
         link_info(session, message_id),
+        list(item.documents or []),
     )
 
 

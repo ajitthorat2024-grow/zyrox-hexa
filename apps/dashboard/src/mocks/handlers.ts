@@ -467,7 +467,7 @@ export const handlers = [
       facts: [],
       documents: [],
       message: { from_email: message.from_email, body_text: message.body_text },
-      draft: { body: message.reply?.body ?? "" },
+      draft: { body: message.reply?.body ?? "", state: "draft", unavailable: false },
     });
     return done();
   }),
@@ -496,9 +496,9 @@ export const handlers = [
     if (!item) return failure!;
     if (request.body) {
       const unmatched = unmatchedFacts(request.body, [
-        item.draft.body,
+        item.draft.body ?? "",
         item.message.body_text,
-        ...item.facts.map((f) => f.value),
+        ...item.facts.map((f) => f.value ?? ""),
       ]);
       if (unmatched.length) {
         return problem(

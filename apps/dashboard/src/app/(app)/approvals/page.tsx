@@ -147,6 +147,11 @@ export default function ApprovalsPage() {
       unwrap(api.GET("/api/v1/review-items/{id}", { params: { path: { id: selectedId! } } })),
   });
   const item = detail.data;
+  // Only a draft that can be shown may be approved or edited here.
+  const hasDraft = (candidate: Schemas["ReviewItemDetail"]) =>
+    candidate.draft.state === "draft" &&
+    !candidate.draft.unavailable &&
+    candidate.draft.body !== null;
   const editing = item ? edits[item.id] !== undefined : false;
 
   const select = (id: string | null, mode: "push" | "replace" = "push") => set({ item: id }, mode);
@@ -202,14 +207,14 @@ export default function ApprovalsPage() {
   );
 
   const doApprove = () => {
-    if (!item || !can("approvals:decide")) return;
+    if (!item || !hasDraft(item) || !can("approvals:decide")) return;
     setUnmatched((current) => ({ ...current, [item.id]: [] }));
     approve.mutate({ target: item, body: edits[item.id] });
     advance(item.id);
   };
   const doEdit = () => {
-    if (!item || !can("approvals:decide")) return;
-    setEdits((current) => ({ ...current, [item.id]: current[item.id] ?? item.draft.body }));
+    if (!item || !hasDraft(item) || !can("approvals:decide")) return;
+    setEdits((current) => ({ ...current, [item.id]: current[item.id] ?? item.draft.body ?? "" }));
     requestAnimationFrame(() => editor.current?.focus());
   };
   const doReject = () => {
@@ -349,9 +354,18 @@ export default function ApprovalsPage() {
                           setEdits((all) => ({ ...all, [current.id]: e.target.value }))
                         }
                       />
-                    ) : (
+                    ) : hasDraft(current) ? (
                       <p className="rounded-box border-2 border-orange-border p-3.5 text-[14.5px] leading-relaxed whitespace-pre-line">
                         {current.draft.body}
+                      </p>
+                    ) : (
+                      <p
+                        role="status"
+                        className="rounded-box border-2 border-orange-border p-3.5 text-[14.5px] leading-relaxed break-words"
+                      >
+                        {current.draft.unavailable
+                          ? "The draft cannot be shown right now (the customer system could not be reached or the record changed). Open the message in the Inbox or try again."
+                          : "No draft was written. Reply yourself."}
                       </p>
                     )}
                     {!!unmatched[current.id]?.length && (
@@ -374,7 +388,7 @@ export default function ApprovalsPage() {
                   <div className="flex flex-wrap gap-3">
                     <FactsBox
                       title="Facts used from customer records"
-                      items={current.facts.map((f) => f.value)}
+                      items={current.facts.flatMap((f) => (f.value === null ? [] : [f.value]))}
                     />
                     <FactsBox
                       title="Approved documents quoted"
@@ -389,7 +403,11 @@ export default function ApprovalsPage() {
                     <div className="flex flex-wrap gap-2.5">
                       {can("approvals:decide") && (
                         <>
-                          <Button variant="primary" onClick={doApprove}>
+                          <Button
+                            variant="primary"
+                            disabled={!hasDraft(current)}
+                            onClick={doApprove}
+                          >
                             Approve and send
                           </Button>
                           {editing ? (
@@ -402,7 +420,9 @@ export default function ApprovalsPage() {
                               Discard edit
                             </Button>
                           ) : (
-                            <Button onClick={doEdit}>Edit draft</Button>
+                            <Button disabled={!hasDraft(current)} onClick={doEdit}>
+                              Edit draft
+                            </Button>
                           )}
                         </>
                       )}
@@ -419,7 +439,10 @@ export default function ApprovalsPage() {
                     <p className="text-muted">Your role can read this queue but not act on it.</p>
                   )}
                   <p className="text-[13px] text-ink-2">
-                    AI confidence {current.confidence.toFixed(2)} ·{" "}
+                    {current.confidence === null
+                      ? "AI confidence not measured"
+                      : `AI confidence ${current.confidence.toFixed(2)}`}{" "}
+                    ·{" "}
                     <Link href={`/audit?trace=${current.trace_id}`} className="underline">
                       See full trace
                     </Link>
