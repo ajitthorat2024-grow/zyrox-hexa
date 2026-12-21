@@ -136,6 +136,9 @@ test.describe("Settings kill switch (real-shaped answers)", () => {
     await page.goto("/settings");
     await toggle(page).click();
     await page.getByRole("dialog").getByRole("button", { name: "Turn on" }).click();
+    await expect
+      .poll(async () => (await sentTo(page, "PUT", "/settings/kill-switch")).length)
+      .toBe(1);
     expect(await sentTo(page, "PUT", "/settings/kill-switch")).toEqual([
       { method: "PUT", path: "/api/v1/settings/kill-switch", body: { paused: false } },
     ]);
@@ -273,6 +276,7 @@ test.describe("Settings data section (real-shaped answers)", () => {
     await cap(page).fill("900");
     await security(page).getByRole("button", { name: "Save data settings" }).click();
     await expect(page.getByText("Data settings saved.")).toBeVisible();
+    await expect.poll(async () => (await sentTo(page, "PUT", "/settings/data")).length).toBe(1);
     expect(await sentTo(page, "PUT", "/settings/data")).toEqual([
       {
         method: "PUT",
@@ -314,6 +318,7 @@ test.describe("Settings data section (real-shaped answers)", () => {
       .getByRole("button", { name: /^(Shorten|Save|Confirm|Change)/ })
       .click();
     await expect(page.getByText("Data settings saved.")).toBeVisible();
+    await expect.poll(async () => (await sentTo(page, "PUT", "/settings/data")).length).toBe(1);
     const [call] = await sentTo(page, "PUT", "/settings/data");
     expect(call?.body).toEqual({ retention_days: 30, max_auto_replies_per_hour: 600 });
   });

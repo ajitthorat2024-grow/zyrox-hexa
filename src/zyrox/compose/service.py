@@ -420,6 +420,9 @@ def make_handler(
                 "template_version": outcome.template_version,
                 "checks": [{"name": c["name"], "passed": c["passed"]} for c in outcome.checks],
                 "unmatched_kinds": outcome.unmatched_kinds,
+                # Ids and codes for the Audit screen (never a name or an address).
+                "topic": inp.topic,
+                **({"customer_ref": inp.customer_ref} if inp.customer_ref else {}),
             },
         )
         log.info(

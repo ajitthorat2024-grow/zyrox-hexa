@@ -2761,11 +2761,11 @@ export interface operations {
     };
     get_audit_events_export_csv: {
         parameters: {
-            query?: {
+            query: {
+                from: string;
+                to: string;
                 channel?: ("email" | "chat") | null;
                 result?: ("auto_replied" | "approved" | "blocked") | null;
-                from?: string | null;
-                to?: string | null;
                 q?: string | null;
             };
             header?: never;
@@ -2775,11 +2775,14 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": unknown;
+                    "text/csv": string;
+                };
             };
             /** @description Client Error */
             "4XX": {

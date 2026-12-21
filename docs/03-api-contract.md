@@ -145,7 +145,7 @@ The screens needed these. The shapes are in `apps/api/schemas.py` and `openapi.j
 | DELETE | `/customer-sources/{id}` | S9 disconnect |
 
 Also: `GET /traces/{id}` returns `customer`, `topic` and `started_at`; `GET /policies/current`
-returns the `pending` proposal; audit events return `result_text` ("Approved by Neha"). Review item
+returns the `pending` proposal; audit events return `result_text` as a fixed phrase, never a name ("Auto-replied", "Approved by a person", "Blocked"). Review item
 detail returns `confidence` and `trace_id`, and spam items return `trace_id`, so every AI decision can
 link to its trace.
 

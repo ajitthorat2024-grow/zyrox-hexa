@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from apps.api.audit_routes import router as audit_router
 from apps.api.auth_routes import router as auth_router
 from apps.api.connectors_routes import router as connectors_router
 from apps.api.customer_routes import router as customer_router
@@ -52,6 +53,7 @@ def healthz() -> Health:
     return Health(status="ok")
 
 
+app.include_router(audit_router)
 app.include_router(auth_router)
 app.include_router(connectors_router)
 app.include_router(customer_router)

@@ -29,11 +29,12 @@ const RESULT_COLOR: Record<Schemas["AuditEvent"]["result"], string> = {
 
 const DAYS: Record<string, number> = { today: 0, "7d": 6, "30d": 29 };
 
-/** The first day of the range, as an IST calendar date. */
-function fromDate(range: string) {
-  const day = new Date(Date.now() - (DAYS[range] ?? 0) * 86_400_000);
+/** A day of the range, as an IST calendar date: `fromDate` is its first, `toDate` its last (today). */
+function istDate(daysAgo: number) {
+  const day = new Date(Date.now() - daysAgo * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(day);
 }
+const fromDate = (range: string) => istDate(DAYS[range] ?? 0);
 
 function offset(ms: number) {
   if (ms >= 60_000) return `+${Math.round(ms / 60_000)} min`;
@@ -92,6 +93,7 @@ function Log() {
     result: (params.get("result") as Schemas["AuditEvent"]["result"] | null) ?? undefined,
     q: params.get("q") ?? undefined,
     from: fromDate(range),
+    to: istDate(0),
   };
   const list = useInfiniteQuery({
     queryKey: ["audit", filters],
@@ -115,7 +117,7 @@ function Log() {
       const url = URL.createObjectURL(new Blob([csv as unknown as string], { type: "text/csv" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = `zyrox-audit-${filters.from}.csv`;
+      link.download = `zyrox-audit-${filters.from}-${filters.to}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) {
@@ -174,7 +176,7 @@ function Log() {
         )}
       </div>
       <div className="flex flex-wrap items-start gap-4">
-        <Card className="flex-[3_1_520px]" aria-label="Audit log">
+        <Card className="flex-[3_1_520px]">
           <Loadable
             query={list}
             rows={7}

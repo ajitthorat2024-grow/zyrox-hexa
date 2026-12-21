@@ -117,6 +117,7 @@ test.describe("Settings team: invite", () => {
     await page.goto("/settings");
     await fillInvite(page);
     await dialog(page).getByRole("button", { name: "Create invite link" }).click();
+    await expect.poll(async () => (await sentTo(page, "POST", "/users/invite")).length).toBe(1);
     expect(await sentTo(page, "POST", "/users/invite")).toEqual([
       {
         method: "POST",

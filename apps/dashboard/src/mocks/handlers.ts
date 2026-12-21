@@ -616,14 +616,38 @@ export const handlers = [
   // ---- Audit -------------------------------------------------------------
   route("get", "/audit-events/export.csv", ({ url }) => {
     const rows = filterAudit(url).map((e) => [
+      e.id,
+      e.at,
       e.at,
       e.channel,
       e.customer,
       e.topic,
-      e.result_text,
+      e.result,
+      "system",
+      "",
+      "inbound_message",
+      "",
       e.trace_id,
+      "",
+      "",
     ]);
-    const csv = [["time", "channel", "customer", "topic", "result", "trace_id"], ...rows]
+    const header = [
+      "event_id",
+      "time_utc",
+      "time_ist",
+      "channel",
+      "customer_ref",
+      "topic",
+      "result",
+      "actor_kind",
+      "actor_id",
+      "subject_type",
+      "subject_id",
+      "trace_id",
+      "manifest_id",
+      "policy_version",
+    ];
+    const csv = [header, ...rows]
       .map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","))
       .join("\n");
     return new HttpResponse(csv, { headers: { "Content-Type": "text/csv" } });
