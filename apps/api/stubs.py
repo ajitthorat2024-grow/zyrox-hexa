@@ -162,7 +162,4 @@ _stub("DELETE", "/customer-sources/{id}")
 _stub("GET", "/policies/current", s.Policy)
 _stub("POST", "/policies/proposals", s.ProposalResult, s.NewPolicyProposal)
 _stub("POST", "/policies/proposals/{id}/approve")
-# GET /users is a real route: see apps/api/team_routes.py
-_stub("POST", "/users/invite", s.User, s.InviteRequest)
-_stub("PATCH", "/users/{id}", s.User, s.UserPatch)
-_stub("DELETE", "/users/{id}")
+# /users (list, invite, change role, remove) are real routes: see apps/api/team_routes.py

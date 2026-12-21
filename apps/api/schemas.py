@@ -658,13 +658,19 @@ class ProposalResult(BaseModel):
 
 
 class InviteRequest(BaseModel):
-    name: str
-    email: str
+    name: str = Field(min_length=1, max_length=100)
+    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     role: Role
 
 
 class UserPatch(BaseModel):
     role: Role
+
+
+class InviteResult(BaseModel):
+    user: User
+    invite_link: str
+    expires_at: datetime
 
 
 class DataSettings(BaseModel):

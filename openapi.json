@@ -1524,10 +1524,15 @@
       "InviteRequest": {
         "properties": {
           "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
             "title": "Email",
             "type": "string"
           },
           "name": {
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Name",
             "type": "string"
           },
@@ -1549,6 +1554,29 @@
           "role"
         ],
         "title": "InviteRequest",
+        "type": "object"
+      },
+      "InviteResult": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "invite_link": {
+            "title": "Invite Link",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "user",
+          "invite_link",
+          "expires_at"
+        ],
+        "title": "InviteResult",
         "type": "object"
       },
       "KbDocument": {
@@ -6916,11 +6944,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/InviteResult"
                 }
               }
             },
@@ -6952,6 +6980,7 @@
             "name": "id",
             "required": true,
             "schema": {
+              "format": "uuid",
               "title": "Id",
               "type": "string"
             }
@@ -6985,6 +7014,7 @@
             "name": "id",
             "required": true,
             "schema": {
+              "format": "uuid",
               "title": "Id",
               "type": "string"
             }

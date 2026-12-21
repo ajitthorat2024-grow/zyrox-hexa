@@ -16,6 +16,7 @@ PERMISSIONS: dict[str, list[str]] = {
         "connectors:manage",
         "settings:manage",
         "team:read",
+        "team:manage",
         "ai:read",
     ],
     "supervisor": [

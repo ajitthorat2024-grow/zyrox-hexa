@@ -39,6 +39,12 @@ interface Result<T> {
   response: Response;
 }
 
+/** Plain wording for the problems a person can run into (the API detail is for developers). */
+const FRIENDLY: Record<string, string> = {
+  last_admin: "There must always be one admin.",
+  email_taken: "That address cannot be invited.",
+};
+
 /** Turn an openapi-fetch result into data, or throw the server's problem details. */
 export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
   const { data, error, response } = await request;
@@ -47,7 +53,7 @@ export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
   throw new ApiError(
     response.status,
     problem.code ?? "unknown",
-    problem.detail ?? "Something went wrong. Please try again.",
+    FRIENDLY[problem.code ?? ""] ?? problem.detail ?? "Something went wrong. Please try again.",
     problem.unmatched ?? [],
   );
 }

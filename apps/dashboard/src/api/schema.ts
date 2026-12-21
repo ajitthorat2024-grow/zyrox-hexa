@@ -1864,6 +1864,17 @@ export interface components {
              */
             role: "admin" | "supervisor" | "agent" | "reviewer" | "ml_lead";
         };
+        /** InviteResult */
+        InviteResult: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Invite Link */
+            invite_link: string;
+            user: components["schemas"]["User"];
+        };
         /** KbDocument */
         KbDocument: {
             /** Id */
@@ -4877,12 +4888,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["InviteResult"];
                 };
             };
             /** @description Client Error */
