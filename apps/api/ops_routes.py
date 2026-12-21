@@ -86,6 +86,37 @@ def list_eval_runs(
 
 
 @router.get(
+    "/api/v1/aiops/health",
+    operation_id="get_aiops_health",
+    response_model=s.AiHealth,
+    responses=PROBLEM,
+)
+def get_aiops_health(engine: EngineDep, who: Admin) -> s.AiHealth:
+    """Overview health numbers. null means not measured (no source yet); never a made-up 0."""
+    since = datetime.now(UTC) - timedelta(hours=24)
+    with tenant_session(engine, who.tenant_id) as session:
+        accuracy = session.execute(
+            text("select accuracy from eval_runs order by created_at desc, id desc limit 1")
+        ).scalar_one_or_none()
+        model = session.execute(
+            text(
+                "select model from llm_calls where created_at >= :s"
+                " order by created_at desc, id desc limit 1"
+            ),
+            {"s": since},
+        ).scalar_one_or_none()
+    return s.AiHealth(
+        gold_accuracy_pct=None if accuracy is None else round(float(accuracy) * 100, 1),
+        avg_email_reply_s=None,
+        guardrail_blocks_today=None,
+        model_version=None if model is None else str(model),
+        drift=None,
+        gpu_cost_today=None,
+        gpu_budget_today=None,
+    )
+
+
+@router.get(
     "/api/v1/ai-ops",
     operation_id="get_ai_ops",
     response_model=s.AiOps,

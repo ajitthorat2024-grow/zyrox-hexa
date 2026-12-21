@@ -451,7 +451,6 @@ ABBREVIATION = re.compile(r"(?<![A-Za-z])(?:opp|nr|no|h|rd|st|bldg|apt|sec)\Z", 
 ADDRESS_MAX_LINES = 6
 ADDRESS_BLOCK_LINES = 3
 ADDRESS_CONT_MAX = 60
-BLANK_LINE = re.compile(r"[ \t]*(?:[\r\n]|\Z)")
 ONE_LINE = re.compile(r"[^\r\n]*")
 
 # PIN code: exactly six digits (ASCII or Devanagari) within 12 non-digit characters of a cue.

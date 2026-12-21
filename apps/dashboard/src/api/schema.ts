@@ -51,7 +51,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Aiops Health */
+        /**
+         * Get Aiops Health
+         * @description Overview health numbers. null means not measured (no source yet); never a made-up 0.
+         */
         get: operations["get_aiops_health"];
         put?: never;
         post?: never;
@@ -814,7 +817,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Messages Id Escalate */
+        /**
+         * Post Escalate
+         * @description Send one email to Needs approval. Repeating it, or an item that exists, changes nothing.
+         */
         post: operations["post_messages_id_escalate"];
         delete?: never;
         options?: never;
@@ -1271,23 +1277,23 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** AiHealth */
+        /**
+         * AiHealth
+         * @description Every field is null when it is not measured: the API never invents a 0.
+         */
         AiHealth: {
             /** Avg Email Reply S */
-            avg_email_reply_s: number;
-            /**
-             * Drift
-             * @enum {string}
-             */
-            drift: "normal" | "warning" | "alert";
+            avg_email_reply_s: number | null;
+            /** Drift */
+            drift: ("normal" | "warning" | "alert") | null;
             /** Gold Accuracy Pct */
-            gold_accuracy_pct: number;
-            gpu_budget_today: components["schemas"]["Money"];
-            gpu_cost_today: components["schemas"]["Money"];
+            gold_accuracy_pct: number | null;
+            gpu_budget_today: components["schemas"]["Money"] | null;
+            gpu_cost_today: components["schemas"]["Money"] | null;
             /** Guardrail Blocks Today */
-            guardrail_blocks_today: number;
+            guardrail_blocks_today: number | null;
             /** Model Version */
-            model_version: string;
+            model_version: string | null;
         };
         /** AiOps */
         AiOps: {

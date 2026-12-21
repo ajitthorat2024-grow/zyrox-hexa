@@ -118,13 +118,15 @@ class OutcomeStats(BaseModel):
 
 
 class AiHealth(BaseModel):
-    gold_accuracy_pct: float
-    avg_email_reply_s: float
-    guardrail_blocks_today: int
-    model_version: str
-    drift: Literal["normal", "warning", "alert"]
-    gpu_cost_today: Money
-    gpu_budget_today: Money
+    """Every field is null when it is not measured: the API never invents a 0."""
+
+    gold_accuracy_pct: float | None
+    avg_email_reply_s: float | None
+    guardrail_blocks_today: int | None
+    model_version: str | None
+    drift: Literal["normal", "warning", "alert"] | None
+    gpu_cost_today: Money | None
+    gpu_budget_today: Money | None
 
 
 # --- Inbox --------------------------------------------------------------

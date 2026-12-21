@@ -15,37 +15,87 @@
         "type": "object"
       },
       "AiHealth": {
+        "description": "Every field is null when it is not measured: the API never invents a 0.",
         "properties": {
           "avg_email_reply_s": {
-            "title": "Avg Email Reply S",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Email Reply S"
           },
           "drift": {
-            "enum": [
-              "normal",
-              "warning",
-              "alert"
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "warning",
+                  "alert"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Drift",
-            "type": "string"
+            "title": "Drift"
           },
           "gold_accuracy_pct": {
-            "title": "Gold Accuracy Pct",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gold Accuracy Pct"
           },
           "gpu_budget_today": {
-            "$ref": "#/components/schemas/Money"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "gpu_cost_today": {
-            "$ref": "#/components/schemas/Money"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "guardrail_blocks_today": {
-            "title": "Guardrail Blocks Today",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardrail Blocks Today"
           },
           "model_version": {
-            "title": "Model Version",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
           }
         },
         "required": [
@@ -3598,6 +3648,7 @@
     },
     "/api/v1/aiops/health": {
       "get": {
+        "description": "Overview health numbers. null means not measured (no source yet); never a made-up 0.",
         "operationId": "get_aiops_health",
         "responses": {
           "200": {
@@ -3623,7 +3674,7 @@
         },
         "summary": "Get Aiops Health",
         "tags": [
-          "aiops"
+          "ops"
         ]
       }
     },
@@ -5845,6 +5896,7 @@
     },
     "/api/v1/messages/{id}/escalate": {
       "post": {
+        "description": "Send one email to Needs approval. Repeating it, or an item that exists, changes nothing.",
         "operationId": "post_messages_id_escalate",
         "parameters": [
           {
@@ -5882,7 +5934,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Post Messages Id Escalate",
+        "summary": "Post Escalate",
         "tags": [
           "messages"
         ]

@@ -449,8 +449,10 @@ def test_no_mail_text_reaches_the_logs_or_the_responses(
     assert MARK_FROM not in everything
 
 
-def test_the_unbuilt_ai_health_route_still_answers_501(desk: tuple[Person, TestClient]) -> None:
-    """/aiops/health stays a stub (its figures have no source table); D2 must not build it."""
+def test_the_ai_health_route_is_real_and_no_longer_a_501_stub(
+    desk: tuple[Person, TestClient],
+) -> None:
+    """PR 4 built /aiops/health (admin only; unmeasured fields are null); signed out is 401."""
     _, client = desk
-    assert client.get(f"{API}/aiops/health").status_code == 501
-    assert TestClient(app).get(f"{API}/aiops/health").status_code == 501
+    assert client.get(f"{API}/aiops/health").status_code == 200
+    assert TestClient(app).get(f"{API}/aiops/health").status_code == 401

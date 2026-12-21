@@ -159,9 +159,17 @@ def _ends_with_comma(text: str, start: int, end: int) -> bool:
 def _next_line(text: str, end: int) -> int | None:
     """Start of the next line when it is not blank, else None."""
     pos = end + 2 if text.startswith("\r\n", end) else end + 1
-    if p.BLANK_LINE.match(text, pos):
+    if _is_blank_from(text, pos):
         return None
     return pos
+
+
+def _is_blank_from(text: str, pos: int) -> bool:
+    """True when only spaces/tabs sit between ``pos`` and a line break or the end of the text."""
+    size = len(text)
+    while pos < size and text[pos] in " \t":
+        pos += 1
+    return pos >= size or text[pos] in "\r\n"
 
 
 def _continues(text: str, start: int, end: int, nxt: int, block: bool) -> bool:
