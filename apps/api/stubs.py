@@ -147,7 +147,6 @@ _stub("DELETE", "/customer-sources/{id}")
 
 # Settings
 # /settings/kill-switch and /settings/data are real routes: see apps/api/settings_routes.py
-_stub("GET", "/policies/current", s.Policy)
 _stub("POST", "/policies/proposals", s.ProposalResult, s.NewPolicyProposal)
 _stub("POST", "/policies/proposals/{id}/approve")
 # /users (list, invite, change role, remove) are real routes: see apps/api/team_routes.py

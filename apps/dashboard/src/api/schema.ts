@@ -835,7 +835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Policies Current */
+        /** Get Current Policy */
         get: operations["get_policies_current"];
         put?: never;
         post?: never;

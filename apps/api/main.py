@@ -14,6 +14,7 @@ from apps.api.gmail_routes import router as gmail_router
 from apps.api.ingest_routes import router as ingest_router
 from apps.api.message_routes import router as message_router
 from apps.api.ops_routes import router as ops_router
+from apps.api.policy_routes import router as policy_router
 from apps.api.review_routes import router as review_router
 from apps.api.settings_routes import router as settings_router
 from apps.api.spam_routes import router as spam_router
@@ -62,6 +63,7 @@ app.include_router(gmail_router)
 app.include_router(ingest_router)
 app.include_router(message_router)
 app.include_router(ops_router)
+app.include_router(policy_router)
 app.include_router(review_router)
 app.include_router(settings_router)
 app.include_router(spam_router)
