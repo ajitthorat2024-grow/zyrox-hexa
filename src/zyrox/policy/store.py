@@ -32,6 +32,15 @@ def ensure_policy(session: Session) -> tuple[int, PolicyDoc]:
     return int(row.version), PolicyDoc.model_validate(row.doc)
 
 
+def read_policy(session: Session) -> tuple[int, PolicyDoc]:
+    """The active policy, or the default file as v1 when there is no row. Selects only."""
+    row = session.execute(_ACTIVE).first()
+    if row is None:
+        seed = load_policy(DEFAULT_FILE)
+        return seed.version, seed
+    return int(row.version), PolicyDoc.model_validate(row.doc)
+
+
 def record_decision(
     session: Session,
     tenant_id: UUID,

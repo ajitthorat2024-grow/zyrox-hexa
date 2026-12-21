@@ -5999,7 +5999,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Get Policies Current",
+        "summary": "Get Current Policy",
         "tags": [
           "policies"
         ]

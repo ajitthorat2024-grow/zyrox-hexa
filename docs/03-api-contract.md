@@ -149,6 +149,8 @@ returns the `pending` proposal; audit events return `result_text` as a fixed phr
 detail returns `confidence` and `trace_id`, and spam items return `trace_id`, so every AI decision can
 link to its trace.
 
+`GET /policies/current` (any signed-in role): no row means the default file as v1, nothing written; `pending` is null until proposals.
+
 ## AI Health (admins only, `ai:read`)
 
 Numbers and names only. No email text is ever returned. The shapes are in `apps/api/schemas.py`.
