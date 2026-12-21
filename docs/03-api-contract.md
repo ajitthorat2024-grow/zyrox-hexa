@@ -91,7 +91,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/audit-events?channel=&result=&from=&to=&q=&cursor=` [S,A] | `{id, at, channel, customer, topic, result, trace_id}` |
-| GET | `/traces/{trace_id}` [S,A,G] | `{trace_id, total_ms, steps:[{name, detail, offset_ms, status, gate?}], model_version, policy_version, manifest_id, kms_key_alias}` |
+| GET | `/traces/{trace_id}` [S,A,G] | `{trace_id, total_ms, steps:[{name, detail, offset_ms, status, gate?}], model_version, policy_version, manifest_id, kms_key_alias}` Read-only, built from this tenant's audit events (max 200 steps, oldest first). Unknown id and another tenant's id both give 404 `not_found`. Needs `traces:read`. Ids and codes only; `customer` is the customer id, never a name. |
 | GET | `/audit-events/export.csv?…` [S,A] | streamed CSV, audited |
 
 ## Knowledge (S8)
