@@ -95,6 +95,8 @@ function problem(status: number, code: string, detail: string, unmatched?: strin
 }
 const notFound = () => problem(404, "not_found", "We could not find that.");
 const done = () => new HttpResponse(null, { status: 204 });
+/** True when nobody else is an admin, so this person cannot be demoted or removed. */
+const onlyAdmin = (id: string) => !db.users.some((u) => u.role === "admin" && u.id !== id);
 
 /** Cursor paging: the cursor is the index of the next item. */
 function page<T>(items: T[], url: URL) {
@@ -845,18 +847,35 @@ export const handlers = [
   route("get", "/users", ({ url }) => page(db.users, url)),
   route("post", "/users/invite", async ({ body }) => {
     const invite = await body<Schemas["InviteRequest"]>();
+    if (db.users.some((user) => user.email.toLowerCase() === invite.email.toLowerCase())) {
+      return problem(409, "email_taken", "That address cannot be invited.");
+    }
     const user = { id: newId("u"), ...invite };
     db.users.push(user);
-    return HttpResponse.json(user);
+    const result: Schemas["InviteResult"] = {
+      user,
+      invite_link: "https://app.example.test/accept-invite?token=mock",
+      expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+    };
+    return HttpResponse.json(result, { status: 201 });
   }),
   route("patch", "/users/:id", async ({ params, body }) => {
     const user = db.users.find((candidate) => candidate.id === params.id);
     if (!user) return notFound();
-    user.role = (await body<Schemas["UserPatch"]>()).role;
+    const { role } = await body<Schemas["UserPatch"]>();
+    if (user.role === "admin" && role !== "admin" && onlyAdmin(user.id)) {
+      return problem(409, "last_admin", "There must always be one admin.");
+    }
+    user.role = role;
     return HttpResponse.json(user);
   }),
   route("delete", "/users/:id", ({ params }) => {
-    db.users = db.users.filter((user) => user.id !== params.id);
+    const user = db.users.find((candidate) => candidate.id === params.id);
+    if (!user) return notFound();
+    if (user.role === "admin" && onlyAdmin(user.id)) {
+      return problem(409, "last_admin", "There must always be one admin.");
+    }
+    db.users = db.users.filter((candidate) => candidate.id !== params.id);
     return done();
   }),
   route("get", "/settings/data", () => HttpResponse.json(db.data)),

@@ -129,7 +129,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | GET | `/policies/current` | per-topic `{topic, mode:"auto_send|draft|person", min_confidence, max_amount?}` + version |
 | POST | `/policies/proposals` [A] | new version; returns `needs_second_approval` when risky |
 | POST | `/policies/proposals/{id}/approve` [A, not the proposer] | |
-| GET | `/users` [A,S] / POST `/users/invite` [A] / PATCH `/users/{id}` [A] / DELETE `/users/{id}` [A] | |
+| GET | `/users` [A,S] / POST `/users/invite` [A] / PATCH `/users/{id}` [A] / DELETE `/users/{id}` [A] | Invite body `{name, email, role}`; 201 `{user, invite_link, expires_at}` (`Cache-Control: no-store`; link shown once, valid 7 days, single use, no email sent; ADR-0033). PATCH body `{role}` returns the user (same role: no change, no audit). DELETE is soft (204): access and sessions end at once. 409 `email_taken` (same answer for any address already in use), 409 `last_admin`, 409 `cannot_change_self`, 404 `not_found`, 422 bad name, email or role. Each change writes one audit row (role only). |
 | GET [any] / PUT [A] | `/settings/data` | PUT `{retention_days 7..90, max_auto_replies_per_hour 0..2000}` (whole numbers, else 422); GET adds read-only `{region, kms_key_alias}` (a PUT cannot change them); a change is audited with old and new values |
 
 ## Added while building the dashboard (M2)

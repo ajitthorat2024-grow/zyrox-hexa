@@ -319,24 +319,55 @@ function Invite({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("agent");
+  const [link, setLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const invite = useAction(
     () => unwrap(api.POST("/api/v1/users/invite", { body: { name, email, role } })),
     {
-      success: `Invite sent to ${email}.`,
       refresh: [["users"]],
-      onSuccess: onClose,
+      onSuccess: (result) => setLink(result.invite_link),
     },
   );
   const submit = (event: FormEvent) => {
     event.preventDefault();
     invite.mutate();
   };
+  const copy = () => {
+    if (link) void navigator.clipboard.writeText(link).then(() => setCopied(true));
+  };
+  if (link) {
+    return (
+      <Modal open onClose={onClose} title="Invite person">
+        <div className="flex flex-col gap-3">
+          <p className="text-ink-2">
+            Share this link with them. It works once and expires in 7 days. We did not send an
+            email.
+          </p>
+          <Field label="Invite link">
+            <input
+              readOnly
+              className={inputClass}
+              value={link}
+              onFocus={(e) => e.target.select()}
+            />
+          </Field>
+          <ModalActions>
+            <Button onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
+            <Button variant="primary" onClick={onClose}>
+              Done
+            </Button>
+          </ModalActions>
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal open onClose={onClose} title="Invite person">
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Name">
           <input
             required
+            maxLength={100}
             className={inputClass}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -367,7 +398,7 @@ function Invite({ onClose }: { onClose: () => void }) {
         <ModalActions>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={invite.isPending}>
-            Send invite
+            Create invite link
           </Button>
         </ModalActions>
       </form>
