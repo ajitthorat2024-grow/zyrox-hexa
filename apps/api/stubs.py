@@ -118,8 +118,8 @@ _stub("POST", "/kb/documents", s.KbDocument, openapi_extra=_UPLOAD)
 _stub("GET", "/attachments/{id}/url", s.SignedUrl)
 
 # Needs approval
-# GET /review-items and /review-items/count are real routes now: see apps/api/review_routes.py
-_stub("GET", "/review-items/{id}", s.ReviewItemDetail)
+# GET /review-items, /review-items/count and /review-items/{id} are real routes now:
+# see apps/api/review_routes.py
 _stub("POST", "/review-items/{id}/approve", None, s.ApproveRequest)
 _stub("POST", "/review-items/{id}/reject", None, s.RejectRequest)
 _stub("POST", "/review-items/{id}/assign", None, s.AssignRequest)

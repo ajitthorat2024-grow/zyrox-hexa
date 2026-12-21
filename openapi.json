@@ -1151,12 +1151,34 @@
       "Draft": {
         "properties": {
           "body": {
-            "title": "Body",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "person",
+              "none"
+            ],
+            "title": "State",
             "type": "string"
+          },
+          "unavailable": {
+            "title": "Unavailable",
+            "type": "boolean"
           }
         },
         "required": [
-          "body"
+          "body",
+          "state",
+          "unavailable"
         ],
         "title": "Draft",
         "type": "object"
@@ -1463,8 +1485,15 @@
             "type": "string"
           },
           "value": {
-            "title": "Value",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
           }
         },
         "required": [
@@ -3003,8 +3032,15 @@
             "type": "array"
           },
           "confidence": {
-            "title": "Confidence",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
           },
           "customer_name": {
             "title": "Customer Name",
@@ -6162,6 +6198,7 @@
     },
     "/api/v1/review-items/{id}": {
       "get": {
+        "description": "One item: the message, the draft filled live from the record, facts and checks. Read only.\n\nAny signed-in role of the tenant may read it (POC, ADR-0026); any review status is readable.",
         "operationId": "get_review_items_id",
         "parameters": [
           {
@@ -6196,7 +6233,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Get Review Items Id",
+        "summary": "Get Review Item",
         "tags": [
           "review-items"
         ]

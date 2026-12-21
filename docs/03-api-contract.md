@@ -52,7 +52,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/review-items?status=pending&cursor=` | `{id, customer_name, channel, subject, reason_code, reason_text, age_s, version}` |
-| GET | `/review-items/{id}` | `{…, message:{body_text}, draft:{body}, facts:[{label,value,source}], documents:[{doc,version,section}], checks:[{gate,name,passed}]}` |
+| GET | `/review-items/{id}` | Any signed-in role; any review status; read only. `{…list fields, confidence (null if not measured), trace_id, message:{from_email, body_text}, draft:{body, state:"draft"\|"person"\|"none", unavailable}, facts:[{label,value,source}], documents:[{doc,version,section}], checks:[{gate,name,passed}]}`. Slots are filled live from the customer's record and G6b runs again ("grounding (checked again now)"). If the customer system cannot be reached, the record changed or G6b fails now: 200 with `draft.unavailable=true`, `body` null, every fact `value` null and `checks` empty. A person item has `state="person"`, `body` null and no facts. 404 `not_found` for a bad id, another tenant's item or a message that is not ready. |
 | POST | `/review-items/{id}/approve` [G,A] | `{body?, version}` → 200, or 409 `already_handled`, or 422 `grounding_failed` with `{unmatched:[…]}` |
 | POST | `/review-items/{id}/reject` [G,A] | `{reason, version}` |
 | POST | `/review-items/{id}/assign` [G,S,A] | `{team_id | user_id, version}` |
