@@ -985,9 +985,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Settings Data */
+        /** Get Data */
         get: operations["get_settings_data"];
-        /** Put Settings Data */
+        /** Put Data */
         put: operations["put_settings_data"];
         post?: never;
         delete?: never;
@@ -1003,9 +1003,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Settings Kill Switch */
+        /** Get Kill Switch */
         get: operations["get_settings_kill_switch"];
-        /** Put Settings Kill Switch */
+        /** Put Kill Switch */
         put: operations["put_settings_kill_switch"];
         post?: never;
         delete?: never;
@@ -1669,7 +1669,11 @@ export interface components {
             /** Retention Days */
             retention_days: number;
         };
-        /** DataSettingsPatch */
+        /**
+         * DataSettingsPatch
+         * @description Whole numbers only. `region` and `kms_key_alias` are read-only: a body that names them
+         *     has them dropped.
+         */
         DataSettingsPatch: {
             /** Max Auto Replies Per Hour */
             max_auto_replies_per_hour: number;

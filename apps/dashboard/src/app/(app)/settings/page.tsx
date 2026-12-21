@@ -483,7 +483,23 @@ function Team({ editable, confirm }: { editable: boolean; confirm: Confirm }) {
   );
 }
 
-function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable: boolean }) {
+const RETENTION_CHOICES = [
+  [7, "7 days"],
+  [14, "14 days"],
+  [30, "30 days"],
+  [60, "60 days"],
+  [90, "90 days (recommended)"],
+] as const;
+
+function DataForm({
+  data,
+  editable,
+  confirm,
+}: {
+  data: Schemas["DataSettings"];
+  editable: boolean;
+  confirm: Confirm;
+}) {
   const [retention, setRetention] = useState(data.retention_days);
   const [cap, setCap] = useState(String(data.max_auto_replies_per_hour));
   const save = useAction(
@@ -497,8 +513,20 @@ function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable:
   );
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate();
+    if (retention >= data.retention_days) return save.mutate();
+    // Shorter retention deletes older mail at the next daily purge, so ask first.
+    confirm({
+      title: `Keep emails and chats for ${retention} days?`,
+      description: `At the next daily clean-up, anything older than ${retention} days is deleted. This cannot be undone.`,
+      action: "Shorten retention",
+      variant: "danger",
+      run: () => save.mutate(),
+    });
   };
+  const known: [number, string][] = RETENTION_CHOICES.map(([days, label]) => [days, label]);
+  const choices: [number, string][] = known.some(([days]) => days === retention)
+    ? known
+    : [[retention, `${retention} days`], ...known];
   return (
     <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
       <Field label="Keep emails and chats for">
@@ -508,11 +536,11 @@ function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable:
           value={retention}
           onChange={(e) => setRetention(Number(e.target.value))}
         >
-          <option value={30}>30 days</option>
-          <option value={60}>60 days</option>
-          <option value={90}>90 days (recommended)</option>
-          <option value={180}>6 months</option>
-          <option value={365}>1 year</option>
+          {choices.map(([days, label]) => (
+            <option key={days} value={days}>
+              {label}
+            </option>
+          ))}
         </select>
       </Field>
       <Field label="Most auto-replies per hour">
@@ -520,12 +548,24 @@ function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable:
           type="number"
           required
           min={0}
+          max={2000}
+          step={1}
           className={inputClass}
           disabled={!editable}
           value={cap}
           onChange={(e) => setCap(e.target.value)}
         />
       </Field>
+      <dl className="flex flex-col gap-1 text-[13.5px]">
+        <div className="flex gap-2">
+          <dt className="text-muted">Data location</dt>
+          <dd>{data.region}</dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="text-muted">Encryption key</dt>
+          <dd className="font-mono">{data.kms_key_alias}</dd>
+        </div>
+      </dl>
       {editable && (
         <Button type="submit" disabled={save.isPending}>
           Save data settings
@@ -535,7 +575,7 @@ function DataForm({ data, editable }: { data: Schemas["DataSettings"]; editable:
   );
 }
 
-function Security({ editable }: { editable: boolean }) {
+function Security({ editable, confirm }: { editable: boolean; confirm: Confirm }) {
   const { can } = useSession();
   const data = useQuery({
     queryKey: ["data-settings"],
@@ -572,7 +612,7 @@ function Security({ editable }: { editable: boolean }) {
         </li>
       </ul>
       <Loadable query={data}>
-        {(settings) => <DataForm data={settings} editable={editable} />}
+        {(settings) => <DataForm data={settings} editable={editable} confirm={confirm} />}
       </Loadable>
     </Card>
   );
@@ -593,7 +633,7 @@ export default function SettingsPage() {
       <Rules editable={editable} confirm={setRequest} />
       <div className="flex flex-wrap items-start gap-4">
         {can("team:read") && <Team editable={editable} confirm={setRequest} />}
-        <Security editable={editable} />
+        <Security editable={editable} confirm={setRequest} />
       </div>
       <ConfirmDialog request={request} onClose={() => setRequest(null)} />
     </>

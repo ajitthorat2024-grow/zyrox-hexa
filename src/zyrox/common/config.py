@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     metrics_token: SecretStr = SecretStr("")
     worker_metrics_port: int = 9102
     send_kill_switch: bool = False
+    # Shown read-only in Settings > Security and data. Real values come from the deployment.
+    data_region: str = "local development"
+    kms_key_alias: str = "local development"
 
     @model_validator(mode="after")
     def _no_default_secret_outside_local(self) -> "Settings":

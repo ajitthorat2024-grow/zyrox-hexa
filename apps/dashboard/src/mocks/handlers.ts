@@ -861,7 +861,15 @@ export const handlers = [
   }),
   route("get", "/settings/data", () => HttpResponse.json(db.data)),
   route("put", "/settings/data", async ({ body }) => {
-    Object.assign(db.data, await body<Schemas["DataSettingsPatch"]>());
+    const next = await body<Schemas["DataSettingsPatch"]>();
+    const whole = (n: unknown, low: number, high: number) =>
+      Number.isInteger(n) && (n as number) >= low && (n as number) <= high;
+    if (!whole(next.retention_days, 7, 90) || !whole(next.max_auto_replies_per_hour, 0, 2000)) {
+      return problem(422, "validation_error", "Keep 7 to 90 days and 0 to 2000 replies per hour.");
+    }
+    // Region and key alias are read-only: only the two numbers change.
+    db.data.retention_days = next.retention_days;
+    db.data.max_auto_replies_per_hour = next.max_auto_replies_per_hour;
     return HttpResponse.json(db.data);
   }),
 ];

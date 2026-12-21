@@ -158,8 +158,7 @@ _stub("POST", "/customer-sources/test", s.ConnectorTest, s.NewCustomerSource)
 _stub("DELETE", "/customer-sources/{id}")
 
 # Settings
-_stub("GET", "/settings/kill-switch", s.KillSwitch)
-_stub("PUT", "/settings/kill-switch", s.KillSwitch, s.KillSwitch)
+# /settings/kill-switch and /settings/data are real routes: see apps/api/settings_routes.py
 _stub("GET", "/policies/current", s.Policy)
 _stub("POST", "/policies/proposals", s.ProposalResult, s.NewPolicyProposal)
 _stub("POST", "/policies/proposals/{id}/approve")
@@ -167,5 +166,3 @@ _stub("POST", "/policies/proposals/{id}/approve")
 _stub("POST", "/users/invite", s.User, s.InviteRequest)
 _stub("PATCH", "/users/{id}", s.User, s.UserPatch)
 _stub("DELETE", "/users/{id}")
-_stub("GET", "/settings/data", s.DataSettings)
-_stub("PUT", "/settings/data", s.DataSettings, s.DataSettingsPatch)

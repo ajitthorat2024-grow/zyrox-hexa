@@ -2,9 +2,9 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 
 Role = Literal["admin", "supervisor", "agent", "reviewer", "ml_lead"]
 Range = Literal["today", "7d", "30d"]
@@ -624,7 +624,7 @@ class ApiKey(BaseModel):
 
 
 class KillSwitch(BaseModel):
-    paused: bool
+    paused: StrictBool
 
 
 class TopicRule(BaseModel):
@@ -675,5 +675,8 @@ class DataSettings(BaseModel):
 
 
 class DataSettingsPatch(BaseModel):
-    retention_days: int
-    max_auto_replies_per_hour: int
+    """Whole numbers only. `region` and `kms_key_alias` are read-only: a body that names them
+    has them dropped."""
+
+    retention_days: Annotated[StrictInt, Field(ge=7, le=90)]
+    max_auto_replies_per_hour: Annotated[StrictInt, Field(ge=0, le=2000)]

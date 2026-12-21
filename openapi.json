@@ -1048,12 +1048,17 @@
         "type": "object"
       },
       "DataSettingsPatch": {
+        "description": "Whole numbers only. `region` and `kms_key_alias` are read-only: a body that names them\nhas them dropped.",
         "properties": {
           "max_auto_replies_per_hour": {
+            "maximum": 2000.0,
+            "minimum": 0.0,
             "title": "Max Auto Replies Per Hour",
             "type": "integer"
           },
           "retention_days": {
+            "maximum": 90.0,
+            "minimum": 7.0,
             "title": "Retention Days",
             "type": "integer"
           }
@@ -6277,7 +6282,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Get Settings Data",
+        "summary": "Get Data",
         "tags": [
           "settings"
         ]
@@ -6316,7 +6321,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Put Settings Data",
+        "summary": "Put Data",
         "tags": [
           "settings"
         ]
@@ -6347,7 +6352,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Get Settings Kill Switch",
+        "summary": "Get Kill Switch",
         "tags": [
           "settings"
         ]
@@ -6386,7 +6391,7 @@
             "description": "Client Error"
           }
         },
-        "summary": "Put Settings Kill Switch",
+        "summary": "Put Kill Switch",
         "tags": [
           "settings"
         ]
