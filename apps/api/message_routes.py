@@ -16,7 +16,7 @@ from apps.api.deps import (
     require_csrf,
     require_permission,
 )
-from zyrox import classify, inbox
+from zyrox import classify, inbox, review
 from zyrox.auth import service
 from zyrox.auth.errors import AuthError
 from zyrox.common.db import tenant_session
@@ -29,6 +29,7 @@ router = APIRouter(prefix="/api/v1", tags=["messages"])
 PROBLEM: dict[int | str, dict[str, Any]] = {"4XX": {"model": s.Problem}}
 MAX_PAGE = 100
 Corrector = Annotated[service.Identity, Depends(require_permission("messages:correct"))]
+Escalator = Annotated[service.Identity, Depends(require_permission("messages:escalate"))]
 
 
 def _summary(row: inbox.Row) -> dict[str, Any]:
@@ -241,4 +242,30 @@ def post_correction(
         )
     if outcome != "ok":
         raise AuthError(*_CORRECTION_PROBLEMS[outcome])
+    return Response(status_code=204)
+
+
+_ESCALATE_PROBLEMS = {
+    "missing": (404, "not_found", "No such message."),
+    "bad_reason": (422, "reason_required", "Say why, in 1 to 500 characters."),
+}
+
+
+@router.post(
+    "/messages/{id}/escalate",
+    operation_id="post_messages_id_escalate",
+    status_code=204,
+    responses=PROBLEM,
+    dependencies=[Depends(require_csrf)],
+)
+def post_escalate(id: str, payload: s.ReasonRequest, engine: EngineDep, who: Escalator) -> Response:
+    """Send one email to Needs approval. Repeating it, or an item that exists, changes nothing."""
+    try:
+        message_id = UUID(id)
+    except ValueError:
+        raise AuthError(404, "not_found", "No such message.") from None
+    with tenant_session(engine, who.tenant_id) as session:
+        outcome = review.escalate(session, who.tenant_id, who.user_id, message_id, payload.reason)
+    if outcome in _ESCALATE_PROBLEMS:
+        raise AuthError(*_ESCALATE_PROBLEMS[outcome])
     return Response(status_code=204)

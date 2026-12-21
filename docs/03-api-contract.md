@@ -33,7 +33,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | GET | `/stats/overview?range=today|7d|30d` | `{emails_received, emails_delta_pct, chats_answered, chat_first_words_ms_avg, ai_answered_pct, waiting_for_approval}` |
 | GET | `/stats/hourly?date=YYYY-MM-DD` | `{hours:[{hour, messages}]}` (IST hours) |
 | GET | `/stats/outcomes?range=` | `{ai_answered, sent_to_person, blocked}` |
-| GET | `/aiops/health` | `{gold_accuracy_pct, avg_email_reply_s, guardrail_blocks_today, model_version, drift:"normal|warning|alert", gpu_cost_today, gpu_budget_today}` |
+| GET | `/aiops/health` | `{gold_accuracy_pct, avg_email_reply_s, guardrail_blocks_today, model_version, drift:"normal|warning|alert", gpu_cost_today, gpu_budget_today}`; admin only; every field nullable, null = not measured (only `gold_accuracy_pct` and `model_version` have a source today) |
 
 ## Inbox (S3)
 
@@ -45,7 +45,7 @@ The dashboard talks only to this API (FastAPI, `apps/api/`). The OpenAPI schema 
 | GET | `/messages/{id}/draft` | `{state:"draft|person|none", draft_only:true, review_status, mode, reason_code, reason_text, confidence, intent, topic, policy_version, template_id, template_version, unavailable, body, facts:[{label,value\|null,source}], checks:[{gate,name,passed}], trace_id}`. Read only. 404 `not_found` for an unknown message. |
 | GET | `/attachments/{id}/url` | short-lived signed URL; 403 if not clean |
 | POST | `/messages/{id}/corrections` [R,G,A] | `{field:"topic|intent", new_value, reason}` |
-| POST | `/messages/{id}/escalate` [G,A] | `{reason}` → creates review item |
+| POST | `/messages/{id}/escalate` [G,A] | `{reason}` (1 to 500 chars, masked) → 204; creates one review item (`sent_by_person`) and audits it; if an item already exists, 204 and nothing changes; admin and agent only |
 
 ## Needs approval (S4)
 

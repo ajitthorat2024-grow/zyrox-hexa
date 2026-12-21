@@ -112,12 +112,10 @@ _stub("POST", "/kb/documents", s.KbDocument, openapi_extra=_UPLOAD)
 
 # Auth and /me are real routes now: see apps/api/auth_routes.py
 
-# Overview
-_stub("GET", "/aiops/health", s.AiHealth)
+# Overview: GET /aiops/health is a real route: see apps/api/ops_routes.py
 
-# Inbox
+# Inbox (POST /messages/{id}/escalate is real: see apps/api/message_routes.py)
 _stub("GET", "/attachments/{id}/url", s.SignedUrl)
-_stub("POST", "/messages/{id}/escalate", None, s.ReasonRequest)
 
 # Needs approval
 # GET /review-items and /review-items/count are real routes now: see apps/api/review_routes.py
