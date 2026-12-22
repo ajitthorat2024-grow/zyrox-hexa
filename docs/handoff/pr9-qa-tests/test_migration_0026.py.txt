@@ -1,0 +1,237 @@
+"""PR 9: migration 0026 (`policy_proposals`, ADR-0028) applies, undoes and applies again.
+
+Spec: ADR-0028 point 2 (table, RLS, composite FK to `policies (tenant_id, version)`, one pending row
+per tenant) and plan-pr9-policy-proposals.md. The `app` role may read and insert proposals and
+update only `status`, `decided_by`, `decided_at`; it can never delete one or rewrite its `doc`.
+`policies` stays append-only for `doc` (ADR-0025) but `app` may set the one column `active`
+(step 4 of the ADR deactivates the old version). Runs on a throwaway database.
+"""
+
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from uuid import uuid4
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine
+from sqlalchemy.engine import URL
+
+from scripts.migrate_roundtrip import run_migrations, throwaway_database
+from zyrox.common.config import get_settings
+
+DOC = '{"version": 1, "currency": "INR", "sensitive_topics": [], "topics": {}}'
+
+
+def conninfo(url: URL) -> str:
+    return url.set(drivername="postgresql").render_as_string(hide_password=False)
+
+
+@contextmanager
+def database() -> Iterator[URL]:
+    try:
+        ctx = throwaway_database(prefix="roundtrip")
+        url = ctx.__enter__()
+    except psycopg.OperationalError as error:
+        if os.environ.get("REQUIRE_DB"):
+            raise
+        pytest.skip(f"no superuser access to the local server: {type(error).__name__}")
+    try:
+        yield url
+    finally:
+        ctx.__exit__(None, None, None)
+
+
+@contextmanager
+def alembic_config(url: URL) -> Iterator[Config]:
+    previous = os.environ.get("MIGRATION_DATABASE_URL")
+    os.environ["MIGRATION_DATABASE_URL"] = url.render_as_string(hide_password=False)
+    get_settings.cache_clear()
+    try:
+        root = Path(__file__).resolve().parents[2]
+        config = Config(str(root / "alembic.ini"))
+        config.set_main_option("script_location", str(root / "migrations"))
+        yield config
+    finally:
+        if previous is None:
+            os.environ.pop("MIGRATION_DATABASE_URL", None)
+        else:
+            os.environ["MIGRATION_DATABASE_URL"] = previous
+        get_settings.cache_clear()
+
+
+def table_exists(url: URL) -> bool:
+    with psycopg.connect(conninfo(url)) as c:
+        row = c.execute("select to_regclass('public.policy_proposals')").fetchone()
+    return bool(row and row[0])
+
+
+def columns(url: URL) -> dict[str, tuple[str, str]]:
+    with psycopg.connect(conninfo(url)) as c:
+        rows = c.execute(
+            "select column_name, is_nullable, data_type from information_schema.columns"
+            " where table_name = 'policy_proposals'"
+        ).fetchall()
+    return {name: (nullable, kind) for name, nullable, kind in rows}
+
+
+def can(url: URL, table: str, column: str | None, right: str) -> bool:
+    """Does the `app` role hold this right (on the whole table, or on one column)?"""
+    with psycopg.connect(conninfo(url)) as c:
+        if column is None:
+            row = c.execute("select has_table_privilege('app', %s, %s)", (table, right)).fetchone()
+        else:
+            row = c.execute(
+                "select has_column_privilege('app', %s, %s, %s)", (table, column, right)
+            ).fetchone()
+    assert row is not None
+    return bool(row[0])
+
+
+def seed(c: psycopg.Connection[tuple[object, ...]]) -> tuple[object, object]:
+    tenant = uuid4()
+    c.execute("insert into tenants (id, name) values (%s, 'Test Co')", (tenant,))
+    user = c.execute(
+        "insert into users (tenant_id, email, name, role) values (%s, %s, 'Invented Person',"
+        " 'admin') returning id",
+        (tenant, f"a-{uuid4().hex[:6]}@example.test"),
+    ).fetchone()
+    assert user is not None
+    c.execute(
+        "insert into policies (tenant_id, version, doc, active) values (%s, 1, %s::jsonb, true)",
+        (tenant, DOC),
+    )
+    return tenant, user[0]
+
+
+def add_proposal(
+    c: psycopg.Connection[tuple[object, ...]],
+    tenant: object,
+    user: object,
+    *,
+    status: str = "pending",
+    base: int = 1,
+) -> None:
+    c.execute(
+        "insert into policy_proposals (tenant_id, base_version, doc, risky, proposed_by, status)"
+        " values (%s, %s, %s::jsonb, true, %s, %s)",
+        (tenant, base, DOC, user, status),
+    )
+
+
+def test_upgrade_creates_the_table_with_its_columns_and_row_level_security(
+    owner_engine: Engine,
+) -> None:
+    with database() as url:
+        run_migrations(url, ("up",))
+        assert columns(url) == {
+            "id": ("NO", "uuid"),
+            "tenant_id": ("NO", "uuid"),
+            "base_version": ("NO", "integer"),
+            "doc": ("NO", "jsonb"),
+            "risky": ("NO", "boolean"),
+            "proposed_by": ("NO", "uuid"),
+            "status": ("NO", "text"),
+            "decided_by": ("YES", "uuid"),
+            "created_at": ("NO", "timestamp with time zone"),
+            "decided_at": ("YES", "timestamp with time zone"),
+        }
+        with psycopg.connect(conninfo(url)) as c:
+            rls = c.execute(
+                "select relrowsecurity from pg_class where relname = 'policy_proposals'"
+            ).fetchone()
+            policies = c.execute(
+                "select policyname from pg_policies where tablename = 'policy_proposals'"
+            ).fetchall()
+        assert rls == (True,)
+        assert ("tenant_isolation",) in policies
+
+
+def test_a_tenant_can_have_only_one_pending_proposal_but_many_decided_ones(
+    owner_engine: Engine,
+) -> None:
+    with database() as url:
+        run_migrations(url, ("up",))
+        with psycopg.connect(conninfo(url), autocommit=True) as c:
+            tenant, user = seed(c)
+            add_proposal(c, tenant, user)
+            with pytest.raises(psycopg.errors.UniqueViolation):
+                add_proposal(c, tenant, user)
+            add_proposal(c, tenant, user, status="approved")
+            add_proposal(c, tenant, user, status="superseded")
+            other, other_user = seed(c)
+            add_proposal(c, other, other_user)  # another tenant has its own pending slot
+
+
+def test_status_allows_only_pending_approved_superseded(owner_engine: Engine) -> None:
+    with database() as url:
+        run_migrations(url, ("up",))
+        with psycopg.connect(conninfo(url), autocommit=True) as c:
+            tenant, user = seed(c)
+            for bad in ("rejected", "withdrawn", ""):
+                with pytest.raises(psycopg.errors.CheckViolation):
+                    add_proposal(c, tenant, user, status=bad)
+
+
+def test_the_base_version_must_exist_for_the_same_tenant(owner_engine: Engine) -> None:
+    with database() as url:
+        run_migrations(url, ("up",))
+        with psycopg.connect(conninfo(url), autocommit=True) as c:
+            tenant, user = seed(c)
+            other, _ = seed(c)
+            c.execute(
+                "insert into policies (tenant_id, version, doc, active)"
+                " values (%s, 7, %s::jsonb, false)",
+                (other, DOC),
+            )
+            with pytest.raises(psycopg.errors.ForeignKeyViolation):
+                add_proposal(c, tenant, user, base=9)  # no such version anywhere
+            with pytest.raises(psycopg.errors.ForeignKeyViolation):
+                add_proposal(c, tenant, user, base=7)  # version 7 belongs to another tenant
+
+
+def test_the_app_role_can_read_insert_and_decide_but_never_delete_or_rewrite_the_doc(
+    owner_engine: Engine,
+) -> None:
+    with database() as url:
+        run_migrations(url, ("up",))
+        for right in ("SELECT", "INSERT"):
+            assert can(url, "policy_proposals", None, right), right
+        for right in ("DELETE", "TRUNCATE"):
+            assert not can(url, "policy_proposals", None, right), right
+        for column in ("status", "decided_by", "decided_at"):
+            assert can(url, "policy_proposals", column, "UPDATE"), column
+        for column in ("doc", "risky", "proposed_by", "tenant_id", "base_version", "id"):
+            assert not can(url, "policy_proposals", column, "UPDATE"), column
+
+
+def test_the_app_role_may_update_only_the_active_column_of_policies(owner_engine: Engine) -> None:
+    with database() as url:
+        run_migrations(url, ("up",))
+        assert can(url, "policies", "active", "UPDATE")
+        for column in ("doc", "version", "tenant_id", "created_by"):
+            assert not can(url, "policies", column, "UPDATE"), column
+        for right in ("DELETE", "TRUNCATE"):
+            assert not can(url, "policies", None, right), right
+
+
+def test_apply_undo_apply_works_and_the_table_and_grant_come_and_go(owner_engine: Engine) -> None:
+    with database() as url, alembic_config(url) as config:
+        command.upgrade(config, "head")
+        assert table_exists(url)
+        assert can(url, "policies", "active", "UPDATE")
+        command.downgrade(config, "0025")
+        assert not table_exists(url)
+        assert not can(url, "policies", "active", "UPDATE")
+        command.upgrade(config, "head")
+        assert table_exists(url)
+        assert can(url, "policies", "active", "UPDATE")
+
+
+def test_the_whole_chain_still_round_trips(owner_engine: Engine) -> None:
+    with database() as url:
+        run_migrations(url, ("up", "down", "up"))
+        assert table_exists(url)

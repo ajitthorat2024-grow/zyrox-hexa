@@ -1,0 +1,395 @@
+/**
+ * PR 9 (.claude/reports/plan-pr9-policy-proposals.md, ADR-0028): the Settings rules list against
+ * real-shaped answers (invented values only). Same method as settings-real.spec.ts: the page's fetch
+ * is wrapped with `answer()` for the routes under test and the request bodies are recorded.
+ *
+ * Decisions taken (docs/decisions-log.md, plan PR 9 defaults):
+ *  - The page sends the full topic list, never a "risky" flag; the server decides what is risky.
+ *  - Any change to limits asks first ("Change the limits for ...?", button "Change limits").
+ *  - A stricter change answers needs_second_approval false: the toast is "Rules updated.". A risky
+ *    one answers true: the toast says it is saved as a proposal and the amber bar says the change is
+ *    "waiting for a second admin".
+ *  - The proposer sees "Approve change" disabled and "You proposed it, so another admin has to
+ *    approve."; a different admin approves and sees "New rules are live.".
+ *  - Error messages come from the problem `title`; they are never shown as "saved". A 409 (the
+ *    rules moved on) refreshes the page data.
+ *  - A tenant with a single admin sees the text "Needs a second admin" next to its own pending
+ *    change (the page can tell from the team list). Non-admins see the rules read-only.
+ * Existing specs (flows.spec.ts, settings-real.spec.ts) are not changed.
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+import { signedIn } from "./helpers";
+
+test.describe.configure({ timeout: 60_000 });
+
+type Answer = {
+  method: "GET" | "POST";
+  path: string;
+  status: number;
+  body: unknown;
+  /** After a POST ending in `on` was made, answer with `body` instead. */
+  then?: { on: string; body: unknown };
+};
+
+const problem = (status: number, title: string, code: string) => ({
+  type: "about:blank",
+  title,
+  status,
+  code,
+  detail: title,
+});
+
+/** Make the browser's fetch answer the given calls itself, record every such call in window.__sent. */
+async function answer(page: Page, answers: Answer[]) {
+  await page.addInitScript((rules) => {
+    const sent: { method: string; path: string; body: unknown }[] = [];
+    (window as unknown as { __sent: typeof sent }).__sent = sent;
+    const real = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url);
+      const rule = rules.find((r) => r.method === request.method && url.pathname.endsWith(r.path));
+      if (!rule) return real(input, init);
+      const text = request.method === "GET" ? "" : await request.clone().text();
+      const switched =
+        rule.then !== undefined &&
+        sent.some((s) => s.method === "POST" && s.path.endsWith(rule.then!.on));
+      sent.push({
+        method: request.method,
+        path: url.pathname,
+        body: text ? JSON.parse(text) : null,
+      });
+      const ok = rule.status < 400;
+      return new Response(JSON.stringify(switched ? rule.then!.body : rule.body), {
+        status: rule.status,
+        headers: { "content-type": ok ? "application/json" : "application/problem+json" },
+      });
+    };
+  }, answers);
+}
+
+const sentTo = (page: Page, method: string, path: string) =>
+  page.evaluate(
+    ([m, p]) =>
+      (
+        window as unknown as { __sent: { method: string; path: string; body: unknown }[] }
+      ).__sent.filter((s) => s.method === m && s.path.endsWith(p!)),
+    [method, path],
+  );
+
+const CURRENT = "/policies/current";
+const PROPOSALS = "/policies/proposals";
+const PROPOSAL_ID = "7f3c0a52-1111-4222-8333-444455556666";
+const APPROVE = `${PROPOSALS}/${PROPOSAL_ID}/approve`;
+
+type Rule = {
+  topic: string;
+  mode: string;
+  min_confidence: number;
+  max_amount: { amount: string; currency: string } | null;
+};
+const rule = (topic: string, mode: string, confidence: number, amount?: string): Rule => ({
+  topic,
+  mode,
+  min_confidence: confidence,
+  max_amount: amount ? { amount, currency: "INR" } : null,
+});
+const TOPICS = [
+  rule("Refunds", "draft", 0.85, "25000"),
+  rule("Orders", "draft", 0.85),
+  rule("Complaints", "person", 1),
+];
+const LOWERED = [rule("Refunds", "draft", 0.8, "25000"), TOPICS[1]!, TOPICS[2]!];
+const policy = (over: Record<string, unknown> = {}) => ({
+  version: 1,
+  topics: TOPICS,
+  pending: null,
+  ...over,
+});
+/** A change waiting for a second admin. u1 is the signed-in admin of the mock; u2 is someone else. */
+const waiting = (by: "u1" | "u2") => ({
+  id: PROPOSAL_ID,
+  proposed_by: by === "u1" ? "Neha Sharma" : "Rahul Verma",
+  proposed_by_id: by,
+  created_on: "2026-12-20",
+  topics: LOWERED,
+});
+const result = (version: number, needs: boolean) => ({ version, needs_second_approval: needs });
+
+const rules = (page: Page) => page.locator("[aria-labelledby='h-rules']");
+
+async function changeConfidence(page: Page, topic: string, percent: string) {
+  await page.getByRole("button", { name: `Edit limits for ${topic}` }).click();
+  await page
+    .getByRole("dialog")
+    .getByLabel("Send by itself only when at least this sure (%)")
+    .fill(percent);
+  await page.getByRole("dialog").getByRole("button", { name: "Save limits" }).click();
+  await expect(page.getByRole("dialog")).toContainText(`Change the limits for ${topic}?`);
+}
+
+test.describe("Settings rules: proposing a change", () => {
+  test("a stricter change sends the whole topic list and says the rules are updated", async ({
+    page,
+  }) => {
+    await signedIn(page);
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy() },
+      { method: "POST", path: PROPOSALS, status: 200, body: result(2, false) },
+    ]);
+    await page.goto("/settings");
+    await changeConfidence(page, "Refunds", "90");
+    expect(await sentTo(page, "POST", PROPOSALS)).toHaveLength(0);
+    await page.getByRole("dialog").getByRole("button", { name: "Change limits" }).click();
+    await expect(page.getByText("Rules updated.")).toBeVisible();
+    await expect.poll(async () => (await sentTo(page, "POST", PROPOSALS)).length).toBe(1);
+    const [call] = await sentTo(page, "POST", PROPOSALS);
+    expect(call?.body).toEqual({
+      topics: [rule("Refunds", "draft", 0.9, "25000"), TOPICS[1], TOPICS[2]],
+    });
+    await expect(page.getByText("waiting for a second admin")).toHaveCount(0);
+  });
+
+  test("cancelling the confirmation sends nothing", async ({ page }) => {
+    await signedIn(page);
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy() },
+      { method: "POST", path: PROPOSALS, status: 200, body: result(2, false) },
+    ]);
+    await page.goto("/settings");
+    await changeConfidence(page, "Refunds", "90");
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await sentTo(page, "POST", PROPOSALS)).toHaveLength(0);
+  });
+
+  test("a looser change asks first, is saved as a proposal and shows the amber waiting bar", async ({
+    page,
+  }) => {
+    await signedIn(page);
+    await answer(page, [
+      {
+        method: "GET",
+        path: CURRENT,
+        status: 200,
+        body: policy(),
+        then: { on: PROPOSALS, body: policy({ pending: waiting("u1") }) },
+      },
+      { method: "POST", path: PROPOSALS, status: 200, body: result(1, true) },
+    ]);
+    await page.goto("/settings");
+    await changeConfidence(page, "Refunds", "80");
+    expect(await sentTo(page, "POST", PROPOSALS)).toHaveLength(0);
+    await page.getByRole("dialog").getByRole("button", { name: "Change limits" }).click();
+    await expect(
+      page.getByText("Saved as a proposal. A second admin must approve it."),
+    ).toBeVisible();
+    await expect.poll(async () => (await sentTo(page, "POST", PROPOSALS)).length).toBe(1);
+    const [call] = await sentTo(page, "POST", PROPOSALS);
+    expect(call?.body).toEqual({ topics: LOWERED });
+    expect(JSON.stringify(call?.body)).not.toContain("risky");
+    await expect(page.getByText("waiting for a second admin")).toBeVisible();
+    await expect(page.getByText("Refunds: ")).toBeVisible();
+    await expect(page.getByText("Rules updated.")).toHaveCount(0);
+  });
+});
+
+test.describe("Settings rules: approving a change", () => {
+  test("the proposer cannot approve: the button is off and says why", async ({ page }) => {
+    await signedIn(page); // signs in as u1 (admin)
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy({ pending: waiting("u1") }) },
+      { method: "POST", path: APPROVE, status: 200, body: result(2, false) },
+    ]);
+    await page.goto("/settings");
+    await expect(page.getByText("waiting for a second admin")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve change" })).toBeDisabled();
+    await expect(page.getByText("You proposed it, so another admin has to approve.")).toBeVisible();
+    expect(await sentTo(page, "POST", APPROVE)).toHaveLength(0);
+  });
+
+  test("while a change waits the rules cannot be edited again", async ({ page }) => {
+    await signedIn(page);
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy({ pending: waiting("u2") }) },
+    ]);
+    await page.goto("/settings");
+    await expect(page.getByRole("button", { name: "Edit limits for Refunds" })).toBeDisabled();
+    await expect(
+      page
+        .getByRole("group", { name: "Orders mode" })
+        .getByRole("button", { name: "Always a person" }),
+    ).toBeDisabled();
+  });
+
+  test("a different admin approves and sees that the new rules are live", async ({ page }) => {
+    await signedIn(page); // u1 is not the proposer (u2 is)
+    await answer(page, [
+      {
+        method: "GET",
+        path: CURRENT,
+        status: 200,
+        body: policy({ pending: waiting("u2") }),
+        then: { on: "/approve", body: policy({ version: 2, topics: LOWERED }) },
+      },
+      { method: "POST", path: APPROVE, status: 200, body: result(2, false) },
+    ]);
+    await page.goto("/settings");
+    await expect(
+      page.getByText("A rule change by Rahul Verma is waiting for a second admin"),
+    ).toBeVisible();
+    await expect(page.getByText("You proposed it, so another admin has to approve.")).toHaveCount(
+      0,
+    );
+    await page.getByRole("button", { name: "Approve change" }).click();
+    await expect(page.getByText("New rules are live.")).toBeVisible();
+    await expect.poll(async () => (await sentTo(page, "POST", APPROVE)).length).toBe(1);
+    const [call] = await sentTo(page, "POST", APPROVE);
+    expect(call?.path).toBe(`/api/v1/policies/proposals/${PROPOSAL_ID}/approve`);
+    await expect(page.getByText("waiting for a second admin")).toHaveCount(0);
+  });
+
+  test("a one-admin tenant sees that its own change needs a second admin", async ({ page }) => {
+    await signedIn(page); // the mock team has exactly one admin
+    await answer(page, [
+      {
+        method: "GET",
+        path: CURRENT,
+        status: 200,
+        body: policy(),
+        then: { on: PROPOSALS, body: policy({ pending: waiting("u1") }) },
+      },
+      { method: "POST", path: PROPOSALS, status: 200, body: result(1, true) },
+    ]);
+    await page.goto("/settings");
+    await changeConfidence(page, "Refunds", "80");
+    await page.getByRole("dialog").getByRole("button", { name: "Change limits" }).click();
+    await expect(rules(page).getByText("Needs a second admin")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve change" })).toBeDisabled();
+  });
+});
+
+test.describe("Settings rules: refusals show a plain message, never saved", () => {
+  test("403 second_admin_required on approve", async ({ page }) => {
+    await signedIn(page);
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy({ pending: waiting("u2") }) },
+      {
+        method: "POST",
+        path: APPROVE,
+        status: 403,
+        body: problem(
+          403,
+          "A different admin has to approve this change.",
+          "second_admin_required",
+        ),
+      },
+    ]);
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Approve change" }).click();
+    await expect(page.getByText("A different admin has to approve this change.")).toBeVisible();
+    await expect(page.getByText("New rules are live.")).toHaveCount(0);
+    await expect(page.getByText("waiting for a second admin")).toBeVisible();
+  });
+
+  test("409 stale_proposal on approve says so and reloads the rules", async ({ page }) => {
+    await signedIn(page);
+    await answer(page, [
+      {
+        method: "GET",
+        path: CURRENT,
+        status: 200,
+        body: policy({ pending: waiting("u2") }),
+        then: { on: "/approve", body: policy({ version: 2 }) },
+      },
+      {
+        method: "POST",
+        path: APPROVE,
+        status: 409,
+        body: problem(409, "The rules changed while this waited. Look again.", "stale_proposal"),
+      },
+    ]);
+    await page.goto("/settings");
+    await expect.poll(async () => (await sentTo(page, "GET", CURRENT)).length).toBe(1);
+    await page.getByRole("button", { name: "Approve change" }).click();
+    await expect(page.getByText("The rules changed while this waited. Look again.")).toBeVisible();
+    await expect(page.getByText("New rules are live.")).toHaveCount(0);
+    await expect
+      .poll(async () => (await sentTo(page, "GET", CURRENT)).length)
+      .toBeGreaterThanOrEqual(2);
+    await expect(page.getByText("waiting for a second admin")).toHaveCount(0);
+  });
+
+  test("422 auto_send_unavailable on propose", async ({ page }) => {
+    await signedIn(page);
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy() },
+      {
+        method: "POST",
+        path: PROPOSALS,
+        status: 422,
+        body: problem(422, "Auto-send is not available yet", "auto_send_unavailable"),
+      },
+    ]);
+    await page.goto("/settings");
+    await page
+      .getByRole("group", { name: "Orders mode" })
+      .getByRole("button", { name: "Auto-send" })
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on auto-send" }).click();
+    await expect(page.getByText("Auto-send is not available yet")).toBeVisible();
+    await expect(page.getByText("Rules updated.")).toHaveCount(0);
+    await expect(page.getByText("Saved as a proposal")).toHaveCount(0);
+    await expect(page.getByText("waiting for a second admin")).toHaveCount(0);
+  });
+
+  test("a 500 on propose is a plain error, not a saved message", async ({ page }) => {
+    await signedIn(page);
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy() },
+      {
+        method: "POST",
+        path: PROPOSALS,
+        status: 500,
+        body: problem(500, "Something went wrong.", "internal"),
+      },
+    ]);
+    await page.goto("/settings");
+    await changeConfidence(page, "Refunds", "90");
+    await page.getByRole("dialog").getByRole("button", { name: "Change limits" }).click();
+    await expect(page.getByText("Something went wrong.").first()).toBeVisible();
+    await expect(page.getByText("Rules updated.")).toHaveCount(0);
+  });
+});
+
+test.describe("Settings rules: people who are not admins", () => {
+  test("see the rules and the waiting change but cannot change or approve anything", async ({
+    page,
+  }) => {
+    await signedIn(page, { as: "rahul" }); // an agent
+    await answer(page, [
+      { method: "GET", path: CURRENT, status: 200, body: policy({ pending: waiting("u1") }) },
+    ]);
+    await page.goto("/settings");
+    await expect(page.getByText("waiting for a second admin")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve change" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Edit limits for Refunds" })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("group", { name: "Orders mode" })
+        .getByRole("button", { name: "Always a person" }),
+    ).toBeDisabled();
+    expect(await sentTo(page, "POST", PROPOSALS)).toHaveLength(0);
+    expect(await sentTo(page, "POST", APPROVE)).toHaveLength(0);
+  });
+
+  test("see the plain rules list when nothing is waiting", async ({ page }) => {
+    await signedIn(page, { as: "priya" }); // a reviewer
+    await answer(page, [{ method: "GET", path: CURRENT, status: 200, body: policy() }]);
+    await page.goto("/settings");
+    await expect(page.getByText("Refunds", { exact: true })).toBeVisible();
+    await expect(page.getByText("waiting for a second admin")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Edit limits for Refunds" })).toHaveCount(0);
+  });
+});

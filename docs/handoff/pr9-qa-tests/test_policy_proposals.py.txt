@@ -1,0 +1,215 @@
+"""PR 9 (ADR-0028 point 3): what counts as a risky rule change, and building a doc from topics.
+
+Pure logic, no database. Risky: a topic turned to auto_send; `min_confidence` lowered; `max_amount`
+raised (compared in Decimal, never float; a currency change counts); a sensitive topic moved off
+`person`. The server decides; the client's word is ignored. `auto_send` itself is refused (422
+`auto_send_unavailable`) until M5.3, but the risk rule for it is still covered here.
+
+Defaults taken where the spec is silent (a later change shows up as a failing test): removing a
+`max_amount` limit is risky (the limit goes to infinity); adding one where there was none is not.
+"""
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from apps.api import schemas as s
+from zyrox.policy.loader import PolicyDoc, TopicRule
+from zyrox.policy.proposals import ProposalError, doc_from_topics, is_risky
+
+BASE: dict[str, Any] = {
+    "version": 1,
+    "currency": "INR",
+    "sensitive_topics": ["Complaints"],
+    "topics": {
+        "Refunds": {"mode": "draft", "min_confidence": 0.85, "max_amount": "25000"},
+        "Orders": {"mode": "draft", "min_confidence": 0.85},
+    },
+}
+OLD = PolicyDoc.model_validate(BASE)
+
+
+def changed(**rules: dict[str, Any] | None) -> PolicyDoc:
+    """BASE with these topic rules replaced (None removes the topic)."""
+    topics = {**BASE["topics"]}
+    for name, rule in rules.items():
+        if rule is None:
+            topics.pop(name)
+        else:
+            topics[name] = rule
+    return PolicyDoc.model_validate({**BASE, "topics": topics})
+
+
+def refunds(**over: Any) -> PolicyDoc:
+    return changed(Refunds={**BASE["topics"]["Refunds"], **over})
+
+
+# ---- is_risky -------------------------------------------------------------------------
+
+
+def test_lowering_min_confidence_is_risky() -> None:
+    assert is_risky(OLD, refunds(min_confidence=0.8)) is True
+    assert is_risky(OLD, refunds(min_confidence=0.0)) is True
+
+
+@pytest.mark.parametrize("value", [0.85, 0.9, 1.0])
+def test_keeping_or_raising_min_confidence_is_not_risky(value: float) -> None:
+    assert is_risky(OLD, refunds(min_confidence=value)) is False
+
+
+def test_raising_max_amount_is_risky_and_lowering_is_not() -> None:
+    assert is_risky(OLD, refunds(max_amount="30000")) is True
+    assert is_risky(OLD, refunds(max_amount="25000.01")) is True
+    assert is_risky(OLD, refunds(max_amount="20000")) is False
+    assert is_risky(OLD, refunds(max_amount="0")) is False
+
+
+def test_25000_and_25000_00_are_the_same_amount_so_not_risky() -> None:
+    assert is_risky(OLD, refunds(max_amount="25000.00")) is False
+    assert is_risky(OLD, refunds(max_amount=Decimal("25000.000"))) is False
+
+
+def test_the_amount_is_compared_as_decimal_not_float() -> None:
+    old = changed(Refunds={"mode": "draft", "min_confidence": 0.9, "max_amount": "0.30"})
+    # With floats 0.1 + 0.2 != 0.3 and tiny differences vanish; with Decimal they do not.
+    just_above = changed(
+        Refunds={"mode": "draft", "min_confidence": 0.9, "max_amount": "0.3000001"}
+    )
+    same = changed(Refunds={"mode": "draft", "min_confidence": 0.9, "max_amount": "0.3"})
+    assert is_risky(old, just_above) is True
+    assert is_risky(old, same) is False
+
+
+def test_adding_an_amount_limit_is_not_risky_but_removing_it_is() -> None:
+    assert is_risky(OLD, changed(Orders={**BASE["topics"]["Orders"], "max_amount": "500"})) is False
+    assert is_risky(OLD, refunds(max_amount=None)) is True
+
+
+def test_a_currency_change_is_risky() -> None:
+    assert is_risky(OLD, PolicyDoc.model_validate({**BASE, "currency": "USD"})) is True
+
+
+def test_turning_a_topic_to_auto_send_is_risky() -> None:
+    # PolicyDoc refuses auto_send today (fail closed), so build the rule without validation.
+    fields: dict[str, Any] = {"mode": "auto_send", "min_confidence": 0.85, "max_amount": None}
+    rule = TopicRule.model_construct(**fields)
+    new = OLD.model_copy(update={"topics": {**OLD.topics, "Orders": rule}})
+    assert is_risky(OLD, new) is True
+
+
+def test_moving_a_sensitive_topic_off_person_is_risky() -> None:
+    new = PolicyDoc.model_validate(
+        {
+            **BASE,
+            "sensitive_topics": [],
+            "topics": {**BASE["topics"], "Complaints": {"mode": "draft", "min_confidence": 0.9}},
+        }
+    )
+    assert is_risky(OLD, new) is True
+
+
+def test_sending_a_draft_topic_to_a_person_is_not_risky() -> None:
+    assert is_risky(OLD, changed(Orders={"mode": "person", "min_confidence": 0.85})) is False
+
+
+def test_a_new_topic_set_to_person_is_not_risky() -> None:
+    assert is_risky(OLD, changed(Billing={"mode": "person", "min_confidence": 1.0})) is False
+
+
+def test_an_identical_doc_is_not_risky() -> None:
+    assert is_risky(OLD, PolicyDoc.model_validate(BASE)) is False
+
+
+def test_one_looser_change_among_stricter_ones_makes_the_whole_change_risky() -> None:
+    new = changed(
+        Refunds={"mode": "draft", "min_confidence": 0.95, "max_amount": "10000"},
+        Orders={"mode": "draft", "min_confidence": 0.5},
+    )
+    assert is_risky(OLD, new) is True
+
+
+# ---- doc_from_topics ------------------------------------------------------------------
+
+
+def rule(topic: str, mode: Any = "draft", conf: float = 0.85, amount: str | None = None) -> Any:
+    money = None if amount is None else s.Money(amount=amount, currency="INR")
+    return s.TopicRule(topic=topic, mode=mode, min_confidence=conf, max_amount=money)
+
+
+def current() -> list[Any]:
+    """What GET /policies/current shows for BASE: file order, then sensitive topics as person."""
+    return [
+        rule("Refunds", conf=0.85, amount="25000"),
+        rule("Orders", conf=0.85),
+        rule("Complaints", mode="person", conf=1.0),
+    ]
+
+
+def test_the_untouched_list_keeps_the_sensitive_topic_out_of_the_topic_rules() -> None:
+    new = doc_from_topics(OLD, current())
+    assert new.sensitive_topics == ["Complaints"]
+    assert "Complaints" not in new.topics
+    assert is_risky(OLD, new) is False
+
+
+def test_a_changed_rule_comes_through_as_decimal_money() -> None:
+    topics = current()
+    topics[0] = rule("Refunds", conf=0.9, amount="20000.50")
+    new = doc_from_topics(OLD, topics)
+    assert new.topics["Refunds"].min_confidence == 0.9
+    assert new.topics["Refunds"].max_amount == Decimal("20000.50")
+    assert new.topics["Orders"] == OLD.topics["Orders"]
+    assert new.currency == "INR"
+
+
+def test_moving_complaints_to_draft_is_a_risky_change() -> None:
+    topics = current()
+    topics[2] = rule("Complaints", mode="draft", conf=0.9)
+    new = doc_from_topics(OLD, topics)
+    assert new.topics["Complaints"].mode == "draft"
+    assert is_risky(OLD, new) is True
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        pytest.param(lambda t: [*t, rule("NotATopicWeKnow", mode="draft")], id="unknown-topic"),
+        pytest.param(lambda t: [*t, rule("Orders", conf=0.9)], id="duplicate-topic"),
+        pytest.param(lambda t: [rule("Refunds", conf=1.5), *t[1:]], id="confidence-above-1"),
+        pytest.param(lambda t: [rule("Refunds", conf=-0.1), *t[1:]], id="confidence-below-0"),
+        pytest.param(lambda t: [rule("Refunds", amount="-1"), *t[1:]], id="negative-amount"),
+    ],
+)
+def test_bad_topic_lists_are_refused_with_422(bad: Any) -> None:
+    with pytest.raises(ProposalError) as error:
+        doc_from_topics(OLD, bad(current()))
+    assert error.value.status == 422
+
+
+def test_auto_send_is_refused_with_its_own_code_and_plain_title() -> None:
+    topics = current()
+    topics[1] = rule("Orders", mode="auto_send", conf=0.95)
+    with pytest.raises(ProposalError) as error:
+        doc_from_topics(OLD, topics)
+    assert error.value.status == 422
+    assert error.value.code == "auto_send_unavailable"
+    assert error.value.title == "Auto-send is not available yet"
+
+
+def test_auto_send_is_refused_even_when_the_same_list_also_loosens_a_rule() -> None:
+    topics = current()
+    topics[0] = rule("Refunds", conf=0.5, amount="99999")
+    topics[1] = rule("Orders", mode="auto_send")
+    with pytest.raises(ProposalError) as error:
+        doc_from_topics(OLD, topics)
+    assert error.value.code == "auto_send_unavailable"
+
+
+def test_a_client_sent_risky_field_is_not_part_of_the_request_model() -> None:
+    try:
+        body = s.NewPolicyProposal.model_validate({"topics": [], "risky": False})
+    except ValidationError:
+        return  # extra fields refused outright: also fine
+    assert "risky" not in body.model_dump()
