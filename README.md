@@ -47,6 +47,10 @@ make dash             # http://localhost:3000, in a third terminal
 make lint test-fast   # before you say a task is done
 ```
 
+New laptop? Run `scripts/laptop/bootstrap.ps1` in PowerShell: it installs the tools, restores your
+encrypted backup and starts everything. Back up with `scripts/laptop/backup.ps1`.
+Plain-English steps: `docs/runbooks/new-laptop.md`.
+
 MinIO is not started yet: see `docs/adr/0002-local-s3-image.md`.
 The database roles are created only when the volume is first made. To recreate them, run
 `docker compose down --volumes` (this deletes local data).
