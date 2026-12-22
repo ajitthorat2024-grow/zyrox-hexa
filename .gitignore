@@ -39,3 +39,10 @@ infra/local/prometheus/metrics_token
 .claude/auto-run.lock
 worker.out.log
 worker.err.log
+
+# New-laptop backup work files: archives and plaintext staging never go to this public repo
+zyrox-backup-work/
+scripts/laptop/.work/
+*.tar.gz
+*.gpg
+*.part0*
