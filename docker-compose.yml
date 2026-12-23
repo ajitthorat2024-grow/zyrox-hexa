@@ -50,7 +50,7 @@ services:
   # Local IMAP and SMTP server for the IMAP connector tests (M3 PR 7, ADR-0008). Fake mailbox
   # "imap-test" with password "imap-test" (wrong passwords are refused); plain IMAP on 3143 is for this machine only.
   imap:
-    image: greenmail/standalone@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+    image: greenmail/standalone@sha256:11ba29c211422f2fcceeec22b963fa7cec888a6737a754bfefaf45ea5098a73a
     environment:
       GREENMAIL_OPTS: >-
         -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
